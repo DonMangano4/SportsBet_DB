@@ -22,6 +22,7 @@ const nav = [
   { id: "account", label: "Mon compte", icon: UserRound },
 ];
 const footballMarkets = ["Buts équipe", "Buts match", "Résultat du match", "Cartons équipe", "Cartons match", "Corners", "Tirs cadrés", "Fautes", "Bet Builder"];
+const basketballMarkets = ["Vainqueur du match", "Handicap points", "Total de points", "Points équipe", "Quart-temps", "Marché joueur"];
 const volleyMarkets = ["Handicap sets", "Total de sets", "Vainqueur du match", "Score exact en sets", "Points équipe", "Total de points"];
 const reasonOptions = ["Équipe en forme", "Supériorité offensive", "Défense adverse fragile", "Bilan domicile favorable", "Bilan extérieur favorable", "Confrontations favorables", "Motivation au classement", "Repos favorable", "Arbitre analysé", "Cote intéressante", "Marché simple et robuste", "Une seule réalisation nécessaire", "Rotation vérifiée"];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
@@ -91,7 +92,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const draftTotal = drafts.reduce((acc, item) => acc * (Number(item.odds.replace(",", ".")) || 1), 1);
   const dayMatches = useMemo(() => matches.filter((m) => m.date === date), [matches, date]);
 
-  const updateDraft = (index: number, key: keyof DraftSelection, value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, [key]: value, ...(key === "sport" ? { marketType: value === "Volleyball" ? "Handicap sets" : "Buts équipe" } : {}) } : item));
+  const updateDraft = (index: number, key: keyof DraftSelection, value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, [key]: value, ...(key === "sport" ? { marketType: value === "Volleyball" ? "Handicap sets" : value === "Basketball" ? "Vainqueur du match" : "Buts équipe", league: "Toutes", eventName: "" } : {}) } : item));
   const submitTicket = async () => {
     if (drafts.some((d) => !d.eventName || !d.selectionLabel || !d.odds)) return;
     setSaving(true);
@@ -205,9 +206,9 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
               <div className="form-grid">
                 <label>Sport<select value={draft.sport} onChange={(e) => updateDraft(index, "sport", e.target.value)}><option>Football</option><option>Basketball</option><option>Volleyball</option></select></label>
                 <label>Ligue<select value={draft.league} onChange={(e) => updateDraft(index, "league", e.target.value)}><option>Toutes</option>{Array.from(new Set(dayMatches.map((m) => m.league))).sort().map((m) => <option key={m}>{m}</option>)}</select></label>
-                <label>Match<select value={draft.eventName} onChange={(e) => updateDraft(index, "eventName", e.target.value)}><option value="">Choisir une affiche</option>{dayMatches.filter((m) => draft.league === "Toutes" || m.league === draft.league).map((m, i) => <option key={i} value={`${m.home_team} – ${m.away_team}`}>{countryFlags[m.country] ?? "🌐"} {m.home_team} – {m.away_team}</option>)}</select></label>
+                <label>Match{draft.sport === "Football" ? <select value={draft.eventName} onChange={(e) => updateDraft(index, "eventName", e.target.value)}><option value="">Choisir une affiche</option>{dayMatches.filter((m) => draft.league === "Toutes" || m.league === draft.league).map((m, i) => <option key={i} value={`${m.home_team} – ${m.away_team}`}>{countryFlags[m.country] ?? "🌐"} {m.home_team} – {m.away_team}</option>)}</select> : <input placeholder="Équipe A – Équipe B" value={draft.eventName} onChange={(e) => updateDraft(index, "eventName", e.target.value)} />}</label>
                 <label>Sélection<select value={draft.teamChoice} onChange={(e) => updateDraft(index, "teamChoice", e.target.value)}><option>Équipe A</option><option>Équipe B</option><option>Les deux</option></select></label>
-                <label>Marché<select value={draft.marketType} onChange={(e) => updateDraft(index, "marketType", e.target.value)}>{(draft.sport === "Volleyball" ? volleyMarkets : footballMarkets).map((m) => <option key={m}>{m}</option>)}</select></label>
+                <label>Marché<select value={draft.marketType} onChange={(e) => updateDraft(index, "marketType", e.target.value)}>{(draft.sport === "Volleyball" ? volleyMarkets : draft.sport === "Basketball" ? basketballMarkets : footballMarkets).map((m) => <option key={m}>{m}</option>)}</select></label>
                 <label>Sens<select value={draft.direction} onChange={(e) => updateDraft(index, "direction", e.target.value)}><option>Plus de</option><option>Moins de</option><option>Pour</option></select></label>
                 <label>Nombre<input inputMode="decimal" value={draft.line} onChange={(e) => updateDraft(index, "line", e.target.value)} /></label>
                 <label>Cote<input inputMode="decimal" placeholder="1,50" value={draft.odds} onChange={(e) => updateDraft(index, "odds", e.target.value)} /></label>
