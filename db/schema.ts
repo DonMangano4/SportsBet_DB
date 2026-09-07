@@ -45,3 +45,12 @@ export const lessons = sqliteTable("lessons", {
   note: text("note"),
   createdAt: text("created_at").notNull(),
 });
+
+export const historyImports = sqliteTable("history_imports", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ownerEmail: text("owner_email").notNull(),
+  importKey: text("import_key").notNull(),
+  importedAt: text("imported_at").notNull(),
+}, (table) => ({
+  ownerImportKey: uniqueIndex("idx_history_imports_owner_key").on(table.ownerEmail, table.importKey),
+}));
