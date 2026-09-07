@@ -31,6 +31,7 @@ export const selections = sqliteTable("selections", {
   odds: real("odds").notNull(),
   status: text("status").notNull().default("pending"),
   score: text("score"),
+  referee: text("referee"),
   confidence: integer("confidence"),
   valueScore: integer("value_score"),
   rationale: text("rationale"),
