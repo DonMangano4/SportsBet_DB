@@ -3,7 +3,7 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 
 type SelectionInput = {
   sport: string; eventName: string; marketType: string; direction?: string; line?: number | null;
-  selectionLabel: string; odds: number; status?: string; score?: string; confidence?: number | null;
+  selectionLabel: string; odds: number; status?: string; score?: string; referee?: string; confidence?: number | null;
   valueScore?: number | null; rationale?: string;
   builderComponents?: Array<{ marketType: string; selectionLabel: string; direction?: string; line?: number | null }>;
 };
@@ -68,20 +68,20 @@ const septemberHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "Galatasaray – Konyaspor", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Galatasaray +1,5 but", odds: 1.47, status: "lost", score: "1-0" },
     { sport: "Football", eventName: "Ipswich Town – Liverpool FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Liverpool FC +1,5 but", odds: 1.40, status: "won", score: "0-2" },
   ] },
-  { externalId: "daily-2026-09-05", ticketDate: "2026-09-05", title: "Ticket série J2", status: "pending", totalOdds: 2.24, source: "capture", note: "Benfica 2+ / Leeds 2+ cartons / Volos 2+ cartons · importé depuis 20260905.PNG", selections: [
-    { sport: "Football", eventName: "Marítimo – SL Benfica", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.31, status: "won", score: "0-3" },
-    { sport: "Football", eventName: "Brighton – Leeds United", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Leeds United +1,5 carton", odds: 1.38, status: "pending", score: "1-1" },
-    { sport: "Football", eventName: "Volos NFC – Olympiacos", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Volos NFC +1,5 carton", odds: 1.24, status: "pending" },
+  { externalId: "daily-2026-09-05", ticketDate: "2026-09-05", title: "Ticket série J2", status: "won", totalOdds: 2.24, source: "capture", note: "Benfica 2+ / Leeds 2+ cartons / Volos 2+ cartons · importé depuis 20260905.PNG", selections: [
+    { sport: "Football", eventName: "Marítimo – SL Benfica", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.31, status: "won", score: "0-3", rationale: "✓ Réussi : Benfica a inscrit 3 buts (objectif : 2+)\n• Supériorité offensive confirmée" },
+    { sport: "Football", eventName: "Brighton – Leeds United", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Leeds United +1,5 carton", odds: 1.38, status: "won", score: "1-1", referee: "Stuart Attwell", rationale: "✓ Réussi : Leeds a reçu 3 cartons (objectif : 2+)\n• Match engagé, scénario disciplinaire confirmé" },
+    { sport: "Football", eventName: "Volos NFC – Olympiacos", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Volos NFC +1,5 carton", odds: 1.24, status: "won", score: "1-1", referee: "Athanassios Tzilos", rationale: "✓ Réussi : Volos a reçu 6 cartons (objectif : 2+)\n• Marge très confortable sur la ligne" },
   ] },
   { externalId: "daily-2026-09-06", ticketDate: "2026-09-06", title: "Ticket série J3", status: "won", totalOdds: 2.29, source: "capture", note: "Importé depuis 20260906.PNG", selections: [
-    { sport: "Football", eventName: "SC Heerenveen – AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.53, status: "won", score: "2-3" },
-    { sport: "Football", eventName: "Valence CF – FC Barcelona", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Barcelona +1,5 but", odds: 1.27, status: "won", score: "0-5" },
-    { sport: "Football", eventName: "RSC Anderlecht – KRC Genk", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.18, status: "won", score: "0-0" },
+    { sport: "Football", eventName: "SC Heerenveen – AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.53, status: "won", score: "2-3", rationale: "✓ Réussi : AZ Alkmaar a inscrit 3 buts (objectif : 2+)\n• Pari validé malgré un match disputé" },
+    { sport: "Football", eventName: "Valence CF – FC Barcelona", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Barcelona +1,5 but", odds: 1.27, status: "won", score: "0-5", rationale: "✓ Réussi : Barcelone a inscrit 5 buts (objectif : 2+)\n• Supériorité offensive nettement confirmée" },
+    { sport: "Football", eventName: "RSC Anderlecht – KRC Genk", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.18, status: "won", score: "0-0", referee: "Jan Boterberg", rationale: "✓ Réussi : le 3e carton est arrivé à la 88e minute\n• Pari validé tardivement : marge de sécurité faible" },
   ] },
   { externalId: "daily-2026-09-07", ticketDate: "2026-09-07", title: "Ticket série J4", status: "pending", totalOdds: 2.05, source: "capture", note: "Importé depuis 20260907.PNG", selections: [
-    { sport: "Football", eventName: "Al-Hilal SFC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Hilal SFC +1,5 but", odds: 1.23, status: "pending" },
-    { sport: "Football", eventName: "FC Arouca", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "FC Arouca +0,5 but", odds: 1.32, status: "pending" },
-    { sport: "Football", eventName: "Udinese – Lazio", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "pending" },
+    { sport: "Football", eventName: "Al-Hilal SFC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Hilal SFC +1,5 but", odds: 1.23, status: "pending", rationale: "• En attente : analyse pré-match favorable aux 2+ buts d’Al-Hilal" },
+    { sport: "Football", eventName: "FC Arouca", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "FC Arouca +0,5 but", odds: 1.32, status: "pending", rationale: "• En attente : une réalisation d’Arouca est nécessaire" },
+    { sport: "Football", eventName: "Udinese – Lazio", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "pending", referee: "Paride Tremolada", rationale: "• En attente : objectif de 4 cartons ou plus\n• Tendance disciplinaire de l’affiche favorable" },
   ] },
 ];
 
@@ -100,9 +100,9 @@ async function insertTicket(owner: string, input: TicketInput) {
   ).bind(owner, input.externalId ?? null, input.ticketDate, input.ticketTime ?? null, input.title, input.sport ?? "Football", input.status ?? "pending", total, input.stake ?? null, input.source ?? "manual", input.note ?? null, new Date().toISOString()).first<{ id: number }>();
   if (!row?.id) return null;
   const statements = input.selections.map((s, index) => env.DB.prepare(
-    `INSERT INTO selections (ticket_id, sort_order, sport, event_name, market_type, direction, line, selection_label, odds, status, score, confidence, value_score, rationale, builder_components)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(row.id, index, s.sport, s.eventName, s.marketType, s.direction ?? null, s.line ?? null, s.selectionLabel, s.odds, s.status ?? "pending", s.score ?? null, s.confidence ?? null, s.valueScore ?? null, s.rationale ?? null, s.builderComponents ? JSON.stringify(s.builderComponents) : null));
+    `INSERT INTO selections (ticket_id, sort_order, sport, event_name, market_type, direction, line, selection_label, odds, status, score, referee, confidence, value_score, rationale, builder_components)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(row.id, index, s.sport, s.eventName, s.marketType, s.direction ?? null, s.line ?? null, s.selectionLabel, s.odds, s.status ?? "pending", s.score ?? null, s.referee ?? null, s.confidence ?? null, s.valueScore ?? null, s.rationale ?? null, s.builderComponents ? JSON.stringify(s.builderComponents) : null));
   if (statements.length) await env.DB.batch(statements);
   return row.id;
 }
@@ -130,11 +130,47 @@ async function importSeptemberHistory(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function enrichSeptemberHistory(owner: string) {
+  const importKey = "history-analysis-and-referees-v3";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  const updates = [
+    ["daily-2026-09-05", "SL Benfica +1,5 but", "won", "0-3", null, "✓ Réussi : Benfica a inscrit 3 buts (objectif : 2+)\n• Supériorité offensive confirmée"],
+    ["daily-2026-09-05", "Leeds United +1,5 carton", "won", "1-1", "Stuart Attwell", "✓ Réussi : Leeds a reçu 3 cartons (objectif : 2+)\n• Match engagé, scénario disciplinaire confirmé"],
+    ["daily-2026-09-05", "Volos NFC +1,5 carton", "won", "1-1", "Athanassios Tzilos", "✓ Réussi : Volos a reçu 6 cartons (objectif : 2+)\n• Marge très confortable sur la ligne"],
+    ["daily-2026-09-06", "AZ Alkmaar +1,5 but", "won", "2-3", null, "✓ Réussi : AZ Alkmaar a inscrit 3 buts (objectif : 2+)\n• Pari validé malgré un match disputé"],
+    ["daily-2026-09-06", "FC Barcelona +1,5 but", "won", "0-5", null, "✓ Réussi : Barcelone a inscrit 5 buts (objectif : 2+)\n• Supériorité offensive nettement confirmée"],
+    ["daily-2026-09-06", "Plus de 2,5 cartons", "won", "0-0", "Jan Boterberg", "✓ Réussi : le 3e carton est arrivé à la 88e minute\n• Pari validé tardivement : marge de sécurité faible"],
+    ["daily-2026-09-07", "Al-Hilal SFC +1,5 but", "pending", null, null, "• En attente : analyse pré-match favorable aux 2+ buts d’Al-Hilal"],
+    ["daily-2026-09-07", "FC Arouca +0,5 but", "pending", null, null, "• En attente : une réalisation d’Arouca est nécessaire"],
+    ["daily-2026-09-07", "Plus de 3,5 cartons", "pending", null, "Paride Tremolada", "• En attente : objectif de 4 cartons ou plus\n• Tendance disciplinaire de l’affiche favorable"],
+  ] as const;
+  for (const [externalId, label, status, score, referee, rationale] of updates) {
+    await env.DB.prepare(
+      `UPDATE selections SET status = ?, score = COALESCE(?, score), referee = ?, rationale = ?
+       WHERE selection_label = ? AND ticket_id = (
+         SELECT id FROM tickets WHERE owner_email = ? AND external_id = ?
+       )`
+    ).bind(status, score, referee, rationale, label, owner, externalId).run();
+  }
+  await env.DB.prepare(
+    "UPDATE tickets SET status = 'won' WHERE owner_email = ? AND external_id = 'daily-2026-09-05'"
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 export async function GET() {
   const owner = await ownerEmail();
   if (!owner) return json({ error: "Authentification requise" }, 401);
   await seed(owner);
   await importSeptemberHistory(owner);
+  await enrichSeptemberHistory(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
