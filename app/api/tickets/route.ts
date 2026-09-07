@@ -59,6 +59,36 @@ const seedTickets: TicketInput[] = [
   ] },
 ];
 
+const septemberHistoryImport: TicketInput[] = [
+  { externalId: "daily-2026-09-02", ticketDate: "2026-09-02", title: "Combiné du 02/09", status: "lost", totalOdds: 2.18, source: "capture", note: "Importé depuis 20260902.PNG", selections: [
+    { sport: "Football", eventName: "Al-Diriyah – Al-Qadsiah FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Qadsiah FC +1,5 but", odds: 1.45, status: "won", score: "0-2" },
+    { sport: "Football", eventName: "RSC Anderlecht – KV Kortrijk", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "RSC Anderlecht +1,5 but", odds: 1.50, status: "lost", score: "1-0" },
+  ] },
+  { externalId: "daily-2026-09-03", ticketDate: "2026-09-03", title: "Double du 03/09", status: "lost", totalOdds: 2.13, source: "capture", note: "Importé depuis 20260903.PNG", selections: [
+    { sport: "Football", eventName: "RSC Anderlecht – KV Kortrijk", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "RSC Anderlecht +1,5 but", odds: 1.47, status: "lost", score: "1-0" },
+    { sport: "Football", eventName: "Al-Diriyah – Al-Qadsiah FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Qadsiah FC +1,5 but", odds: 1.45, status: "won", score: "0-2" },
+  ] },
+  { externalId: "daily-2026-09-04", ticketDate: "2026-09-04", title: "Double du 04/09", status: "lost", totalOdds: 2.06, source: "capture", note: "Importé depuis 20260904.PNG", selections: [
+    { sport: "Football", eventName: "Galatasaray – Konyaspor", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Galatasaray +1,5 but", odds: 1.47, status: "lost", score: "1-0" },
+    { sport: "Football", eventName: "Ipswich Town – Liverpool FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Liverpool FC +1,5 but", odds: 1.40, status: "won", score: "0-2" },
+  ] },
+  { externalId: "daily-2026-09-05", ticketDate: "2026-09-05", title: "Ticket série J2", status: "pending", totalOdds: 2.24, source: "capture", note: "Benfica 2+ / Leeds 2+ cartons / Volos 2+ cartons · importé depuis 20260905.PNG", selections: [
+    { sport: "Football", eventName: "Marítimo – SL Benfica", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.31, status: "won", score: "0-3" },
+    { sport: "Football", eventName: "Brighton – Leeds United", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Leeds United +1,5 carton", odds: 1.38, status: "pending", score: "1-1" },
+    { sport: "Football", eventName: "Volos NFC – Olympiacos", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Volos NFC +1,5 carton", odds: 1.24, status: "pending" },
+  ] },
+  { externalId: "daily-2026-09-06", ticketDate: "2026-09-06", title: "Ticket série J3", status: "won", totalOdds: 2.29, source: "capture", note: "Importé depuis 20260906.PNG", selections: [
+    { sport: "Football", eventName: "SC Heerenveen – AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.53, status: "won", score: "2-3" },
+    { sport: "Football", eventName: "Valence CF – FC Barcelona", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Barcelona +1,5 but", odds: 1.27, status: "won", score: "0-5" },
+    { sport: "Football", eventName: "RSC Anderlecht – KRC Genk", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.18, status: "won", score: "0-0" },
+  ] },
+  { externalId: "daily-2026-09-07", ticketDate: "2026-09-07", title: "Ticket série J4", status: "pending", totalOdds: 2.05, source: "capture", note: "Importé depuis 20260907.PNG", selections: [
+    { sport: "Football", eventName: "Al-Hilal SFC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Hilal SFC +1,5 but", odds: 1.23, status: "pending" },
+    { sport: "Football", eventName: "FC Arouca", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "FC Arouca +0,5 but", odds: 1.32, status: "pending" },
+    { sport: "Football", eventName: "Udinese – Lazio", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "pending" },
+  ] },
+];
+
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
@@ -86,10 +116,26 @@ async function seed(owner: string) {
   for (const ticket of seedTickets) await insertTicket(owner, ticket);
 }
 
+async function importSeptemberHistory(owner: string) {
+  const importKey = "history-2026-09-02-to-07-v1";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  for (const ticket of septemberHistoryImport) await insertTicket(owner, ticket);
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 export async function GET() {
   const owner = await ownerEmail();
   if (!owner) return json({ error: "Authentification requise" }, 401);
   await seed(owner);
+  await importSeptemberHistory(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
