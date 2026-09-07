@@ -77,6 +77,8 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const settled = tickets.filter((ticket) => ticket.status !== "pending");
   const won = settled.filter((ticket) => ticket.status === "won").length;
   const success = settled.length ? Math.round((won / settled.length) * 100) : 0;
+  const currentWinStreak = settled.reduce((streak, ticket) => streak === -1 ? -1 : ticket.status === "won" ? streak + 1 : -1, 0);
+  const visibleWinStreak = Math.max(0, currentWinStreak);
   const current = tickets.find((ticket) => ticket.status === "pending");
   const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ market: c.marketType, status: s.status, odds: s.odds })) : [{ market: s.market_type, status: s.status, odds: s.odds }])), [tickets]);
   const marketStats = useMemo(() => Object.values(allMarkets.reduce((acc, row) => {
@@ -163,6 +165,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           <section className="kpi-grid">
             <article><span>Tickets suivis</span><strong>{tickets.length}</strong><small>{current ? "1 combiné en cours" : "Aucun en attente"}</small></article>
             <article><span>Taux de réussite</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article>
+            <article><span>Série gagnante en cours</span><strong>{visibleWinStreak}</strong><small>combiné{visibleWinStreak > 1 ? "s" : ""} consécutif{visibleWinStreak > 1 ? "s" : ""}</small></article>
             <article><span>Marchés analysés</span><strong>{allMarkets.length}</strong><small>Bet Builders détaillés</small></article>
             <article><span>Matchs disponibles</span><strong>{matches.length.toLocaleString("fr-BE")}</strong><small>{leagues.length - 1} compétitions</small></article>
           </section>
@@ -230,9 +233,9 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         {view === "history" && <div className="content">
           <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div><button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Ajouter</button></div>
           {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : <div className="history-list">{tickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
-            <button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
+            <div className="ticket-summary-row"><button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
               <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong>{ticket.title}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
-            </button>
+            </button><button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button></div>
             {expanded === ticket.id && <div className="ticket-detail">{ticket.selections.map((s) => <div className="history-selection" key={s.id}>
               <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.market_type}</span>{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <em>{s.rationale}</em>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
               <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select>
@@ -241,7 +244,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         </div>}
 
         {view === "stats" && <div className="content">
-          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0]?.market ?? "—"}</small></article></section>
+          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Série gagnante en cours</span><strong>{visibleWinStreak}</strong><small>combiné{visibleWinStreak > 1 ? "s" : ""} consécutif{visibleWinStreak > 1 ? "s" : ""}</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0]?.market ?? "—"}</small></article></section>
           <section className="glass-card stats-card"><div className="section-head"><div><span className="eyebrow">PAR MARCHÉ</span><h2>Performance détaillée</h2></div></div><div className="stat-table"><div className="stat-row head"><span>Marché</span><span>Paris</span><span>Réussite</span><span>Cote moy.</span></div>{marketStats.map((m) => <div className="stat-row" key={m.market}><strong>{m.market}</strong><span>{m.played}</span><span><i style={{ width: `${Math.round(m.won / m.played * 100)}%` }} />{Math.round(m.won / m.played * 100)}%</span><span>{formatOdds(m.odds / m.played)}</span></div>)}</div><p className="stat-note">Les composants d’un Bet Builder sont comptés séparément ici, mais sa cote n’est multipliée qu’une seule fois dans le combiné.</p></section>
         </div>}
 
