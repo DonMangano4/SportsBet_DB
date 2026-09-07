@@ -60,10 +60,6 @@ const seedTickets: TicketInput[] = [
 ];
 
 const septemberHistoryImport: TicketInput[] = [
-  { externalId: "daily-2026-09-02", ticketDate: "2026-09-02", title: "Combiné du 02/09", status: "lost", totalOdds: 2.18, source: "capture", note: "Importé depuis 20260902.PNG", selections: [
-    { sport: "Football", eventName: "Al-Diriyah – Al-Qadsiah FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Qadsiah FC +1,5 but", odds: 1.45, status: "won", score: "0-2" },
-    { sport: "Football", eventName: "RSC Anderlecht – KV Kortrijk", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "RSC Anderlecht +1,5 but", odds: 1.50, status: "lost", score: "1-0" },
-  ] },
   { externalId: "daily-2026-09-03", ticketDate: "2026-09-03", title: "Double du 03/09", status: "lost", totalOdds: 2.13, source: "capture", note: "Importé depuis 20260903.PNG", selections: [
     { sport: "Football", eventName: "RSC Anderlecht – KV Kortrijk", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "RSC Anderlecht +1,5 but", odds: 1.47, status: "lost", score: "1-0" },
     { sport: "Football", eventName: "Al-Diriyah – Al-Qadsiah FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Qadsiah FC +1,5 but", odds: 1.45, status: "won", score: "0-2" },
@@ -117,12 +113,15 @@ async function seed(owner: string) {
 }
 
 async function importSeptemberHistory(owner: string) {
-  const importKey = "history-2026-09-02-to-07-v1";
+  const importKey = "history-2026-09-02-duplicate-cleanup-v2";
   const existing = await env.DB.prepare(
     "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
   ).bind(owner, importKey).first();
   if (existing) return;
 
+  await env.DB.prepare(
+    "DELETE FROM tickets WHERE owner_email = ? AND external_id = ?"
+  ).bind(owner, "daily-2026-09-02").run();
   for (const ticket of septemberHistoryImport) await insertTicket(owner, ticket);
   await env.DB.prepare(
     `INSERT INTO history_imports (owner_email, import_key, imported_at)
