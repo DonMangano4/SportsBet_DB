@@ -165,12 +165,75 @@ async function enrichSeptemberHistory(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function correctSeriesResults(owner: string) {
+  const importKey = "series-results-and-naming-v4";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  await env.DB.prepare(
+    `UPDATE selections SET status = 'won', score = '2-3', event_name = 'Galatasaray',
+      rationale = '✓ Réussi : Galatasaray a inscrit au moins 2 buts\n• Objectif offensif confirmé'
+     WHERE selection_label = 'Galatasaray +1,5 but' AND ticket_id = (
+       SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-04'
+     )`
+  ).bind(owner).run();
+  await env.DB.prepare(
+    "UPDATE tickets SET status = 'won' WHERE owner_email = ? AND external_id = 'daily-2026-09-04'"
+  ).bind(owner).run();
+
+  const j4Updates = [
+    ["Al-Hilal SFC +1,5 but", "lost", "✕ Perdu : Al-Hilal n’a pas marqué\n• L’avantage offensif attendu ne s’est pas concrétisé"],
+    ["FC Arouca +0,5 but", "lost", "✕ Perdu : Arouca n’a pas marqué\n• Même une ligne basse à 1+ but reste dépendante de l’efficacité réelle"],
+    ["Plus de 3,5 cartons", "won", "✓ Réussi : le seuil de 4 cartons a été atteint\n• La lecture disciplinaire était la seule sélection correcte du ticket"],
+  ] as const;
+  for (const [label, status, rationale] of j4Updates) {
+    await env.DB.prepare(
+      `UPDATE selections SET status = ?, rationale = ?
+       WHERE selection_label = ? AND ticket_id = (
+         SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-07'
+       )`
+    ).bind(status, rationale, label, owner).run();
+  }
+  await env.DB.prepare(
+    "UPDATE tickets SET status = 'lost' WHERE owner_email = ? AND external_id = 'daily-2026-09-07'"
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
+function nextLetter(value: string) {
+  const chars = value.toUpperCase().split("");
+  for (let index = chars.length - 1; index >= 0; index--) {
+    if (chars[index] !== "Z") { chars[index] = String.fromCharCode(chars[index].charCodeAt(0) + 1); return chars.join(""); }
+    chars[index] = "A";
+  }
+  return `A${chars.join("")}`;
+}
+
+async function nextSeriesTitle(owner: string) {
+  const latest = await env.DB.prepare(
+    `SELECT title, status FROM tickets
+     WHERE owner_email = ? AND title GLOB 'Ticket [A-Z]*[0-9]*'
+     ORDER BY created_at DESC, id DESC LIMIT 1`
+  ).bind(owner).first<{ title: string; status: string }>();
+  const match = latest?.title.match(/^Ticket ([A-Z]+)(\d+)$/i);
+  if (!latest || !match) return "Ticket A1";
+  const letter = match[1].toUpperCase();
+  const position = Number(match[2]);
+  return latest.status === "lost" ? `Ticket ${nextLetter(letter)}1` : `Ticket ${letter}${position + 1}`;
+}
+
 export async function GET() {
   const owner = await ownerEmail();
   if (!owner) return json({ error: "Authentification requise" }, 401);
   await seed(owner);
   await importSeptemberHistory(owner);
   await enrichSeptemberHistory(owner);
+  await correctSeriesResults(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
@@ -180,6 +243,7 @@ export async function POST(request: Request) {
   const owner = await ownerEmail();
   if (!owner) return json({ error: "Authentification requise" }, 401);
   const input = await request.json() as TicketInput;
-  if (!input.ticketDate || !input.title || !input.selections?.length) return json({ error: "Ticket incomplet" }, 400);
+  if (!input.ticketDate || !input.selections?.length) return json({ error: "Ticket incomplet" }, 400);
+  input.title = await nextSeriesTitle(owner);
   return json({ id: await insertTicket(owner, input) }, 201);
 }
