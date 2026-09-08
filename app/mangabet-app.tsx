@@ -33,6 +33,20 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value + "T12:00:00"));
 }
 function formatOdds(value: number) { return Number(value).toFixed(2).replace(".", ","); }
+function nextSeriesLetter(value: string) {
+  const chars = value.toUpperCase().split("");
+  for (let index = chars.length - 1; index >= 0; index--) {
+    if (chars[index] !== "Z") { chars[index] = String.fromCharCode(chars[index].charCodeAt(0) + 1); return chars.join(""); }
+    chars[index] = "A";
+  }
+  return `A${chars.join("")}`;
+}
+function suggestedSeriesTitle(tickets: Ticket[]) {
+  const latest = tickets.find((ticket) => /^Ticket [A-Z]+\d+$/i.test(ticket.title));
+  const match = latest?.title.match(/^Ticket ([A-Z]+)(\d+)$/i);
+  if (!latest || !match) return "Ticket A1";
+  return latest.status === "lost" ? `Ticket ${nextSeriesLetter(match[1])}1` : `Ticket ${match[1].toUpperCase()}${Number(match[2]) + 1}`;
+}
 function statMarketLabel(marketType: string, direction?: string, line?: number) {
   const formattedLine = typeof line === "number" ? String(line).replace(".", ",") : "";
   if (/but/i.test(marketType) && formattedLine) return `${direction === "Moins de" ? "−" : "+"}${formattedLine} buts`;
@@ -59,7 +73,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const [search, setSearch] = useState("");
   const [league, setLeague] = useState("Toutes");
   const [date, setDate] = useState("2026-09-02");
-  const [title, setTitle] = useState("");
   const [drafts, setDrafts] = useState<DraftSelection[]>([blankSelection()]);
   const [saving, setSaving] = useState(false);
   const [assistantQuestion, setAssistantQuestion] = useState("");
@@ -86,8 +99,13 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const settled = tickets.filter((ticket) => ticket.status !== "pending");
   const won = settled.filter((ticket) => ticket.status === "won").length;
   const success = settled.length ? Math.round((won / settled.length) * 100) : 0;
-  const currentWinStreak = settled.reduce((streak, ticket) => streak === -1 ? -1 : ticket.status === "won" ? streak + 1 : -1, 0);
-  const visibleWinStreak = Math.max(0, currentWinStreak);
+  const completedRuns = settled.reduce((runs, ticket) => {
+    if (ticket.status === "won") runs[runs.length - 1]++;
+    else if (runs[runs.length - 1] > 0) runs.push(0);
+    return runs;
+  }, [0]);
+  const visibleWinStreak = Math.max(...completedRuns);
+  const nextTicketTitle = suggestedSeriesTitle(tickets);
   const current = tickets.find((ticket) => ticket.status === "pending");
   const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ market: c.marketType, status: s.status, odds: s.odds })) : [{ market: s.market_type, status: s.status, odds: s.odds }])), [tickets]);
   const marketStats = useMemo(() => Object.values(allMarkets.reduce((acc, row) => {
@@ -119,11 +137,10 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const submitTicket = async () => {
     if (drafts.some((d) => !d.eventName || !d.selectionLabel || !d.odds)) return;
     setSaving(true);
-    const generatedTitle = title.trim() || drafts.map((d) => d.selectionLabel).slice(0, 3).join(" · ");
-    const payload = { ticketDate: date, title: generatedTitle, status: "pending", source: "manual", sport: new Set(drafts.map((d) => d.sport)).size > 1 ? "Multi-sports" : drafts[0].sport, selections: drafts.map((d) => ({ ...d, rationale: [...d.reasons, d.rationale].filter(Boolean).join(" · "), line: Number(d.line) || null, odds: Number(d.odds.replace(",", ".")), status: "pending" })) };
+    const payload = { ticketDate: date, title: nextTicketTitle, status: "pending", source: "manual", sport: new Set(drafts.map((d) => d.sport)).size > 1 ? "Multi-sports" : drafts[0].sport, selections: drafts.map((d) => ({ ...d, rationale: [...d.reasons, d.rationale].filter(Boolean).join(" · "), line: Number(d.line) || null, odds: Number(d.odds.replace(",", ".")), status: "pending" })) };
     const response = await fetch("/api/tickets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     setSaving(false);
-    if (response.ok) { setDrafts([blankSelection()]); setTitle(""); await loadTickets(); setView("history"); }
+    if (response.ok) { setDrafts([blankSelection()]); await loadTickets(); setView("history"); }
   };
   const updateSelection = async (ticketId: number, selectionId: number, selectionStatus: string) => {
     await fetch(`/api/tickets/${ticketId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ selectionId, selectionStatus }) });
@@ -154,7 +171,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
     const data = await response.json();
     if (response.ok && data.selections?.length) {
       setDate(data.ticketDate || date);
-      setTitle(data.title || "");
       setDrafts(data.selections.map((s: any) => ({ ...blankSelection(), ...s, odds: String(s.odds ?? "").replace(".", ","), line: String(s.line ?? ""), reasons: s.reasons ?? [] })));
     } else alert(data.error ?? "La capture n’a pas pu être reconnue.");
     setOcrBusy(false);
@@ -186,7 +202,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           <section className="kpi-grid">
             <article><span>Tickets suivis</span><strong>{tickets.length}</strong><small>{current ? "1 combiné en cours" : "Aucun en attente"}</small></article>
             <article><span>Taux de réussite</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article>
-            <article><span>Série gagnante en cours</span><strong>{visibleWinStreak}</strong><small>combiné{visibleWinStreak > 1 ? "s" : ""} consécutif{visibleWinStreak > 1 ? "s" : ""}</small></article>
+            <article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>{visibleWinStreak} victoire{visibleWinStreak > 1 ? "s" : ""} avant le nouveau {nextTicketTitle}</small></article>
             <article><span>Marchés analysés</span><strong>{allMarkets.length}</strong><small>Bet Builders détaillés</small></article>
             <article><span>Matchs disponibles</span><strong>{matches.length.toLocaleString("fr-BE")}</strong><small>{leagues.length - 1} compétitions</small></article>
           </section>
@@ -224,7 +240,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         {view === "create" && <div className="content">
           <section className="glass-card create-card">
             <div className="section-head"><div><span className="eyebrow">NOUVEAU TICKET</span><h2>Construire un combiné</h2></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
-            <div className="ticket-fields"><label>Journée<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><label>Nom du ticket <small>facultatif</small><input placeholder="Généré automatiquement si vide" value={title} onChange={(e) => setTitle(e.target.value)} /></label><label className="capture-upload"><Upload size={18} /><span>{ocrBusy ? "Lecture de la capture…" : "Importer une capture"}</span><input type="file" disabled={ocrBusy} accept="image/png,image/jpeg,image/webp" onChange={(e) => importCapture(e.target.files?.[0])} /></label></div>
+            <div className="ticket-fields"><label>Journée<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><div className="auto-ticket-name"><span>Nom automatique</span><strong>{nextTicketTitle}</strong><small>La lettre change après une défaite.</small></div><label className="capture-upload"><Upload size={18} /><span>{ocrBusy ? "Lecture de la capture…" : "Importer une capture"}</span><input type="file" disabled={ocrBusy} accept="image/png,image/jpeg,image/webp" onChange={(e) => importCapture(e.target.files?.[0])} /></label></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
               <div className="draft-number">SÉLECTION {index + 1}</div><button className="remove" aria-label="Supprimer la sélection" onClick={() => setDrafts((items) => items.filter((_, i) => i !== index))} disabled={drafts.length === 1}><X size={17} /></button>
               <div className="form-grid">
@@ -265,7 +281,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         </div>}
 
         {view === "stats" && <div className="content">
-          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Série gagnante en cours</span><strong>{visibleWinStreak}</strong><small>combiné{visibleWinStreak > 1 ? "s" : ""} consécutif{visibleWinStreak > 1 ? "s" : ""}</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0]?.market ?? "—"}</small></article></section>
+          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>prochain départ : {nextTicketTitle}</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0]?.market ?? "—"}</small></article></section>
           <section className="glass-card success-chart-card">
             <div className="chart-copy"><span className="eyebrow">TAUX PAR TYPE DE PARI</span><h2>Paris gagnants</h2><p>Choisis un marché précis pour afficher son rendement réel. Les paris en attente et exclus ne sont pas comptés.</p><label>Type de pari<select value={statFilter} onChange={(event) => setStatFilter(event.target.value)}>{statOptions.map((option) => <option key={option}>{option}</option>)}</select></label><div className="chart-legend"><span><i className="legend-won" />{filteredWon} gagné{filteredWon > 1 ? "s" : ""}</span><span><i className="legend-lost" />{filteredLost} perdu{filteredLost > 1 ? "s" : ""}</span></div></div>
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
