@@ -42,10 +42,10 @@ function nextSeriesLetter(value: string) {
   return `A${chars.join("")}`;
 }
 function suggestedSeriesTitle(tickets: Ticket[]) {
-  const latest = tickets.find((ticket) => /^Ticket [A-Z]+\d+$/i.test(ticket.title));
-  const match = latest?.title.match(/^Ticket ([A-Z]+)(\d+)$/i);
-  if (!latest || !match) return "Ticket A1";
-  return latest.status === "lost" ? `Ticket ${nextSeriesLetter(match[1])}1` : `Ticket ${match[1].toUpperCase()}${Number(match[2]) + 1}`;
+  const latest = tickets.find((ticket) => /^Combiné [A-Z]+\d+$/i.test(ticket.title));
+  const match = latest?.title.match(/^Combiné ([A-Z]+)(\d+)$/i);
+  if (!latest || !match) return "Combiné A1";
+  return latest.status === "lost" ? `Combiné ${nextSeriesLetter(match[1])}1` : `Combiné ${match[1].toUpperCase()}${Number(match[2]) + 1}`;
 }
 function statMarketLabel(marketType: string, direction?: string, line?: number) {
   const formattedLine = typeof line === "number" ? String(line).replace(".", ",") : "";
@@ -105,6 +105,17 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
     return runs;
   }, [0]);
   const visibleWinStreak = Math.max(...completedRuns);
+  const completedLossRuns = settled.reduce((runs, ticket) => {
+    if (ticket.status === "lost") runs[runs.length - 1]++;
+    else if (runs[runs.length - 1] > 0) runs.push(0);
+    return runs;
+  }, [0]);
+  const maxLossStreak = Math.max(...completedLossRuns);
+  let currentLossStreak = 0;
+  for (const ticket of settled) {
+    if (ticket.status !== "lost") break;
+    currentLossStreak++;
+  }
   const nextTicketTitle = suggestedSeriesTitle(tickets);
   const current = tickets.find((ticket) => ticket.status === "pending");
   const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ market: c.marketType, status: s.status, odds: s.odds })) : [{ market: s.market_type, status: s.status, odds: s.odds }])), [tickets]);
@@ -203,6 +214,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
             <article><span>Tickets suivis</span><strong>{tickets.length}</strong><small>{current ? "1 combiné en cours" : "Aucun en attente"}</small></article>
             <article><span>Taux de réussite</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article>
             <article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>{visibleWinStreak} victoire{visibleWinStreak > 1 ? "s" : ""} avant le nouveau {nextTicketTitle}</small></article>
+            <article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "STOP : analyser avant de rejouer" : `Maximum historique : ${maxLossStreak} · seuil d’arrêt : 2`}</small></article>
             <article><span>Marchés analysés</span><strong>{allMarkets.length}</strong><small>Bet Builders détaillés</small></article>
             <article><span>Matchs disponibles</span><strong>{matches.length.toLocaleString("fr-BE")}</strong><small>{leagues.length - 1} compétitions</small></article>
           </section>
@@ -281,7 +293,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         </div>}
 
         {view === "stats" && <div className="content">
-          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>prochain départ : {nextTicketTitle}</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0]?.market ?? "—"}</small></article></section>
+          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>prochain départ : {nextTicketTitle}</small></article><article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "Seuil atteint : pause obligatoire" : `Record : ${maxLossStreak} · limite : 2`}</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0]?.market ?? "—"}</small></article></section>
           <section className="glass-card success-chart-card">
             <div className="chart-copy"><span className="eyebrow">TAUX PAR TYPE DE PARI</span><h2>Paris gagnants</h2><p>Choisis un marché précis pour afficher son rendement réel. Les paris en attente et exclus ne sont pas comptés.</p><label>Type de pari<select value={statFilter} onChange={(event) => setStatFilter(event.target.value)}>{statOptions.map((option) => <option key={option}>{option}</option>)}</select></label><div className="chart-legend"><span><i className="legend-won" />{filteredWon} gagné{filteredWon > 1 ? "s" : ""}</span><span><i className="legend-lost" />{filteredLost} perdu{filteredLost > 1 ? "s" : ""}</span></div></div>
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
