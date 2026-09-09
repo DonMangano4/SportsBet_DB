@@ -205,6 +205,39 @@ async function correctSeriesResults(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function renameHistoricalSeries(owner: string) {
+  const importKey = "historical-series-names-v5";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  const names = [
+    ["capture-2026-08-28", "Combiné A1"], ["capture-2026-08-29", "Combiné A2"],
+    ["capture-2026-08-30-a", "Combiné B1"], ["capture-2026-08-30-b", "Combiné B2"],
+    ["200014020893", "Combiné C1"], ["20001414051", "Combiné C2"],
+    ["current-2026-09-02", "Combiné C3"], ["daily-2026-09-03", "Combiné D1"],
+    ["daily-2026-09-04", "Combiné E1"], ["daily-2026-09-05", "Combiné E2"],
+    ["daily-2026-09-06", "Combiné E3"], ["daily-2026-09-07", "Combiné E4"],
+  ] as const;
+  for (const [externalId, title] of names) {
+    await env.DB.prepare("UPDATE tickets SET title = ? WHERE owner_email = ? AND external_id = ?")
+      .bind(title, owner, externalId).run();
+  }
+  await env.DB.prepare(
+    `UPDATE selections SET status = 'lost', score = '1-1',
+      rationale = '✕ Perdu : Sassuolo n’a inscrit qu’un but (objectif : 2+)\n• La production offensive attendue ne s’est pas concrétisée'
+     WHERE selection_label = 'US Sassuolo Calcio +1,5 but' AND ticket_id = (
+       SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'current-2026-09-02'
+     )`
+  ).bind(owner).run();
+  await env.DB.prepare("UPDATE tickets SET status = 'lost' WHERE owner_email = ? AND external_id = 'current-2026-09-02'").bind(owner).run();
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -217,14 +250,14 @@ function nextLetter(value: string) {
 async function nextSeriesTitle(owner: string) {
   const latest = await env.DB.prepare(
     `SELECT title, status FROM tickets
-     WHERE owner_email = ? AND title GLOB 'Ticket [A-Z]*[0-9]*'
-     ORDER BY created_at DESC, id DESC LIMIT 1`
+     WHERE owner_email = ? AND title GLOB 'Combiné [A-Z]*[0-9]*'
+     ORDER BY ticket_date DESC, id DESC LIMIT 1`
   ).bind(owner).first<{ title: string; status: string }>();
-  const match = latest?.title.match(/^Ticket ([A-Z]+)(\d+)$/i);
-  if (!latest || !match) return "Ticket A1";
+  const match = latest?.title.match(/^Combiné ([A-Z]+)(\d+)$/i);
+  if (!latest || !match) return "Combiné A1";
   const letter = match[1].toUpperCase();
   const position = Number(match[2]);
-  return latest.status === "lost" ? `Ticket ${nextLetter(letter)}1` : `Ticket ${letter}${position + 1}`;
+  return latest.status === "lost" ? `Combiné ${nextLetter(letter)}1` : `Combiné ${letter}${position + 1}`;
 }
 
 export async function GET() {
@@ -234,6 +267,7 @@ export async function GET() {
   await importSeptemberHistory(owner);
   await enrichSeptemberHistory(owner);
   await correctSeriesResults(owner);
+  await renameHistoricalSeries(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
