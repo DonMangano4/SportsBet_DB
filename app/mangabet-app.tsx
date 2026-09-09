@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Bot, ChevronDown, CirclePlus, Clock3, CreditCard, History, LayoutDashboard, Menu, Send, ShieldCheck, Sparkles, Trash2, Trophy, Upload, UserRound, Volleyball, X } from "lucide-react";
+import { AlertTriangle, BarChart3, BookOpen, Bot, ChevronDown, CirclePlus, Clock3, History, LayoutDashboard, Menu, Search, ShieldCheck, Sparkles, Trash2, Trophy, Upload, Volleyball, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
@@ -20,7 +20,7 @@ const nav = [
   { id: "create", label: "Créer un combiné", icon: CirclePlus },
   { id: "history", label: "Mes paris", icon: History },
   { id: "stats", label: "Statistiques", icon: BarChart3 },
-  { id: "account", label: "Mon compte", icon: UserRound },
+  { id: "lessons", label: "Leçons", icon: BookOpen },
 ];
 const footballMarkets = ["Buts équipe", "Buts match", "Résultat du match", "Cartons équipe", "Cartons match", "Corners", "Tirs cadrés", "Fautes", "Bet Builder"];
 const basketballMarkets = ["Vainqueur du match", "Handicap points", "Total de points", "Points équipe", "Quart-temps", "Marché joueur"];
@@ -70,8 +70,8 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [matches, setMatches] = useState<CalendarMatch[]>([]);
-  const [search, setSearch] = useState("");
-  const [league, setLeague] = useState("Toutes");
+  const [assistantSearch, setAssistantSearch] = useState("");
+  const [assistantLeague, setAssistantLeague] = useState("Toutes");
   const [date, setDate] = useState("2026-09-02");
   const [drafts, setDrafts] = useState<DraftSelection[]>([blankSelection()]);
   const [saving, setSaving] = useState(false);
@@ -80,8 +80,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const [assistantAnswer, setAssistantAnswer] = useState("");
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [discordSend, setDiscordSend] = useState(true);
-  const [plan, setPlan] = useState<"monthly" | "annual">("monthly");
-  const [checkoutUrl, setCheckoutUrl] = useState("");
   const [ocrBusy, setOcrBusy] = useState(false);
   const [statFilter, setStatFilter] = useState("Tous les paris");
 
@@ -116,15 +114,25 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
     if (ticket.status !== "lost") break;
     currentLossStreak++;
   }
+  let currentWinStreak = 0;
+  for (const ticket of settled) {
+    if (ticket.status !== "won") break;
+    currentWinStreak++;
+  }
+  const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : ticket.status === "lost" ? -1 : 0), 0);
+  const ticketRoi = settled.length ? Math.round(ticketUnits / settled.length * 100) : 0;
+  const recentSettled = settled.slice(0, 10);
+  const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
   const current = tickets.find((ticket) => ticket.status === "pending");
-  const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ sport: s.sport, market: c.marketType, status: s.status, odds: s.odds })) : [{ sport: s.sport, market: s.market_type, status: s.status, odds: s.odds }])), [tickets]);
+  const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ sport: s.sport, market: c.marketType, status: s.status, odds: s.odds })) : [{ sport: s.sport, market: s.market_type, status: s.status, odds: s.odds }])).filter((row) => row.status === "won" || row.status === "lost"), [tickets]);
   const marketStats = useMemo(() => Object.values(allMarkets.reduce((acc, row) => {
     const key = `${row.sport}::${row.market}`;
     acc[key] ??= { sport: row.sport, market: row.market, played: 0, won: 0, odds: 0 };
     acc[key].played++; acc[key].won += row.status === "won" ? 1 : 0; acc[key].odds += row.odds;
     return acc;
   }, {} as Record<string, { sport: string; market: string; played: number; won: number; odds: number }>)).sort((a, b) => b.played - a.played), [allMarkets]);
+  const bestMarket = [...marketStats].sort((a, b) => (b.won / b.played) - (a.won / a.played) || b.played - a.played)[0];
   const granularStats = useMemo(() => tickets.flatMap((ticket) => ticket.selections.flatMap((selection) => {
     const rows = selection.builder_components?.length
       ? selection.builder_components.map((component) => ({ label: `${selection.sport} · ${statMarketLabel(component.marketType, component.direction, component.line)}`, status: selection.status }))
@@ -137,13 +145,14 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const filteredLost = filteredStats.filter((row) => row.status === "lost").length;
   const filteredSuccess = filteredStats.length ? Math.round(filteredWon / filteredStats.length * 100) : 0;
   const pieData = [{ name: "Gagnés", value: filteredWon, color: "#58c989" }, { name: "Perdus", value: filteredLost, color: "#df6268" }];
-  const leagues = useMemo(() => ["Toutes", ...Array.from(new Set(matches.map((m) => m.league))).sort()], [matches]);
-  const filteredMatches = useMemo(() => matches.filter((m) => {
-    const q = search.toLowerCase();
-    return (!date || m.date === date) && (league === "Toutes" || m.league === league) && (!q || `${m.home_team} ${m.away_team} ${m.league}`.toLowerCase().includes(q));
-  }).slice(0, 80), [matches, search, league, date]);
   const draftTotal = drafts.reduce((acc, item) => acc * (Number(item.odds.replace(",", ".")) || 1), 1);
   const dayMatches = useMemo(() => matches.filter((m) => m.date === date), [matches, date]);
+  const assistantLeagues = useMemo(() => ["Toutes", ...Array.from(new Set(dayMatches.map((m) => m.league))).sort()], [dayMatches]);
+  const assistantMatches = useMemo(() => dayMatches.filter((m) => {
+    const query = assistantSearch.trim().toLowerCase();
+    return (assistantLeague === "Toutes" || m.league === assistantLeague) && (!query || `${m.home_team} ${m.away_team} ${m.league}`.toLowerCase().includes(query));
+  }).sort((a, b) => Number(Boolean(assistantOdds[`${b.home_team} – ${b.away_team}`])) - Number(Boolean(assistantOdds[`${a.home_team} – ${a.away_team}`]))).slice(0, 40), [dayMatches, assistantLeague, assistantSearch, assistantOdds]);
+  const lostSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections.filter((selection) => selection.status === "lost").map((selection) => ({ ...selection, ticketTitle: ticket.title, ticketDate: ticket.ticket_date }))), [tickets]);
 
   const updateDraft = (index: number, key: keyof DraftSelection, value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, [key]: value, ...(key === "sport" ? { marketType: value === "Volleyball" ? "Handicap sets" : value === "Basketball" ? "Vainqueur du match" : "Buts équipe", league: "Toutes", eventName: "" } : {}) } : item));
   const submitTicket = async () => {
@@ -170,10 +179,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
     const data = await response.json();
     setAssistantAnswer(data.analysis ?? data.error ?? "Analyse indisponible.");
     setAssistantBusy(false);
-  };
-  const createCheckout = async () => {
-    const response = await fetch("/api/billing/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan }) });
-    const data = await response.json(); setCheckoutUrl(data.url ?? "");
   };
   const importCapture = async (file?: File) => {
     if (!file) return;
@@ -202,22 +207,20 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
       <section className="main-panel">
         <header className="topbar">
           <button className="menu-button" aria-label="Ouvrir le menu" onClick={() => setMobileNav(true)}><Menu /></button>
-          <div><p>SPORTSBET DB</p><h1>{nav.find((item) => item.id === view)?.label}</h1></div>
+          <div><h1>{nav.find((item) => item.id === view)?.label}</h1></div>
           <div className="live-pill"><span /> Données personnelles</div>
         </header>
 
         {view === "dashboard" && <div className="content dashboard">
           <section className="hero-card">
-            <div><span className="eyebrow">TABLEAU DE BORD</span><h2>Décider moins. Analyser mieux.</h2><p>Tes tickets, tes marchés et les leçons qui améliorent les prochains choix.</p></div>
+            <div><span className="eyebrow">DÉCISION DU JOUR</span><h2>{currentLossStreak >= 2 ? "STOP — réévaluation obligatoire" : current ? `${current.title} en cours` : `${nextTicketTitle} à préparer`}</h2><p>{currentLossStreak >= 2 ? "Deux pertes consécutives : aucun nouveau ticket avant d’avoir revu les erreurs." : `Série actuelle : ${currentWinStreak} victoire${currentWinStreak > 1 ? "s" : ""} · solde global ${ticketUnits >= 0 ? "+" : ""}${ticketUnits.toFixed(2).replace(".", ",")} unités.`}</p></div>
             <button className="primary" onClick={() => setView("create")}><CirclePlus size={18} /> Nouveau combiné</button>
           </section>
           <section className="kpi-grid">
-            <article><span>Tickets suivis</span><strong>{tickets.length}</strong><small>{current ? "1 combiné en cours" : "Aucun en attente"}</small></article>
-            <article><span>Taux de réussite</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article>
-            <article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>{visibleWinStreak} victoire{visibleWinStreak > 1 ? "s" : ""} avant le nouveau {nextTicketTitle}</small></article>
+            <article><span>Série gagnante actuelle</span><strong>{currentWinStreak}</strong><small>Record historique : {visibleWinStreak}</small></article>
+            <article><span>Forme sur 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} ticket{recentSettled.length > 1 ? "s" : ""} terminé{recentSettled.length > 1 ? "s" : ""}</small></article>
+            <article><span>Solde théorique</span><strong>{ticketUnits >= 0 ? "+" : ""}{ticketUnits.toFixed(2).replace(".", ",")}u</strong><small>ROI à mise fixe : {ticketRoi >= 0 ? "+" : ""}{ticketRoi}%</small></article>
             <article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "STOP : analyser avant de rejouer" : `Maximum historique : ${maxLossStreak} · seuil d’arrêt : 2`}</small></article>
-            <article><span>Marchés analysés</span><strong>{allMarkets.length}</strong><small>Bet Builders détaillés</small></article>
-            <article><span>Matchs disponibles</span><strong>{matches.length.toLocaleString("fr-BE")}</strong><small>{leagues.length - 1} compétitions</small></article>
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> EN COURS</span><h3>{current.title}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
@@ -225,7 +228,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           </section>}
           <section className="dashboard-lower">
             <article className="glass-card"><div className="section-head"><h3>Derniers résultats</h3><button onClick={() => setView("history")}>Tout voir</button></div>{tickets.filter((t) => t.status !== "pending").slice(0, 4).map((t) => <button className="compact-ticket" key={t.id} onClick={() => { setExpanded(t.id); setView("history"); }}><span className={`status-dot ${statusMeta[t.status]?.cls}`} /><div><strong>{t.title}</strong><span>{t.selections.length} sélections · {formatDate(t.ticket_date)}</span></div><b>{formatOdds(t.total_odds)}</b></button>)}</article>
-            <article className="glass-card insight"><span className="eyebrow">SIGNAL ACTUEL</span><Trophy size={28} /><h3>Les buts d’équipe dominent</h3><p>Ton historique confirme que ce marché est le cœur de ta stratégie. Le volley est désormais analysé séparément.</p></article>
+            <article className="glass-card insight"><span className="eyebrow">SIGNAL CALCULÉ</span><Trophy size={28} /><h3>{bestMarket ? `${bestMarket.sport} · ${bestMarket.market}` : "Historique insuffisant"}</h3><p>{bestMarket ? `${Math.round(bestMarket.won / bestMarket.played * 100)} % de réussite sur ${bestMarket.played} pari${bestMarket.played > 1 ? "s" : ""}.${bestMarket.played < 10 ? " Échantillon encore limité." : " Échantillon exploitable."}` : "Ajoute des résultats pour faire émerger le marché le plus fiable."}</p></article>
           </section>
         </div>}
 
@@ -237,8 +240,9 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           <section className="assistant-layout">
             <article className="glass-card assistant-input">
               <div className="section-head"><div><span className="eyebrow">COTES BOOKMAKER</span><h3>Matchs à comparer</h3></div></div>
-              <p className="helper">Saisis seulement les cotes qui t’intéressent. Les autres affiches seront écartées de la sélection finale.</p>
-              <div className="odds-entry-list">{dayMatches.slice(0, 35).map((m, index) => { const key = `${m.home_team} – ${m.away_team}`; return <label key={index}><span>{countryFlags[m.country] ?? "🌐"} ⚽ {key}<small>{m.league}</small></span><input inputMode="decimal" placeholder="Cote" value={assistantOdds[key] ?? ""} onChange={(e) => setAssistantOdds((o) => ({ ...o, [key]: e.target.value }))} /></label> })}</div>
+              <p className="helper">Recherche d’abord une équipe ou une ligue, puis saisis uniquement les cotes des affiches réellement envisagées.</p>
+              <div className="assistant-filters"><label><Search size={16} /><input placeholder="Équipe ou championnat" value={assistantSearch} onChange={(e) => setAssistantSearch(e.target.value)} /></label><select aria-label="Filtrer par ligue" value={assistantLeague} onChange={(e) => setAssistantLeague(e.target.value)}>{assistantLeagues.map((item) => <option key={item}>{item}</option>)}</select></div>
+              <div className="odds-entry-list">{assistantMatches.map((m, index) => { const key = `${m.home_team} – ${m.away_team}`; return <label key={index} className={assistantOdds[key] ? "has-odds" : ""}><span>{countryFlags[m.country] ?? "🌐"} ⚽ {key}<small>{m.league}</small></span><input inputMode="decimal" placeholder="Cote" value={assistantOdds[key] ?? ""} onChange={(e) => setAssistantOdds((o) => ({ ...o, [key]: e.target.value }))} /></label> })}</div>
               <label className="question-field">Question ou consigne<textarea placeholder="Ex. Analyse tous les matchs et cherche uniquement les buts d’équipe avec une vraie value." value={assistantQuestion} onChange={(e) => setAssistantQuestion(e.target.value)} /></label>
               <label className="discord-toggle"><input type="checkbox" checked={discordSend} onChange={(e) => setDiscordSend(e.target.checked)} /> Envoyer aussi le rapport détaillé sur Discord</label>
               <button className="primary" onClick={runAnalysis} disabled={assistantBusy || dayMatches.length === 0}><Bot size={18} />{assistantBusy ? "Analyse en cours…" : "Lancer l’analyse IA"}</button>
@@ -274,12 +278,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           </section>
         </div>}
 
-        {view === "calendar" && <div className="content"><section className="glass-card calendar-card">
-          <div className="section-head"><div><span className="eyebrow">11 106 RENCONTRES</span><h2>Calendrier 2026–2027</h2></div></div>
-          <div className="filters"><label><Search size={17} /><input placeholder="Rechercher une équipe…" value={search} onChange={(e) => setSearch(e.target.value)} /></label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /><select value={league} onChange={(e) => setLeague(e.target.value)}>{leagues.map((l) => <option key={l}>{l}</option>)}</select></div>
-          <div className="match-list">{filteredMatches.length ? filteredMatches.map((m, i) => <article key={i}><div><span>{m.country} · {m.league}</span><strong>{m.home_team} <em>—</em> {m.away_team}</strong></div><time>{formatDate(m.date)}</time></article>) : <div className="empty">Aucun match pour ces filtres.</div>}</div>
-        </section></div>}
-
         {view === "history" && <div className="content">
           <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div><button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Ajouter</button></div>
           {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : <div className="history-list">{tickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
@@ -294,19 +292,18 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         </div>}
 
         {view === "stats" && <div className="content">
-          <section className="kpi-grid stats-kpi"><article><span>Combinés gagnés</span><strong>{won}</strong><small>sur {settled.length} terminés</small></article><article><span>Dernière série gagnante</span><strong>{visibleWinStreak}</strong><small>prochain départ : {nextTicketTitle}</small></article><article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "Seuil atteint : pause obligatoire" : `Record : ${maxLossStreak} · limite : 2`}</small></article><article><span>Combinés perdus</span><strong>{settled.length - won}</strong><small>Leçons enregistrées</small></article><article><span>Meilleur taux</span><strong>{marketStats[0] ? Math.round(marketStats[0].won / marketStats[0].played * 100) : 0}%</strong><small>{marketStats[0] ? `${marketStats[0].sport} · ${marketStats[0].market}` : "—"}</small></article></section>
+          <section className="kpi-grid stats-kpi"><article><span>Série actuelle</span><strong>{currentWinStreak}</strong><small>victoire{currentWinStreak > 1 ? "s" : ""} consécutive{currentWinStreak > 1 ? "s" : ""}</small></article><article><span>Record de victoires</span><strong>{visibleWinStreak}</strong><small>meilleure série historique</small></article><article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "Seuil atteint : pause obligatoire" : `Record : ${maxLossStreak} · limite : 2`}</small></article><article><span>Solde à 1 unité</span><strong>{ticketUnits >= 0 ? "+" : ""}{ticketUnits.toFixed(2).replace(".", ",")}u</strong><small>ROI : {ticketRoi >= 0 ? "+" : ""}{ticketRoi}%</small></article><article><span>Taux global</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article></section>
           <section className="glass-card success-chart-card">
             <div className="chart-copy"><span className="eyebrow">TAUX PAR TYPE DE PARI</span><h2>Paris gagnants</h2><p>Choisis un marché précis pour afficher son rendement réel. Les paris en attente et exclus ne sont pas comptés.</p><label>Type de pari<select value={statFilter} onChange={(event) => setStatFilter(event.target.value)}>{statOptions.map((option) => <option key={option}>{option}</option>)}</select></label><div className="chart-legend"><span><i className="legend-won" />{filteredWon} gagné{filteredWon > 1 ? "s" : ""}</span><span><i className="legend-lost" />{filteredLost} perdu{filteredLost > 1 ? "s" : ""}</span></div></div>
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
           </section>
-          <section className="glass-card stats-card"><div className="section-head"><div><span className="eyebrow">PAR SPORT ET MARCHÉ</span><h2>Performance détaillée</h2></div></div><div className="stat-table"><div className="stat-row head"><span>Sport</span><span>Marché</span><span>Paris</span><span>Réussite</span><span>Cote moy.</span></div>{marketStats.map((m) => <div className="stat-row" key={`${m.sport}-${m.market}`}><strong>{m.sport}</strong><strong>{m.market}</strong><span>{m.played}</span><span><i style={{ width: `${Math.round(m.won / m.played * 100)}%` }} />{Math.round(m.won / m.played * 100)}%</span><span>{formatOdds(m.odds / m.played)}</span></div>)}</div><p className="stat-note">Les résultats sont séparés par sport. Les composants d’un Bet Builder sont comptés séparément ici, mais sa cote n’est multipliée qu’une seule fois dans le combiné.</p></section>
+          <section className="glass-card stats-card"><div className="section-head"><div><span className="eyebrow">PAR SPORT ET MARCHÉ</span><h2>Performance détaillée</h2></div></div><div className="stat-table"><div className="stat-row head"><span>Sport</span><span>Marché</span><span>Paris</span><span>Réussite</span><span>Cote moy.</span></div>{marketStats.map((m) => <div className="stat-row" key={`${m.sport}-${m.market}`}><strong>{m.sport}</strong><strong>{m.market}</strong><span>{m.played}</span><span><i style={{ width: `${Math.round(m.won / m.played * 100)}%` }} />{Math.round(m.won / m.played * 100)}%</span><span>{formatOdds(m.odds / m.played)}</span>{m.played < 10 && <small className="sample-warning">Échantillon limité</small>}</div>)}</div><p className="stat-note">Le solde et le ROI sont calculés au niveau des combinés avec une mise fixe de 1 unité. Les composants d’un Bet Builder restent séparés pour l’analyse des marchés, sans multiplier artificiellement sa rentabilité.</p></section>
         </div>}
 
-        {view === "account" && <div className="content account-page">
-          <section className="glass-card account-card"><div><span className="eyebrow"><UserRound size={14} /> ESPACE MEMBRE</span><h2>Mon abonnement MangaBet</h2><p>Le compte est prêt pour la future version payante. Choisis une formule pour générer le QR Code de paiement sécurisé.</p></div>
-            <div className="plan-switch"><button className={plan === "monthly" ? "active" : ""} onClick={() => setPlan("monthly")}>Mensuel</button><button className={plan === "annual" ? "active" : ""} onClick={() => setPlan("annual")}>Annuel</button></div>
-            <div className="subscription-box"><CreditCard size={28} /><strong>{plan === "monthly" ? "MangaBet Mensuel" : "MangaBet Annuel"}</strong><span>Accès aux analyses IA, historique et envoi Discord</span><button className="primary" onClick={createCheckout}>Générer le QR Code</button>{checkoutUrl && <div className="qr-box"><img src={`/api/billing/qr?data=${encodeURIComponent(checkoutUrl)}`} alt="QR Code de paiement Stripe" /><a href={checkoutUrl} target="_blank" rel="noreferrer">Ouvrir le paiement sécurisé</a></div>}</div>
-          </section>
+        {view === "lessons" && <div className="content lessons-page">
+          <div className="history-title"><div><span className="eyebrow">RETOUR D’EXPÉRIENCE</span><h2>Leçons des tickets perdus</h2></div><span className={`decision-badge ${currentLossStreak >= 2 ? "stop" : "ready"}`}>{currentLossStreak >= 2 ? "STOP — PAUSE" : "MÉTHODE ACTIVE"}</span></div>
+          <section className="lesson-summary"><article className="glass-card"><AlertTriangle size={24} /><div><span>Pertes à ne pas dépasser</span><strong>2 consécutives</strong><small>Au deuxième échec, on interrompt la série et on réévalue.</small></div></article><article className="glass-card"><BookOpen size={24} /><div><span>Erreurs documentées</span><strong>{lostSelections.length}</strong><small>Chaque sélection perdue nourrit la prochaine analyse.</small></div></article></section>
+          <section className="lesson-list">{lostSelections.length ? lostSelections.map((selection) => <article className="glass-card lesson-card" key={`${selection.ticketTitle}-${selection.id}`}><div className="lesson-meta"><span>{selection.sport}</span><time>{formatDate(selection.ticketDate)}</time></div><h3>{selection.selection_label}</h3><p>{selection.event_name} · {selection.market_type} · cote {formatOdds(selection.odds)}</p>{selection.referee && <small>Arbitre : {selection.referee}</small>}<ul>{(selection.rationale || "Résultat non conforme au scénario prévu.").split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul><button onClick={() => { const ticket = tickets.find((item) => item.title === selection.ticketTitle); if (ticket) { setExpanded(ticket.id); setView("history"); } }}>Ouvrir {selection.ticketTitle}</button></article>) : <div className="glass-card empty">Aucune sélection perdue à analyser.</div>}</section>
         </div>}
       </section>
     </main>
