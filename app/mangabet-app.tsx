@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, BookOpen, Bot, ChevronDown, CirclePlus, Clock3, History, LayoutDashboard, Menu, Search, ShieldCheck, Sparkles, Trash2, Trophy, Upload, Volleyball, X } from "lucide-react";
+import { AlertTriangle, BarChart3, BookOpen, ChevronDown, CirclePlus, Clock3, HelpCircle, History, LayoutDashboard, Menu, Milestone, ShieldCheck, Trash2, Trophy, Upload, Volleyball, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
@@ -15,12 +15,13 @@ const statusMeta: Record<string, { label: string; cls: string }> = {
   pending: { label: "En attente", cls: "pending" }, void: { label: "Exclu", cls: "void" },
 };
 const nav = [
-  { id: "dashboard", label: "Accueil", icon: LayoutDashboard },
-  { id: "assistant", label: "Assistant IA", icon: Bot },
-  { id: "create", label: "Créer un combiné", icon: CirclePlus },
-  { id: "history", label: "Mes paris", icon: History },
+  { id: "dashboard", label: "Combiné du jour", icon: LayoutDashboard },
+  { id: "create", label: "Publication admin", icon: CirclePlus, adminOnly: true },
+  { id: "history", label: "Historique", icon: History },
   { id: "stats", label: "Statistiques", icon: BarChart3 },
   { id: "lessons", label: "Leçons", icon: BookOpen },
+  { id: "story", label: "Notre parcours", icon: Milestone },
+  { id: "faq", label: "FAQ", icon: HelpCircle },
 ];
 const footballMarkets = ["Buts équipe", "Buts match", "Résultat du match", "Cartons équipe", "Cartons match", "Corners", "Tirs cadrés", "Fautes", "Bet Builder"];
 const basketballMarkets = ["Vainqueur du match", "Handicap points", "Total de points", "Points équipe", "Quart-temps", "Marché joueur"];
@@ -64,23 +65,16 @@ function parseCsv(text: string): CalendarMatch[] {
   });
 }
 
-export default function MangaBetApp({ displayName }: { displayName: string }) {
+export default function MangaBetApp({ displayName, isAdmin }: { displayName: string; isAdmin: boolean }) {
   const [view, setView] = useState("dashboard");
   const [mobileNav, setMobileNav] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [matches, setMatches] = useState<CalendarMatch[]>([]);
-  const [assistantSearch, setAssistantSearch] = useState("");
-  const [assistantLeague, setAssistantLeague] = useState("Toutes");
   const [date, setDate] = useState("2026-09-02");
   const [drafts, setDrafts] = useState<DraftSelection[]>([blankSelection()]);
   const [saving, setSaving] = useState(false);
-  const [assistantQuestion, setAssistantQuestion] = useState("");
-  const [assistantOdds, setAssistantOdds] = useState<Record<string, string>>({});
-  const [assistantAnswer, setAssistantAnswer] = useState("");
-  const [assistantBusy, setAssistantBusy] = useState(false);
-  const [discordSend, setDiscordSend] = useState(true);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [statFilter, setStatFilter] = useState("Tous les paris");
 
@@ -153,11 +147,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   const pieData = [{ name: "Gagnés", value: filteredWon, color: "#58c989" }, { name: "Perdus", value: filteredLost, color: "#df6268" }];
   const draftTotal = drafts.reduce((acc, item) => acc * (Number(item.odds.replace(",", ".")) || 1), 1);
   const dayMatches = useMemo(() => matches.filter((m) => m.date === date), [matches, date]);
-  const assistantLeagues = useMemo(() => ["Toutes", ...Array.from(new Set(dayMatches.map((m) => m.league))).sort()], [dayMatches]);
-  const assistantMatches = useMemo(() => dayMatches.filter((m) => {
-    const query = assistantSearch.trim().toLowerCase();
-    return (assistantLeague === "Toutes" || m.league === assistantLeague) && (!query || `${m.home_team} ${m.away_team} ${m.league}`.toLowerCase().includes(query));
-  }).sort((a, b) => Number(Boolean(assistantOdds[`${b.home_team} – ${b.away_team}`])) - Number(Boolean(assistantOdds[`${a.home_team} – ${a.away_team}`]))).slice(0, 40), [dayMatches, assistantLeague, assistantSearch, assistantOdds]);
   const lostSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections.filter((selection) => selection.status === "lost").map((selection) => ({ ...selection, ticketTitle: ticket.title, ticketDate: ticket.ticket_date }))), [tickets]);
 
   const updateDraft = (index: number, key: keyof DraftSelection, value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, [key]: value, ...(key === "sport" ? { marketType: value === "Volleyball" ? "Handicap sets" : value === "Basketball" ? "Vainqueur du match" : "Buts équipe", league: "Toutes", eventName: "" } : {}) } : item));
@@ -178,14 +167,6 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
     await fetch(`/api/tickets/${ticketId}`, { method: "DELETE" });
     await loadTickets();
   };
-  const runAnalysis = async () => {
-    setAssistantBusy(true); setAssistantAnswer("");
-    const candidates = dayMatches.filter((m) => assistantOdds[`${m.home_team} – ${m.away_team}`]).map((m) => ({ ...m, bookmakerOdds: assistantOdds[`${m.home_team} – ${m.away_team}`] }));
-    const response = await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, question: assistantQuestion, matches: dayMatches.slice(0, 120), candidates, sendToDiscord: discordSend }) });
-    const data = await response.json();
-    setAssistantAnswer(data.analysis ?? data.error ?? "Analyse indisponible.");
-    setAssistantBusy(false);
-  };
   const importCapture = async (file?: File) => {
     if (!file) return;
     setOcrBusy(true);
@@ -204,8 +185,8 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
       <div className={`backdrop backdrop-${view}`} />
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand"><div className="brand-mark">M</div><div><strong>MangaBet</strong></div></div>
-        <nav>{nav.map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}</nav>
-        <div className="privacy"><ShieldCheck size={18} /><div><strong>Espace privé</strong><span>{displayName}</span></div></div>
+        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}</nav>
+        <div className="privacy"><ShieldCheck size={18} /><div><strong>{isAdmin ? "Administrateur" : "Membre"}</strong><span>{displayName}</span></div></div>
         <a className="signout" href="/signout-with-chatgpt?return_to=/">Se déconnecter</a>
       </aside>
       {mobileNav && <button className="mobile-overlay" aria-label="Fermer le menu" onClick={() => setMobileNav(false)} />}
@@ -220,7 +201,7 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
         {view === "dashboard" && <div className="content dashboard">
           <section className="hero-card">
             <div><span className="eyebrow">DÉCISION DU JOUR</span><h2>{currentLossStreak >= 2 ? "STOP — réévaluation obligatoire" : current ? `${current.title} en cours` : `${nextTicketTitle} à préparer`}</h2><p>{currentLossStreak >= 2 ? "Deux pertes consécutives : aucun nouveau ticket avant d’avoir revu les erreurs." : `Série actuelle : ${currentWinStreak} victoire${currentWinStreak > 1 ? "s" : ""} · solde global ${ticketUnits >= 0 ? "+" : ""}${ticketUnits.toFixed(2).replace(".", ",")} unités.`}</p></div>
-            <button className="primary" onClick={() => setView("create")}><CirclePlus size={18} /> Nouveau combiné</button>
+            {isAdmin ? <button className="primary" onClick={() => setView("create")}><CirclePlus size={18} /> Publier le combiné</button> : <button className="primary" onClick={() => { if (current) setExpanded(current.id); setView("history"); }}><History size={18} /> Voir le suivi</button>}
           </section>
           <section className="kpi-grid">
             <article><span>Série gagnante actuelle</span><strong>{currentWinStreak}</strong><small>Record historique : {visibleWinStreak}</small></article>
@@ -242,31 +223,9 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           </section>
         </div>}
 
-        {view === "assistant" && <div className="content assistant-page">
-          <section className="glass-card assistant-hero">
-            <div><span className="eyebrow"><Sparkles size={14} /> ANALYSE QUOTIDIENNE</span><h2>Le radar à value</h2><p>L’IA balise les championnats de la journée, puis retient uniquement 2 à 3 choix cohérents entre 2,00 et 3,20 au total.</p></div>
-            <div className="assistant-date"><label>Journée analysée<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><strong>{dayMatches.length}</strong><span>matchs</span></div>
-          </section>
-          <section className="assistant-layout">
-            <article className="glass-card assistant-input">
-              <div className="section-head"><div><span className="eyebrow">COTES BOOKMAKER</span><h3>Matchs à comparer</h3></div></div>
-              <p className="helper">Recherche d’abord une équipe ou une ligue, puis saisis uniquement les cotes des affiches réellement envisagées.</p>
-              <div className="assistant-filters"><label><Search size={16} /><input placeholder="Équipe ou championnat" value={assistantSearch} onChange={(e) => setAssistantSearch(e.target.value)} /></label><select aria-label="Filtrer par ligue" value={assistantLeague} onChange={(e) => setAssistantLeague(e.target.value)}>{assistantLeagues.map((item) => <option key={item}>{item}</option>)}</select></div>
-              <div className="odds-entry-list">{assistantMatches.map((m, index) => { const key = `${m.home_team} – ${m.away_team}`; return <label key={index} className={assistantOdds[key] ? "has-odds" : ""}><span>{countryFlags[m.country] ?? "🌐"} ⚽ {key}<small>{m.league}</small></span><input inputMode="decimal" placeholder="Cote" value={assistantOdds[key] ?? ""} onChange={(e) => setAssistantOdds((o) => ({ ...o, [key]: e.target.value }))} /></label> })}</div>
-              <label className="question-field">Question ou consigne<textarea placeholder="Ex. Analyse tous les matchs et cherche uniquement les buts d’équipe avec une vraie value." value={assistantQuestion} onChange={(e) => setAssistantQuestion(e.target.value)} /></label>
-              <label className="discord-toggle"><input type="checkbox" checked={discordSend} onChange={(e) => setDiscordSend(e.target.checked)} /> Envoyer aussi le rapport détaillé sur Discord</label>
-              <button className="primary" onClick={runAnalysis} disabled={assistantBusy || dayMatches.length === 0}><Bot size={18} />{assistantBusy ? "Analyse en cours…" : "Lancer l’analyse IA"}</button>
-            </article>
-            <article className="glass-card assistant-report">
-              <div className="section-head"><div><span className="eyebrow">RAPPORT IA</span><h3>Sélection finale</h3></div></div>
-              {assistantAnswer ? <div className="analysis-copy">{assistantAnswer}</div> : <div className="analysis-empty"><Sparkles size={34} /><strong>Prêt pour l’analyse</strong><span>La solidité, la value, les absences, les rotations et le rapport risque/cote seront contrôlés avant toute proposition.</span></div>}
-            </article>
-          </section>
-        </div>}
-
-        {view === "create" && <div className="content">
+        {isAdmin && view === "create" && <div className="content">
           <section className="glass-card create-card">
-            <div className="section-head"><div><span className="eyebrow">NOUVEAU TICKET</span><h2>Construire un combiné</h2></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
+            <div className="section-head"><div><span className="eyebrow">ESPACE ADMINISTRATEUR</span><h2>Publier le combiné quotidien</h2></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
             <div className="ticket-fields"><label>Journée<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><div className="auto-ticket-name"><span>Nom automatique</span><strong>{nextTicketTitle}</strong><small>La lettre change après une défaite.</small></div><label className="capture-upload"><Upload size={18} /><span>{ocrBusy ? "Lecture de la capture…" : "Importer une capture"}</span><input type="file" disabled={ocrBusy} accept="image/png,image/jpeg,image/webp" onChange={(e) => importCapture(e.target.files?.[0])} /></label></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
               <div className="draft-number">SÉLECTION {index + 1}</div><button className="remove" aria-label="Supprimer la sélection" onClick={() => setDrafts((items) => items.filter((_, i) => i !== index))} disabled={drafts.length === 1}><X size={17} /></button>
@@ -284,20 +243,20 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
                 <label className="wide">Précision libre<textarea placeholder="Statistique particulière, risque identifié ou source consultée…" value={draft.rationale} onChange={(e) => updateDraft(index, "rationale", e.target.value)} /></label>
               </div>
             </article>)}</div>
-            <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving} onClick={submitTicket}>{saving ? "Enregistrement…" : "Enregistrer le combiné"}</button></div>
+            <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving} onClick={submitTicket}>{saving ? "Enregistrement…" : "Publier le combiné"}</button></div>
           </section>
         </div>}
 
         {view === "history" && <div className="content">
-          <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div><button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Ajouter</button></div>
+          <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div>{isAdmin && <button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Publier</button>}</div>
           {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : <div className="history-list">{tickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
             <div className="ticket-summary-row"><button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
               <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong>{ticket.title}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
-            </button><button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button></div>
+            </button>{isAdmin && <button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button>}</div>
             {expanded === ticket.id && <div className="ticket-detail">{ticket.selections.map((s) => <div className="history-selection" key={s.id}>
               <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
-              <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select>
-            </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span><button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button></div></div>}
+              {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{statusMeta[s.status]?.label}</span>}
+            </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
           </article>)}</div>}
         </div>}
 
@@ -314,6 +273,29 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
           <div className="history-title"><div><span className="eyebrow">RETOUR D’EXPÉRIENCE</span><h2>Leçons des tickets perdus</h2></div><span className={`decision-badge ${currentLossStreak >= 2 ? "stop" : "ready"}`}>{currentLossStreak >= 2 ? "STOP — PAUSE" : "MÉTHODE ACTIVE"}</span></div>
           <section className="lesson-summary"><article className="glass-card"><AlertTriangle size={24} /><div><span>Pertes à ne pas dépasser</span><strong>2 consécutives</strong><small>Au deuxième échec, on interrompt la série et on réévalue.</small></div></article><article className="glass-card"><BookOpen size={24} /><div><span>Erreurs documentées</span><strong>{lostSelections.length}</strong><small>Chaque sélection perdue nourrit la prochaine analyse.</small></div></article></section>
           <section className="lesson-list">{lostSelections.length ? lostSelections.map((selection) => <article className="glass-card lesson-card" key={`${selection.ticketTitle}-${selection.id}`}><div className="lesson-meta"><span>{selection.sport}</span><time>{formatDate(selection.ticketDate)}</time></div><h3>{selection.selection_label}</h3><p>{selection.event_name} · {selection.market_type} · cote {formatOdds(selection.odds)}</p>{selection.referee && <small>Arbitre : {selection.referee}</small>}<ul>{(selection.rationale || "Résultat non conforme au scénario prévu.").split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul><button onClick={() => { const ticket = tickets.find((item) => item.title === selection.ticketTitle); if (ticket) { setExpanded(ticket.id); setView("history"); } }}>Ouvrir {selection.ticketTitle}</button></article>) : <div className="glass-card empty">Aucune sélection perdue à analyser.</div>}</section>
+        </div>}
+
+        {view === "story" && <div className="content story-page">
+          <section className="glass-card story-hero"><span className="eyebrow">NOTRE PARCOURS</span><h2>Des intuitions aux décisions mesurées</h2><p>MangaBet s’est construit ticket après ticket : chaque résultat est conservé, chaque erreur devient une leçon et aucune sélection n’est ajoutée uniquement pour gonfler une cote.</p></section>
+          <section className="storyline">
+            <article><span>28 AOÛT</span><h3>Le point de départ</h3><p>Premier combiné suivi, premières données fiables et lancement de la série A.</p></article>
+            <article><span>LA MÉTHODE</span><h3>Deux à trois choix, pas davantage</h3><p>Football et volleyball, marchés analysés largement, puis sélection prudente des meilleures values.</p></article>
+            <article><span>LA DISCIPLINE</span><h3>Jamais plus de deux pertes</h3><p>Après deux échecs consécutifs, la méthode impose une pause et une réévaluation avant toute nouvelle publication.</p></article>
+            <article><span>AUJOURD’HUI</span><h3>{formatMoney(initialBankroll)} → {formatMoney(simulatedBankroll)}</h3><p>{won} combinés gagnés sur {settled.length}, soit {success}% de réussite et {simulatedProfit >= 0 ? "+" : ""}{formatMoney(simulatedProfit)} de résultat théorique avec une mise fixe de {formatMoney(fixedStake)}.</p></article>
+          </section>
+          <p className="story-disclaimer">Cette storyline repose exclusivement sur les résultats enregistrés. Elle décrit le passé et ne promet aucun gain futur.</p>
+        </div>}
+
+        {view === "faq" && <div className="content faq-page">
+          <div className="history-title"><div><span className="eyebrow">QUESTIONS FRÉQUENTES</span><h2>Comprendre MangaBet</h2></div></div>
+          <section className="faq-list">
+            <details className="glass-card"><summary>Qu’est-ce que MangaBet ?</summary><p>Un suivi transparent de combinés sportifs quotidiens, centré sur les statistiques, la discipline et l’apprentissage après chaque résultat.</p></details>
+            <details className="glass-card"><summary>Le combiné du jour est-il garanti ?</summary><p>Non. Aucun pari sportif n’est garanti. MangaBet vise à mieux sélectionner et documenter les choix, sans supprimer le risque.</p></details>
+            <details className="glass-card"><summary>Comment le combiné est-il construit ?</summary><p>Le programme football et volleyball est balayé largement. Deux à trois sélections maximum sont retenues uniquement lorsqu’elles présentent une cohérence et une value suffisantes.</p></details>
+            <details className="glass-card"><summary>Comment les statistiques sont-elles calculées ?</summary><p>Elles proviennent des tickets réellement publiés et clôturés. Les paris en attente ou exclus ne sont pas comptés comme gagnés ou perdus.</p></details>
+            <details className="glass-card"><summary>Pourquoi la limite de deux pertes consécutives ?</summary><p>C’est une règle de protection : au deuxième ticket perdu d’affilée, la série est interrompue afin d’analyser les causes avant de repartir.</p></details>
+            <details className="glass-card"><summary>Quelle différence entre un membre et un administrateur ?</summary><p>Les membres consultent le combiné du jour, l’historique, les statistiques et les leçons. Seul l’administrateur peut publier, modifier ou supprimer un ticket.</p></details>
+          </section>
         </div>}
       </section>
     </main>
