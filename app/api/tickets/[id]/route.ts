@@ -27,6 +27,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: "Authentification requise" }, { status: 401 });
+  if (!isAdmin(user.email)) return Response.json({ error: "Accès administrateur requis" }, { status: 403 });
   const { id } = await context.params;
   await env.DB.prepare("DELETE FROM tickets WHERE id = ? AND owner_email = ?").bind(Number(id), ADMIN_EMAIL).run();
   return Response.json({ ok: true });
