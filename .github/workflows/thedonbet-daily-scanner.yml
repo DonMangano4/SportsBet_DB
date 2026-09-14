@@ -1,0 +1,42 @@
+name: TheDonBet - daily scanner
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 07:00 UTC = 09:00 en Belgique pendant l'heure d'été.
+    - cron: "0 7 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      DAILY_CREDIT_CAP: "14"
+      MAX_DEEP_FOOTBALL: "2"
+      MAX_ALERTS: "12"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run daily scanner
+        run: python scanner/daily_scanner.py
+
+      - name: Upload scan result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thedonbet-scan-${{ github.run_id }}
+          path: data/scanner_results.json
+          if-no-files-found: ignore
+          retention-days: 7
