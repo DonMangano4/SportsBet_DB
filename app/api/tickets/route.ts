@@ -85,6 +85,37 @@ const septemberHistoryImport: TicketInput[] = [
   ] },
 ];
 
+const recentHistoryImport: TicketInput[] = [
+  { externalId: "daily-2026-09-08", ticketDate: "2026-09-08", title: "Combiné F1", status: "won", totalOdds: 2.14, source: "capture", note: "Importé depuis 20260908 F1.PNG", selections: [
+    { sport: "Football", eventName: "Al-Ittihad", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ittihad +1,5 but", odds: 1.36, status: "won", rationale: "✓ Réussi : Al-Ittihad a inscrit au moins 2 buts" },
+    { sport: "Football", eventName: "Borussia Dortmund", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Borussia Dortmund +1,5 but", odds: 1.57, status: "won", score: "3-2", rationale: "✓ Réussi : Dortmund a inscrit 3 buts (objectif : 2+)" },
+  ] },
+  { externalId: "daily-2026-09-09", ticketDate: "2026-09-09", title: "Combiné F2", status: "won", totalOdds: 2.59, source: "capture", note: "Le visuel indique A2, renommé F2 selon la chronologie de la série · importé depuis 20260909 F2.PNG", selections: [
+    { sport: "Football", eventName: "FC Barcelona", marketType: "Buts équipe", direction: "Plus de", line: 2.5, selectionLabel: "FC Barcelona +2,5 buts", odds: 1.29, status: "won", score: "5 buts", rationale: "✓ Réussi : Barcelone a inscrit 5 buts (objectif : 3+)" },
+    { sport: "Football", eventName: "Paris Saint-Germain", marketType: "Buts équipe", direction: "Plus de", line: 2.5, selectionLabel: "PSG +2,5 buts", odds: 1.24, status: "won", score: "3 buts", rationale: "✓ Réussi : le PSG a atteint exactement les 3 buts requis" },
+    { sport: "Football", eventName: "Liverpool FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Liverpool FC +1,5 but", odds: 1.62, status: "won", score: "2 buts", rationale: "✓ Réussi : Liverpool a atteint exactement les 2 buts requis" },
+  ] },
+  { externalId: "daily-2026-09-10", ticketDate: "2026-09-10", title: "Combiné F3", status: "won", totalOdds: 2.40, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260910 F3.PNG", selections: [
+    { sport: "Volleyball", eventName: "Pologne", marketType: "Score exact en sets", selectionLabel: "Pologne gagne 3-0", odds: 1.42, status: "won", score: "3-0", rationale: "✓ Réussi : victoire de la Pologne en trois sets" },
+    { sport: "Volleyball", eventName: "Italie", marketType: "Score exact en sets", selectionLabel: "Italie gagne 3-0", odds: 1.33, status: "won", score: "3-0", rationale: "✓ Réussi : victoire de l’Italie en trois sets" },
+    { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Plus de", line: 2.5, selectionLabel: "Bayern +2,5 buts", odds: 1.27, status: "won", score: "5 buts", rationale: "✓ Réussi : le Bayern a largement dépassé l’objectif avec 5 buts" },
+  ] },
+  { externalId: "daily-2026-09-11", ticketDate: "2026-09-11", title: "Combiné F4", status: "lost", totalOdds: 2.02, source: "capture", note: "Importé depuis 20260911 F4.PNG", selections: [
+    { sport: "Football", eventName: "Beşiktaş", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Beşiktaş +1,5 but", odds: 1.33, status: "won", rationale: "✓ Réussi : Beşiktaş a inscrit au moins 2 buts" },
+    { sport: "Football", eventName: "Al-Ahli", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ahli +1,5 but", odds: 1.31, status: "won", rationale: "✓ Réussi : Al-Ahli a inscrit au moins 2 buts" },
+    { sport: "Football", eventName: "AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.16, status: "lost", score: "1-1", rationale: "✕ Perdu : AZ Alkmaar n’a inscrit qu’un but (objectif : 2+)" },
+  ] },
+  { externalId: "daily-2026-09-12", ticketDate: "2026-09-12", title: "Combiné G1", status: "lost", totalOdds: 1.75, source: "capture", note: "Capture partielle : la sélection Real U4,5 et la cote totale sont masquées · cote 1,75 calculée uniquement sur les deux sélections lisibles", selections: [
+    { sport: "Football", eventName: "Borussia Dortmund", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Borussia Dortmund -3,5 buts", odds: 1.39, status: "won", score: "3 buts", rationale: "✓ Réussi : Dortmund est resté sous 3,5 buts" },
+    { sport: "Football", eventName: "Al-Nassr", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Nassr +1,5 but", odds: 1.26, status: "lost", score: "1 but", rationale: "✕ Perdu : Al-Nassr n’a inscrit qu’un but (objectif : 2+)" },
+  ] },
+  { externalId: "daily-2026-09-13", ticketDate: "2026-09-13", title: "Combiné H1", status: "won", totalOdds: 2.33, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260913 H1.PNG", selections: [
+    { sport: "Volleyball", eventName: "Slovénie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Slovénie -1,5 set", odds: 1.28, status: "won", score: "3-0", rationale: "✓ Réussi : la Slovénie a gagné 3-0 et couvert le handicap" },
+    { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Bayern moins de 4,5 buts équipe", odds: 1.40, status: "won", score: "2 buts", rationale: "✓ Réussi : le Bayern est resté sous 4,5 buts avec 2 réalisations" },
+    { sport: "Football", eventName: "PSV Eindhoven", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "PSV moins de 4,5 buts équipe", odds: 1.30, status: "won", score: "4 buts", rationale: "✓ Réussi : le PSV est resté sous 4,5 buts avec 4 réalisations" },
+  ] },
+];
+
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
@@ -238,6 +269,19 @@ async function renameHistoricalSeries(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function importRecentHistory(owner: string) {
+  const importKey = "history-2026-09-08-to-13-v6";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+  for (const ticket of recentHistoryImport) await insertTicket(owner, ticket);
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -268,6 +312,7 @@ export async function GET() {
   await enrichSeptemberHistory(owner);
   await correctSeriesResults(owner);
   await renameHistoricalSeries(owner);
+  await importRecentHistory(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
