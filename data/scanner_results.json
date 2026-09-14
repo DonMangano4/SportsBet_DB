@@ -1,0 +1,240 @@
+{
+  "generated_at": "2026-09-14T15:05:34.562958+02:00",
+  "scanner_version": 2,
+  "credits_spent": 8,
+  "quota": {
+    "remaining": 460,
+    "used": 40,
+    "last": 0
+  },
+  "discovery_region": "eu",
+  "deep_region": "uk",
+  "competitions_with_events": [
+    "soccer_denmark_superliga",
+    "soccer_epl",
+    "soccer_france_ligue_two",
+    "soccer_italy_serie_a",
+    "soccer_portugal_primeira_liga",
+    "soccer_spain_la_liga",
+    "soccer_sweden_allsvenskan",
+    "soccer_turkey_super_league"
+  ],
+  "candidates": [
+    {
+      "sport_key": "soccer_italy_serie_a",
+      "sport_title": "Serie A - Italy",
+      "event_id": "7ea3ea9925ae0f1d149965fb9769c7dc",
+      "commence_time": "2026-09-14T18:45:00Z",
+      "home_team": "Inter Milan",
+      "away_team": "Udinese",
+      "team_to_analyse": "Inter Milan",
+      "discovery_h2h_internal": {
+        "team": "Inter Milan",
+        "discovery_price": 1.21,
+        "books": 20
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": true,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_italy_serie_a",
+      "sport_title": "Serie A - Italy",
+      "event_id": "9da3aa4b46166eb4ccd1e600d67080a6",
+      "commence_time": "2026-09-14T16:30:00Z",
+      "home_team": "Como",
+      "away_team": "Parma",
+      "team_to_analyse": "Como",
+      "discovery_h2h_internal": {
+        "team": "Como",
+        "discovery_price": 1.22,
+        "books": 20
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": true,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_portugal_primeira_liga",
+      "sport_title": "Primeira Liga - Portugal",
+      "event_id": "8461e66c563dbb31f9c87def0cf49c7e",
+      "commence_time": "2026-09-14T19:45:00Z",
+      "home_team": "Braga",
+      "away_team": "Estoril",
+      "team_to_analyse": "Braga",
+      "discovery_h2h_internal": {
+        "team": "Braga",
+        "discovery_price": 1.375,
+        "books": 16
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_sweden_allsvenskan",
+      "sport_title": "Allsvenskan - Sweden",
+      "event_id": "49fb886c6e7c91207ce3907e960ec31d",
+      "commence_time": "2026-09-14T17:00:00Z",
+      "home_team": "IK Sirius",
+      "away_team": "Degerfors IF",
+      "team_to_analyse": "IK Sirius",
+      "discovery_h2h_internal": {
+        "team": "IK Sirius",
+        "discovery_price": 1.43,
+        "books": 17
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_sweden_allsvenskan",
+      "sport_title": "Allsvenskan - Sweden",
+      "event_id": "92581cf9599777d7a7aeaf8065c47292",
+      "commence_time": "2026-09-14T17:00:00Z",
+      "home_team": "Djurgardens IF",
+      "away_team": "GAIS",
+      "team_to_analyse": "Djurgardens IF",
+      "discovery_h2h_internal": {
+        "team": "Djurgardens IF",
+        "discovery_price": 1.47,
+        "books": 17
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_turkey_super_league",
+      "sport_title": "Turkey Super League",
+      "event_id": "2da238791c03cf44fe6ac2b53b025a9d",
+      "commence_time": "2026-09-14T17:00:00Z",
+      "home_team": "Gazişehir Gaziantep",
+      "away_team": "Fenerbahce",
+      "team_to_analyse": "Fenerbahce",
+      "discovery_h2h_internal": {
+        "team": "Fenerbahce",
+        "discovery_price": 1.48,
+        "books": 17
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_italy_serie_a",
+      "sport_title": "Serie A - Italy",
+      "event_id": "17a081148b714450797ef8d6a29d16e6",
+      "commence_time": "2026-09-14T16:30:00Z",
+      "home_team": "Torino",
+      "away_team": "AS Roma",
+      "team_to_analyse": "AS Roma",
+      "discovery_h2h_internal": {
+        "team": "AS Roma",
+        "discovery_price": 1.53,
+        "books": 20
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_denmark_superliga",
+      "sport_title": "Denmark Superliga",
+      "event_id": "220db58ae88b61f7d6d6938f4cee25d4",
+      "commence_time": "2026-09-14T17:00:00Z",
+      "home_team": "FC Midtjylland",
+      "away_team": "Brondby IF",
+      "team_to_analyse": "FC Midtjylland",
+      "discovery_h2h_internal": {
+        "team": "FC Midtjylland",
+        "discovery_price": 1.76,
+        "books": 20
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_spain_la_liga",
+      "sport_title": "La Liga - Spain",
+      "event_id": "aa0e2541144928205ab6d870953d42c2",
+      "commence_time": "2026-09-14T19:00:00Z",
+      "home_team": "Villarreal",
+      "away_team": "Real Betis",
+      "team_to_analyse": "Villarreal",
+      "discovery_h2h_internal": {
+        "team": "Villarreal",
+        "discovery_price": 1.95,
+        "books": 16
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_epl",
+      "sport_title": "EPL",
+      "event_id": "b7a2cad26d908a943a27340b4b607068",
+      "commence_time": "2026-09-14T19:00:00Z",
+      "home_team": "Leeds United",
+      "away_team": "Newcastle United",
+      "team_to_analyse": "Leeds United",
+      "discovery_h2h_internal": {
+        "team": "Leeds United",
+        "discovery_price": 2.28,
+        "books": 21
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_france_ligue_two",
+      "sport_title": "Ligue 2 - France",
+      "event_id": "64798a6ab3f7eeeb870530edb951d80a",
+      "commence_time": "2026-09-14T18:45:00Z",
+      "home_team": "Red Star",
+      "away_team": "Metz",
+      "team_to_analyse": "Red Star",
+      "discovery_h2h_internal": {
+        "team": "Red Star",
+        "discovery_price": 2.38,
+        "books": 18
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    },
+    {
+      "sport_key": "soccer_portugal_primeira_liga",
+      "sport_title": "Primeira Liga - Portugal",
+      "event_id": "1898724f150d16329c47b523d35ee534",
+      "commence_time": "2026-09-14T17:45:00Z",
+      "home_team": "Rio Ave FC",
+      "away_team": "CF Estrela",
+      "team_to_analyse": "CF Estrela",
+      "discovery_h2h_internal": {
+        "team": "CF Estrela",
+        "discovery_price": 2.575,
+        "books": 16
+      },
+      "team_total_rows": [],
+      "protective": null,
+      "deep_scanned": false,
+      "deep_error": null
+    }
+  ]
+}
