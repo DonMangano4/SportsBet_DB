@@ -120,8 +120,13 @@ const recentHistoryImport: TicketInput[] = [
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
-async function ownerEmail() {
-  return (await getChatGPTUser())?.email ?? null;
+const ADMIN_EMAIL = "mangano.anthony4@gmail.com";
+
+async function currentUser() {
+  return await getChatGPTUser();
+}
+function isAdmin(email: string) {
+  return email.toLowerCase() === ADMIN_EMAIL;
 }
 async function insertTicket(owner: string, input: TicketInput) {
   const total = input.totalOdds ?? Number(input.selections.reduce((a, s) => a * Number(s.odds), 1).toFixed(2));
@@ -334,8 +339,9 @@ async function nextSeriesTitle(owner: string) {
 }
 
 export async function GET() {
-  const owner = await ownerEmail();
-  if (!owner) return json({ error: "Authentification requise" }, 401);
+  const user = await currentUser();
+  if (!user) return json({ error: "Authentification requise" }, 401);
+  const owner = ADMIN_EMAIL;
   await seed(owner);
   await importSeptemberHistory(owner);
   await enrichSeptemberHistory(owner);
@@ -349,8 +355,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const owner = await ownerEmail();
-  if (!owner) return json({ error: "Authentification requise" }, 401);
+  const user = await currentUser();
+  if (!user) return json({ error: "Authentification requise" }, 401);
+  if (!isAdmin(user.email)) return json({ error: "Accès administrateur requis" }, 403);
+  const owner = ADMIN_EMAIL;
   const input = await request.json() as TicketInput;
   if (!input.ticketDate || !input.selections?.length) return json({ error: "Ticket incomplet" }, 400);
   input.title = await nextSeriesTitle(owner);
