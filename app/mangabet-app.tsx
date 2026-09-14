@@ -33,6 +33,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value + "T12:00:00"));
 }
 function formatOdds(value: number) { return Number(value).toFixed(2).replace(".", ","); }
+function formatMoney(value: number) { return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value); }
 function nextSeriesLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -121,6 +122,11 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
   }
   const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : ticket.status === "lost" ? -1 : 0), 0);
   const ticketRoi = settled.length ? Math.round(ticketUnits / settled.length * 100) : 0;
+  const initialBankroll = 150;
+  const fixedStake = 50;
+  const simulatedProfit = ticketUnits * fixedStake;
+  const simulatedBankroll = initialBankroll + simulatedProfit;
+  const bankrollMultiplier = initialBankroll ? simulatedBankroll / initialBankroll : 0;
   const recentSettled = settled.slice(0, 10);
   const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
@@ -221,6 +227,10 @@ export default function MangaBetApp({ displayName }: { displayName: string }) {
             <article><span>Forme sur 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} ticket{recentSettled.length > 1 ? "s" : ""} terminé{recentSettled.length > 1 ? "s" : ""}</small></article>
             <article><span>Solde théorique</span><strong>{ticketUnits >= 0 ? "+" : ""}{ticketUnits.toFixed(2).replace(".", ",")}u</strong><small>ROI à mise fixe : {ticketRoi >= 0 ? "+" : ""}{ticketRoi}%</small></article>
             <article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "STOP : analyser avant de rejouer" : `Maximum historique : ${maxLossStreak} · seuil d’arrêt : 2`}</small></article>
+          </section>
+          <section className="glass-card bankroll-story">
+            <div className="bankroll-copy"><span className="eyebrow">SIMULATION DEPUIS LE 28/08</span><h3>{formatMoney(initialBankroll)} seraient devenus <em>{formatMoney(simulatedBankroll)}</em></h3><p>En divisant le capital de départ en trois réserves et en conservant une mise fixe de <strong>{formatMoney(fixedStake)} par combiné</strong>, le suivi affiche un résultat théorique de <strong className={simulatedProfit >= 0 ? "positive" : "negative"}>{simulatedProfit >= 0 ? "+" : ""}{formatMoney(simulatedProfit)}</strong>. Sur toute la période, la série n’a jamais dépassé <strong>{maxLossStreak} tickets perdus consécutifs</strong>.</p><small>Simulation calculée sur les cotes et résultats enregistrés, hors frais et limites bookmaker. Les performances passées ne garantissent pas les résultats futurs.</small></div>
+            <div className="bankroll-score"><span>CAPITAL</span><strong>×{bankrollMultiplier.toFixed(2).replace(".", ",")}</strong><small>{won}/{settled.length} combinés gagnés</small></div>
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> EN COURS</span><h3>{current.title}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
