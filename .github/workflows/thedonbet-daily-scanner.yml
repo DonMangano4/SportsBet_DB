@@ -7,7 +7,7 @@ on:
     - cron: "0 7 * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   scan:
@@ -31,6 +31,19 @@ jobs:
 
       - name: Run daily scanner
         run: python scanner/daily_scanner.py
+
+      - name: Persist latest scan in repository
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/scanner_results.json
+          if git diff --cached --quiet; then
+            echo "No scanner result change to commit."
+          else
+            git commit -m "data: update TheDonBet daily scan"
+            git push
+          fi
 
       - name: Upload scan result
         if: always()
