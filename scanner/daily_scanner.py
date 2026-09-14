@@ -12,19 +12,16 @@ API_HOST = "https://api.the-odds-api.com"
 API_KEY = os.environ.get("ODDS_API_KEY", "").strip()
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "").strip()
 
-# H2H is used only as an INTERNAL discovery signal.
 DISCOVERY_REGION = "eu"
-# Additional soccer markets have better coverage on selected bookmakers/regions.
-# We therefore use UK only for the deep team-goals pass, then verify the final price on Betano.
 DEEP_REGION = "uk"
 DAILY_CREDIT_CAP = int(os.environ.get("DAILY_CREDIT_CAP", "14"))
 MAX_DEEP_FOOTBALL = int(os.environ.get("MAX_DEEP_FOOTBALL", "2"))
 MAX_ALERTS = int(os.environ.get("MAX_ALERTS", "12"))
+MAX_VOLLEY_COMPETITIONS = int(os.environ.get("MAX_VOLLEY_COMPETITIONS", "4"))
 
-# Betfair/exchanges must never be presented as a usable reference for the user.
 BLOCKED_BOOK_KEYS = {"betfair", "betfair_ex_eu", "betfair_ex_uk", "matchbook", "smarkets"}
 
-TARGET_KEYS = {
+FOOTBALL_KEYS = {
     "soccer_epl",
     "soccer_efl_champ",
     "soccer_germany_bundesliga",
@@ -56,7 +53,7 @@ def request_json(path, params=None):
     params = dict(params or {})
     params["apiKey"] = API_KEY
     url = f"{API_HOST}{path}?{urllib.parse.urlencode(params)}"
-    req = urllib.request.Request(url, headers={"User-Agent": "TheDonBetScanner/2.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "TheDonBetScanner/3.0"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             data = json.loads(r.read().decode("utf-8"))
@@ -76,7 +73,7 @@ def post_discord(content):
     req = urllib.request.Request(
         DISCORD_WEBHOOK,
         data=payload,
-        headers={"Content-Type": "application/json", "User-Agent": "TheDonBetScanner/2.0"},
+        headers={"Content-Type": "application/json", "User-Agent": "TheDonBetScanner/3.0"},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -110,7 +107,6 @@ def is_blocked_book(bookmaker):
 
 
 def favorite_from_h2h(event):
-    """Return favourite using median non-exchange price; H2H is not exposed as a candidate bet."""
     prices = {}
     for bookmaker in event.get("bookmakers", []):
         if is_blocked_book(bookmaker):
@@ -174,27 +170,21 @@ def best_by_line(rows):
 
 
 def priority_rows(rows):
-    """Keep the lines used most by our method: O0.5/O1.5/O2.5 and U3.5/U4.5/U5.5."""
     wanted = {
         ("Over", 0.5), ("Over", 1.5), ("Over", 2.5),
         ("Under", 3.5), ("Under", 4.5), ("Under", 5.5),
     }
-    selected = [r for r in best_by_line(rows) if (r["side"], r["line"]) in wanted]
-    return selected
+    return [r for r in best_by_line(rows) if (r["side"], r["line"]) in wanted]
 
 
 def choose_protective_team_market(rows):
     rows = priority_rows(rows)
     if not rows:
         return None
-
-    # First preference: a high ceiling with a non-microscopic price.
     unders = [r for r in rows if r["side"] == "Under" and r["price"] >= 1.10]
     if unders:
         unders.sort(key=lambda r: (r["line"], r["price"]), reverse=True)
         return unders[0]
-
-    # Fallback only: low team over. This is NOT automatically "safe" and must be analysed.
     overs = [r for r in rows if r["side"] == "Over" and r["price"] >= 1.10]
     if overs:
         overs.sort(key=lambda r: (r["line"], -r["price"]))
@@ -215,17 +205,9 @@ def format_team_line(row, team):
     return f"{team} {side} {row['line']:.1f} @ {row['price']:.2f} ({row['book']})"
 
 
-def main():
-    if not API_KEY or not DISCORD_WEBHOOK:
-        print("Missing ODDS_API_KEY or DISCORD_WEBHOOK", file=sys.stderr)
-        return 2
-
-    now_local, start_utc, end_utc = belgium_day_window()
-    sports, quota = request_json("/v4/sports/", {})
-    active = {s.get("key"): s for s in sports if s.get("active")}
-
+def discover_competitions(active, keys, start_utc, end_utc):
     today = []
-    for key in sorted(k for k in TARGET_KEYS if k in active):
+    for key in sorted(k for k in keys if k in active):
         try:
             events, _ = free_today_events(key, start_utc, end_utc)
         except RuntimeError as e:
@@ -233,12 +215,11 @@ def main():
             continue
         if events:
             today.append((key, active[key]))
+    return today
 
-    credits_spent = 0
-    latest_quota = quota
+
+def paid_h2h_discovery(today, start_utc, end_utc, credits_spent, latest_quota):
     discoveries = []
-
-    # Stage 1: one H2H market per active competition. It is ONLY used to rank teams internally.
     for sport_key, sport_meta in today:
         if credits_spent + 1 > DAILY_CREDIT_CAP:
             break
@@ -264,12 +245,40 @@ def main():
                     "event": event,
                     "favorite": fav,
                 })
-
     discoveries.sort(key=lambda d: d["favorite"]["discovery_price"])
-    deep_targets = [d for d in discoveries if d["favorite"]["discovery_price"] <= 1.80][:MAX_DEEP_FOOTBALL]
+    return discoveries, credits_spent, latest_quota
 
-    # Stage 2: query ONLY actual team-goal markets on the strongest candidates.
-    # The API charges by unique markets RETURNED, so empty responses cost 0.
+
+def main():
+    if not API_KEY or not DISCORD_WEBHOOK:
+        print("Missing ODDS_API_KEY or DISCORD_WEBHOOK", file=sys.stderr)
+        return 2
+
+    now_local, start_utc, end_utc = belgium_day_window()
+    sports, quota = request_json("/v4/sports/", {})
+    active = {s.get("key"): s for s in sports if s.get("active")}
+
+    # Football whitelist + dynamic volleyball detection. If The Odds API ever exposes
+    # volleyball_* keys, they are picked up automatically without another code change.
+    volleyball_keys = sorted(k for k in active if k and k.startswith("volleyball_"))[:MAX_VOLLEY_COMPETITIONS]
+
+    football_today = discover_competitions(active, FOOTBALL_KEYS, start_utc, end_utc)
+    volleyball_today = discover_competitions(active, volleyball_keys, start_utc, end_utc)
+
+    credits_spent = 0
+    latest_quota = quota
+
+    football, credits_spent, latest_quota = paid_h2h_discovery(
+        football_today, start_utc, end_utc, credits_spent, latest_quota
+    )
+
+    # Volley only spends quota if an actual volleyball competition and event exist today.
+    volleyball, credits_spent, latest_quota = paid_h2h_discovery(
+        volleyball_today, start_utc, end_utc, credits_spent, latest_quota
+    )
+
+    deep_targets = [d for d in football if d["favorite"]["discovery_price"] <= 1.80][:MAX_DEEP_FOOTBALL]
+
     for item in deep_targets:
         if credits_spent >= DAILY_CREDIT_CAP:
             break
@@ -297,17 +306,15 @@ def main():
         item["deep_region"] = DEEP_REGION
 
     lines = [
-        f"🎯 **TheDonBet — scan buts d'équipe {now_local.strftime('%d/%m/%Y')}**",
-        f"Matchs détectés: **{len(discoveries)}** | coût: **{credits_spent} crédit(s)**",
+        f"🎯 **TheDonBet — scan {now_local.strftime('%d/%m/%Y')}**",
+        f"Football: **{len(football)} match(s)** | Volley: **{len(volleyball)} match(s)** | coût: **{credits_spent} crédit(s)**",
     ]
     if latest_quota.get("remaining") is not None:
         lines.append(f"Quota API: **{latest_quota['remaining']} restant(s)** / **{latest_quota.get('used')} utilisé(s)**")
 
-    if not discoveries:
-        lines.append("Aucun match exploitable dans les compétitions suivies aujourd'hui.")
-    else:
-        lines.append("\n**Présélection football — la cote 1X2 n'est PLUS affichée**")
-        for item in discoveries[:MAX_ALERTS]:
+    if football:
+        lines.append("\n**Présélection football — 1X2 utilisé uniquement en interne**")
+        for item in football[:MAX_ALERTS]:
             ev = item["event"]
             team = item["favorite"]["team"]
             lines.append(
@@ -320,15 +327,29 @@ def main():
                 lines.append(f"↳ buts équipe API ({item.get('deep_region', '?')}): {compact}")
                 p = item.get("protective")
                 if p:
-                    lines.append(f"↳ 🛡️ **piste protectrice:** {format_team_line(p, team)}")
+                    lines.append(f"↳ 🛡️ piste protectrice: **{format_team_line(p, team)}**")
             elif item in deep_targets:
-                lines.append("↳ aucun marché team_totals retourné par l'API sur ce match — contrôle Betano manuel requis")
+                lines.append("↳ aucun marché team_totals retourné — contrôle Betano manuel requis")
             else:
-                lines.append("↳ non approfondi pour préserver le quota mensuel")
+                lines.append("↳ non approfondi pour préserver le quota")
+    else:
+        lines.append("\nAucun match football détecté dans les compétitions suivies.")
 
-    lines.append(
-        "\nℹ️ Le 1X2 sert uniquement à repérer les équipes dominantes. Les lignes affichées sous 'buts équipe' sont les vrais marchés team totals de l'API. Validation finale obligatoire sur Betano."
-    )
+    lines.append("\n**Volley**")
+    if volleyball:
+        for item in volleyball[:8]:
+            ev = item["event"]
+            lines.append(
+                f"🏐 **{item['sport_title']}** — {format_time(ev.get('commence_time', ''))} — "
+                f"{ev.get('home_team')} vs {ev.get('away_team')} | favori interne: **{item['favorite']['team']}**"
+            )
+            lines.append("↳ contrôle Betano prioritaire: **+3,5 sets / -1,5 set / ML**, après validation best-of-5")
+    else:
+        lines.append(
+            f"🏐 Aucun match volley disponible via l'API aujourd'hui. Clés volley actives détectées: **{len(volleyball_keys)}**."
+        )
+
+    lines.append("\nℹ️ Les cotes finales sont toujours validées sur Betano avant un ticket.")
 
     chunks, current = [], ""
     for line in lines:
@@ -346,13 +367,15 @@ def main():
     os.makedirs("data", exist_ok=True)
     output = {
         "generated_at": now_local.isoformat(),
-        "scanner_version": 2,
+        "scanner_version": 3,
         "credits_spent": credits_spent,
         "quota": latest_quota,
         "discovery_region": DISCOVERY_REGION,
         "deep_region": DEEP_REGION,
-        "competitions_with_events": [x[0] for x in today],
-        "candidates": [
+        "football_competitions_with_events": [x[0] for x in football_today],
+        "volleyball_active_keys": volleyball_keys,
+        "volleyball_competitions_with_events": [x[0] for x in volleyball_today],
+        "football_candidates": [
             {
                 "sport_key": d["sport_key"],
                 "sport_title": d["sport_title"],
@@ -367,9 +390,23 @@ def main():
                 "deep_scanned": d in deep_targets,
                 "deep_error": d.get("deep_error"),
             }
-            for d in discoveries[:MAX_ALERTS]
+            for d in football[:MAX_ALERTS]
+        ],
+        "volleyball_candidates": [
+            {
+                "sport_key": d["sport_key"],
+                "sport_title": d["sport_title"],
+                "event_id": d["event"].get("id"),
+                "commence_time": d["event"].get("commence_time"),
+                "home_team": d["event"].get("home_team"),
+                "away_team": d["event"].get("away_team"),
+                "favorite_internal": d["favorite"],
+                "manual_markets_to_check": ["over_3.5_sets", "set_handicap_-1.5", "moneyline"],
+            }
+            for d in volleyball[:8]
         ],
     }
+
     with open("data/scanner_results.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 
