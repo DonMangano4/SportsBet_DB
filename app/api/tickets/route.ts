@@ -105,9 +105,10 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "Al-Ahli", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ahli +1,5 but", odds: 1.31, status: "won", rationale: "✓ Réussi : Al-Ahli a inscrit au moins 2 buts" },
     { sport: "Football", eventName: "AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.16, status: "lost", score: "1-1", rationale: "✕ Perdu : AZ Alkmaar n’a inscrit qu’un but (objectif : 2+)" },
   ] },
-  { externalId: "daily-2026-09-12", ticketDate: "2026-09-12", title: "Combiné G1", status: "lost", totalOdds: 1.75, source: "capture", note: "Capture partielle : la sélection Real U4,5 et la cote totale sont masquées · cote 1,75 calculée uniquement sur les deux sélections lisibles", selections: [
+  { externalId: "daily-2026-09-12", ticketDate: "2026-09-12", title: "Combiné G1", status: "lost", totalOdds: 2.19, source: "capture", note: "Importé depuis 20260912 G1.PNG · troisième sélection complétée manuellement", selections: [
     { sport: "Football", eventName: "Borussia Dortmund", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Borussia Dortmund -3,5 buts", odds: 1.39, status: "won", score: "3 buts", rationale: "✓ Réussi : Dortmund est resté sous 3,5 buts" },
     { sport: "Football", eventName: "Al-Nassr", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Nassr +1,5 but", odds: 1.26, status: "lost", score: "1 but", rationale: "✕ Perdu : Al-Nassr n’a inscrit qu’un but (objectif : 2+)" },
+    { sport: "Football", eventName: "Real Madrid", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Real Madrid moins de 4,5 buts d’équipe", odds: 1.25, status: "won", rationale: "✓ Réussi : Real Madrid est resté sous 4,5 buts d’équipe" },
   ] },
   { externalId: "daily-2026-09-13", ticketDate: "2026-09-13", title: "Combiné H1", status: "won", totalOdds: 2.33, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260913 H1.PNG", selections: [
     { sport: "Volleyball", eventName: "Slovénie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Slovénie -1,5 set", odds: 1.28, status: "won", score: "3-0", rationale: "✓ Réussi : la Slovénie a gagné 3-0 et couvert le handicap" },
@@ -282,6 +283,34 @@ async function importRecentHistory(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function completeG1(owner: string) {
+  const importKey = "complete-g1-real-madrid-v7";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+  await env.DB.prepare(
+    `INSERT INTO selections (ticket_id, sort_order, sport, event_name, market_type, direction, line, selection_label, odds, status, rationale)
+     SELECT id, 2, 'Football', 'Real Madrid', 'Buts équipe', 'Moins de', 4.5,
+       'Real Madrid moins de 4,5 buts d’équipe', 1.25, 'won',
+       '✓ Réussi : Real Madrid est resté sous 4,5 buts d’équipe'
+     FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-12'
+       AND NOT EXISTS (
+         SELECT 1 FROM selections WHERE ticket_id = tickets.id
+           AND selection_label = 'Real Madrid moins de 4,5 buts d’équipe'
+       )`
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `UPDATE tickets SET total_odds = 2.19,
+      note = 'Importé depuis 20260912 G1.PNG · troisième sélection complétée manuellement'
+     WHERE owner_email = ? AND external_id = 'daily-2026-09-12'`
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -313,6 +342,7 @@ export async function GET() {
   await correctSeriesResults(owner);
   await renameHistoricalSeries(owner);
   await importRecentHistory(owner);
+  await completeG1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
