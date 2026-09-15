@@ -1,0 +1,75 @@
+name: PropLine today scanner
+
+on:
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Scan today's football team totals
+        shell: python
+        run: |
+          import os, requests, json
+          from datetime import datetime, timezone
+
+          key = os.environ['PROPLINE_KEY'].strip()
+          base = 'https://api.prop-line.com'
+          headers = {'X-API-Key': key}
+
+          def get(path, params=None):
+              r = requests.get(base + path, headers=headers, params=params, timeout=30)
+              print(f'GET {path} -> {r.status_code}')
+              r.raise_for_status()
+              return r.json()
+
+          # Discover soccer leagues exactly as in the successful smoke test.
+          sports = get('/v1/sports')
+          soccer = next((s for s in sports if str(s.get('name','')).lower() in ('soccer','football')), None)
+          if not soccer:
+              raise RuntimeError('Soccer/football sport not found')
+          sport_id = soccer.get('id') or soccer.get('key')
+          leagues = get(f'/v1/sports/{sport_id}/leagues')
+
+          today = datetime.now(timezone.utc).date().isoformat()
+          print(f'=== PROP LINE FOOTBALL SCAN {today} UTC ===')
+          found = 0
+
+          for league in leagues:
+              league_id = league.get('id') or league.get('key')
+              league_name = league.get('name') or league.get('title') or str(league_id)
+              try:
+                  events = get(f'/v1/leagues/{league_id}/events')
+              except Exception as e:
+                  print(f'SKIP {league_name}: {e}')
+                  continue
+              for ev in events:
+                  start = str(ev.get('start_time') or ev.get('startTime') or ev.get('commence_time') or ev.get('date') or '')
+                  if not start.startswith(today):
+                      continue
+                  event_id = ev.get('id') or ev.get('event_id')
+                  home = ev.get('home_team') or ev.get('homeTeam') or ev.get('home') or 'HOME'
+                  away = ev.get('away_team') or ev.get('awayTeam') or ev.get('away') or 'AWAY'
+                  print(f'\n### {league_name}: {home} vs {away} | {start} | event={event_id}')
+                  try:
+                      totals = get(f'/v1/events/{event_id}/totals')
+                  except Exception as e:
+                      print(f'  totals unavailable: {e}')
+                      continue
+                  print(json.dumps(totals, ensure_ascii=False, indent=2)[:25000])
+                  found += 1
+
+          print(f'\n=== EVENTS FOUND TODAY: {found} ===')
