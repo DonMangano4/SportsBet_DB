@@ -115,6 +115,11 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Bayern moins de 4,5 buts équipe", odds: 1.40, status: "won", score: "2 buts", rationale: "✓ Réussi : le Bayern est resté sous 4,5 buts avec 2 réalisations" },
     { sport: "Football", eventName: "PSV Eindhoven", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "PSV moins de 4,5 buts équipe", odds: 1.30, status: "won", score: "4 buts", rationale: "✓ Réussi : le PSV est resté sous 4,5 buts avec 4 réalisations" },
   ] },
+  { externalId: "daily-2026-09-14", ticketDate: "2026-09-14", title: "Combiné H2", status: "lost", totalOdds: 2.26, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260914 H2.PNG · seule la sélection Belgique est gagnante", selections: [
+    { sport: "Football", eventName: "Torino FC – AS Roma", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.28, status: "lost", rationale: "✕ Perdu : le match n’a pas atteint 3 cartons\n• Le scénario disciplinaire attendu ne s’est pas confirmé" },
+    { sport: "Football", eventName: "Inter Milan – Udinese Calcio", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Inter Milan moins de 3,5 buts d’équipe", odds: 1.36, status: "lost", score: "5-3", rationale: "✕ Perdu : l’Inter a inscrit 5 buts (maximum attendu : 3)\n• Le plafond offensif a été largement dépassé" },
+    { sport: "Volleyball", eventName: "Estonie – Belgique", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Belgique -1,5 set", odds: 1.30, status: "won", score: "1-3", rationale: "✓ Réussi : la Belgique s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
+  ] },
 ];
 
 function json(data: unknown, status = 200) {
@@ -276,7 +281,7 @@ async function renameHistoricalSeries(owner: string) {
 }
 
 async function importRecentHistory(owner: string) {
-  const importKey = "history-2026-09-08-to-13-v6";
+  const importKey = "history-2026-09-08-to-14-v8";
   const existing = await env.DB.prepare(
     "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
   ).bind(owner, importKey).first();
