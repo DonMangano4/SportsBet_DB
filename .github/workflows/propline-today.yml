@@ -14,6 +14,7 @@ jobs:
           python - <<'PY'
           import json, os, urllib.request
           from datetime import datetime, timezone
+          from zoneinfo import ZoneInfo
 
           key = os.environ.get('PROPLINE_KEY', '').strip()
           if not key:
@@ -25,12 +26,38 @@ jobs:
                   print('HTTP', r.status, '| quota:', r.headers.get('X-Daily-Remaining'), '|', url)
                   return json.loads(r.read().decode())
 
+          def event_start(ev):
+              # PropLine currently exposes `startTime`; keep fallbacks for schema changes.
+              for field in ('startTime', 'start_time', 'commence_time', 'commenceTime', 'date', 'start'):
+                  value = ev.get(field)
+                  if value:
+                      return field, str(value)
+              return None, ''
+
+          def local_date(value):
+              if not value:
+                  return None
+              raw = value.strip()
+              try:
+                  # ISO-8601 timestamps from PropLine are UTC (Z).
+                  dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=timezone.utc)
+                  return dt.astimezone(ZoneInfo('Europe/Brussels')).date().isoformat()
+              except ValueError:
+                  # Last-resort support for a plain YYYY-MM-DD value.
+                  return raw[:10] if len(raw) >= 10 else None
+
           base = 'https://api.prop-line.com/v1'
           sports = get(base + '/sports')
           soccer = [s for s in sports if 'soccer' in str(s).lower()]
           print('Soccer competitions:', len(soccer))
-          today = datetime.now(timezone.utc).date().isoformat()
+          today = datetime.now(ZoneInfo('Europe/Brussels')).date().isoformat()
+          print('TARGET DATE Europe/Brussels:', today)
           found = 0
+          event_count = 0
+          dated_count = 0
+          diagnostics = 0
 
           for comp in soccer:
               sport_key = comp.get('key') or comp.get('sport_key') or comp.get('id')
@@ -43,14 +70,24 @@ jobs:
                   print('SKIP', sport_key, e)
                   continue
 
+              if events and diagnostics < 12:
+                  print('\nDIAGNOSTIC EVENT', sport_key)
+                  print(json.dumps(events[0], ensure_ascii=False, indent=2)[:4000])
+                  diagnostics += 1
+
               for ev in events:
-                  start = str(ev.get('commence_time') or ev.get('start_time') or ev.get('startTime') or ev.get('date') or '')
-                  if not start.startswith(today):
+                  event_count += 1
+                  field, start = event_start(ev)
+                  day = local_date(start)
+                  if day:
+                      dated_count += 1
+                  if day != today:
                       continue
+
                   eid = ev.get('id')
-                  home = ev.get('home_team') or ev.get('homeTeam') or ev.get('home') or 'HOME'
-                  away = ev.get('away_team') or ev.get('awayTeam') or ev.get('away') or 'AWAY'
-                  print(f'\n### {comp_name} | {home} vs {away} | {start} | {sport_key} | {eid}')
+                  home = ev.get('homeTeam') or ev.get('home_team') or ev.get('home') or 'HOME'
+                  away = ev.get('awayTeam') or ev.get('away_team') or ev.get('away') or 'AWAY'
+                  print(f'\n### TODAY: {comp_name} | {home} vs {away} | {field}={start} | local={day} | {sport_key} | {eid}')
                   try:
                       odds = get(f'{base}/sports/{sport_key}/events/{eid}/odds?markets=totals')
                       print('TOTALS PAYLOAD START')
@@ -60,5 +97,5 @@ jobs:
                   except Exception as e:
                       print('ODDS ERROR:', e)
 
-          print(f'\n=== EVENTS WITH TOTALS TODAY: {found} ===')
+          print(f'\n=== EVENTS INSPECTED: {event_count} | WITH DATE: {dated_count} | EVENTS WITH TOTALS TODAY: {found} ===')
           PY
