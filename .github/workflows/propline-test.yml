@@ -7,12 +7,12 @@ jobs:
   test-propline:
     runs-on: ubuntu-latest
     steps:
-      - name: Test API key and inspect soccer markets
+      - name: Test API key and inspect volleyball support
         env:
           PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.parse
+          import json, os, urllib.request, urllib.error
 
           key = os.environ.get("PROPLINE_KEY", "")
           if not key:
@@ -25,21 +25,29 @@ jobs:
                   return json.loads(r.read().decode())
 
           sports = get("https://api.prop-line.com/v1/sports")
-          soccer = [s for s in sports if "soccer" in str(s).lower()]
-          print("Soccer competitions found:", len(soccer))
-          print(json.dumps(soccer[:20], ensure_ascii=False, indent=2)[:12000])
+          print("TOTAL SPORTS:", len(sports))
 
-          # Known documented league key; enough to validate real totals payload.
-          events = get("https://api.prop-line.com/v1/sports/soccer_belgium_pro_league/events")
-          print("Belgian Pro League events:", len(events))
-          if events:
-              event = events[0]
-              eid = event.get("id")
-              print("Testing event:", json.dumps(event, ensure_ascii=False)[:3000])
-              odds = get(f"https://api.prop-line.com/v1/sports/soccer_belgium_pro_league/events/{eid}/odds?markets=totals")
-              print("TOTALS PAYLOAD START")
-              print(json.dumps(odds, ensure_ascii=False, indent=2)[:30000])
-              print("TOTALS PAYLOAD END")
-          else:
-              print("No upcoming Belgian Pro League event. Authentication is nevertheless valid.")
+          volleyball = [s for s in sports if "volley" in json.dumps(s, ensure_ascii=False).lower()]
+          print("VOLLEYBALL MATCHES IN /v1/sports:", len(volleyball))
+          print(json.dumps(volleyball, ensure_ascii=False, indent=2))
+
+          # Print every active sport key as a definitive audit trail.
+          print("ACTIVE SPORT KEYS:")
+          for s in sports:
+              if s.get("active", True):
+                  print("-", s.get("key"), "|", s.get("title"))
+
+          # Probe likely volleyball aliases even if /sports does not advertise them.
+          candidates = ["volleyball", "volleyball_fivb", "volleyball_world_championship", "volleyball_euro"]
+          for sport in candidates:
+              url = f"https://api.prop-line.com/v1/sports/{sport}/events"
+              try:
+                  data = get(url)
+                  print(f"PROBE {sport}: SUPPORTED | events={len(data) if isinstance(data, list) else 'n/a'}")
+                  print(json.dumps(data[:3] if isinstance(data, list) else data, ensure_ascii=False, indent=2)[:5000])
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  print(f"PROBE {sport}: HTTP {e.code} | {body[:2000]}")
+              except Exception as e:
+                  print(f"PROBE {sport}: ERROR | {e}")
           PY
