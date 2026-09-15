@@ -116,7 +116,7 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "PSV Eindhoven", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "PSV moins de 4,5 buts équipe", odds: 1.30, status: "won", score: "4 buts", rationale: "✓ Réussi : le PSV est resté sous 4,5 buts avec 4 réalisations" },
   ] },
   { externalId: "daily-2026-09-14", ticketDate: "2026-09-14", title: "Combiné H2", status: "lost", totalOdds: 2.26, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260914 H2.PNG · seule la sélection Belgique est gagnante", selections: [
-    { sport: "Football", eventName: "Torino FC – AS Roma", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.28, status: "lost", rationale: "✕ Perdu : le match n’a pas atteint 3 cartons\n• Le scénario disciplinaire attendu ne s’est pas confirmé" },
+    { sport: "Football", eventName: "Torino FC – AS Roma", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.28, status: "lost", referee: "Fabio Maresca · 5,02 cartons/match", rationale: "✕ Perdu : le match n’a pas atteint 3 cartons\n• Le scénario disciplinaire attendu ne s’est pas confirmé" },
     { sport: "Football", eventName: "Inter Milan – Udinese Calcio", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Inter Milan moins de 3,5 buts d’équipe", odds: 1.36, status: "lost", score: "5-3", rationale: "✕ Perdu : l’Inter a inscrit 5 buts (maximum attendu : 3)\n• Le plafond offensif a été largement dépassé" },
     { sport: "Volleyball", eventName: "Estonie – Belgique", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Belgique -1,5 set", odds: 1.30, status: "won", score: "1-3", rationale: "✓ Réussi : la Belgique s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
   ] },
@@ -153,7 +153,6 @@ async function seed(owner: string) {
   if (Number(existing?.count ?? 0) > 0) return;
   for (const ticket of seedTickets) await insertTicket(owner, ticket);
 }
-
 async function importSeptemberHistory(owner: string) {
   const importKey = "history-2026-09-02-duplicate-cleanup-v2";
   const existing = await env.DB.prepare(
@@ -321,6 +320,32 @@ async function completeG1(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function enrichRefereeRatios(owner: string) {
+  const importKey = "referee-card-ratios-v9";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+  const updates = [
+    ["daily-2026-09-05", "Leeds United +1,5 carton", "Stuart Attwell · 4,40 cartons/match"],
+    ["daily-2026-09-05", "Volos NFC +1,5 carton", "Athanassios Tzilos · 4,83 cartons/match"],
+    ["daily-2026-09-06", "Plus de 2,5 cartons", "Jan Boterberg · 3,76 cartons/match"],
+    ["daily-2026-09-07", "Plus de 3,5 cartons", "Paride Tremolada · 5,01 cartons/match"],
+    ["daily-2026-09-14", "Plus de 2,5 cartons", "Fabio Maresca · 5,02 cartons/match"],
+  ] as const;
+  for (const [externalId, label, referee] of updates) {
+    await env.DB.prepare(
+      `UPDATE selections SET referee = ? WHERE selection_label = ? AND ticket_id = (
+        SELECT id FROM tickets WHERE owner_email = ? AND external_id = ?
+      )`
+    ).bind(referee, label, owner, externalId).run();
+  }
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -354,6 +379,7 @@ export async function GET() {
   await renameHistoricalSeries(owner);
   await importRecentHistory(owner);
   await completeG1(owner);
+  await enrichRefereeRatios(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
@@ -366,6 +392,9 @@ export async function POST(request: Request) {
   const owner = ADMIN_EMAIL;
   const input = await request.json() as TicketInput;
   if (!input.ticketDate || !input.selections?.length) return json({ error: "Ticket incomplet" }, 400);
+  if (input.selections.some((selection) => /carton/i.test(selection.marketType) && (!selection.referee || !/cartons\/match/i.test(selection.referee)))) {
+    return json({ error: "Arbitre et moyenne de cartons par match requis pour chaque marché cartons" }, 400);
+  }
   input.title = await nextSeriesTitle(owner);
   return json({ id: await insertTicket(owner, input) }, 201);
 }
