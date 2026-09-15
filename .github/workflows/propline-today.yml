@@ -8,115 +8,138 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
     steps:
-      - name: Scan and model today's football team totals
+      - name: Scan odds and inject independent team form
         run: |
           python - <<'PY'
-          import json, math, os, urllib.request
+          import json, math, os, urllib.parse, urllib.request
           from datetime import datetime, timezone
           from statistics import median
           from zoneinfo import ZoneInfo
 
-          key=os.environ.get('PROPLINE_KEY','').strip()
-          if not key: raise SystemExit('ERROR: PROPLINE_KEY missing')
-          def get(url):
-              req=urllib.request.Request(url,headers={'X-API-Key':key,'User-Agent':'SportsBet_DB/1.0'})
+          pk=os.environ.get('PROPLINE_KEY','').strip(); fk=os.environ.get('APIFOOTBALL_KEY','').strip()
+          if not pk: raise SystemExit('ERROR: PROPLINE_KEY missing')
+          if not fk: raise SystemExit('ERROR: APIFOOTBALL_KEY missing - add this GitHub Actions secret')
+          def get(url,headers):
+              req=urllib.request.Request(url,headers=headers)
               with urllib.request.urlopen(req,timeout=30) as r:return json.loads(r.read().decode())
-          def local_date(v):
-              if not v:return None
+          def prop(path):return get('https://api.prop-line.com/v1'+path,{'X-API-Key':pk,'User-Agent':'SportsBet_DB/2.0'})
+          def foot(path,params=None):
+              q=('?'+urllib.parse.urlencode(params)) if params else ''
+              return get('https://v3.football.api-sports.io/'+path+q,{'x-apisports-key':fk})
+          def ldate(v):
               try:
                   d=datetime.fromisoformat(str(v).replace('Z','+00:00'))
                   if d.tzinfo is None:d=d.replace(tzinfo=timezone.utc)
                   return d.astimezone(ZoneInfo('Europe/Brussels')).date().isoformat()
-              except ValueError:return str(v)[:10]
+              except:return str(v)[:10]
           def dec(p):
               try:p=float(p)
               except:return None
               return 1+p/100 if p>0 else (1+100/abs(p) if p<0 else None)
           def pois_over(lam,line):
-              k=int(line+0.5)
-              return 1-sum(math.exp(-lam)*lam**i/math.factorial(i) for i in range(k))
-          def lambda_from_prob(target,line):
-              lo,hi=.01,8.0
-              for _ in range(70):
-                  mid=(lo+hi)/2
-                  if pois_over(mid,line)<target:lo=mid
-                  else:hi=mid
-              return (lo+hi)/2
+              k=int(line+.5);return 1-sum(math.exp(-lam)*lam**i/math.factorial(i) for i in range(k))
+          def norm(s):return ''.join(c.lower() for c in str(s) if c.isalnum())
           def extract(payload):
-              rows=[]
+              out=[]
               for b in payload.get('bookmakers') or []:
                   book=b.get('title') or b.get('key') or 'unknown'
                   for m in b.get('markets') or []:
                       if m.get('key')!='totals' or not m.get('team'):continue
-                      team=m['team']; lines={}
+                      sides={};team=m['team']
                       for o in m.get('outcomes') or []:
                           try:line=float(o.get('point'))
                           except:continue
-                          if line not in (.5,1.5,2.5):continue
-                          side=str(o.get('name','')).lower()
-                          if side not in ('over','under'):continue
-                          price=dec(o.get('price'))
-                          if price:lines.setdefault(line,{})[side]=price
-                      for line,s in lines.items():
+                          side=str(o.get('name','')).lower(); price=dec(o.get('price'))
+                          if line in (.5,1.5,2.5) and side in ('over','under') and price:sides.setdefault(line,{})[side]=price
+                      for line,s in sides.items():
                           if 'over' not in s:continue
-                          over=s['over']; under=s.get('under'); fair=None
-                          if under:
-                              po,pu=1/over,1/under; fair=po/(po+pu)
-                          rows.append({'team':team,'line':line,'book':book,'over':over,'fair':fair})
-              return rows
+                          fair=None
+                          if s.get('under'):
+                              po,pu=1/s['over'],1/s['under'];fair=po/(po+pu)
+                          out.append({'team':team,'line':line,'book':book,'over':s['over'],'fair':fair})
+              return out
+          def resolve_team(name):
+              try:
+                  rs=foot('teams',{'search':name}).get('response') or []
+                  if not rs:
+                      short=name.replace(' FC','').replace(' AFC','').replace(' Club','')
+                      rs=foot('teams',{'search':short}).get('response') or []
+                  if not rs:return None
+                  target=norm(name)
+                  rs.sort(key=lambda x: abs(len(norm(x['team']['name']))-len(target)))
+                  return rs[0]['team']['id']
+              except:return None
+          cache={}
+          def recent_form(name):
+              if name in cache:return cache[name]
+              tid=resolve_team(name)
+              if not tid:return None
+              try:games=foot('fixtures',{'team':tid,'last':10,'status':'FT'}).get('response') or []
+              except:return None
+              rows=[]
+              for g in games:
+                  h=g['teams']['home']['id']==tid
+                  gf=g['goals']['home'] if h else g['goals']['away']; ga=g['goals']['away'] if h else g['goals']['home']
+                  if gf is not None and ga is not None:rows.append((gf,ga,h))
+              if len(rows)<5:return None
+              # Exponential recency weights; most recent API fixture first.
+              ws=[.86**i for i in range(len(rows))]; sw=sum(ws)
+              gf=sum(w*x[0] for w,x in zip(ws,rows))/sw; ga=sum(w*x[1] for w,x in zip(ws,rows))/sw
+              scored=sum(w*(x[0]>=1) for w,x in zip(ws,rows))/sw
+              over15=sum(w*(x[0]>=2) for w,x in zip(ws,rows))/sw
+              over25=sum(w*(x[0]>=3) for w,x in zip(ws,rows))/sw
+              result={'id':tid,'n':len(rows),'gf':gf,'ga':ga,'scored':scored,'o15':over15,'o25':over25}
+              cache[name]=result;return result
 
-          base='https://api.prop-line.com/v1'; today=datetime.now(ZoneInfo('Europe/Brussels')).date().isoformat()
-          sports=get(base+'/sports'); soccer=[s for s in sports if str(s.get('key','')).startswith('soccer_')]
-          matches=[]; errors=0
-          for comp in soccer:
-              sk=comp['key']; league=comp.get('title') or sk
-              try:events=get(f'{base}/sports/{sk}/events')
-              except Exception:errors+=1;continue
+          today=datetime.now(ZoneInfo('Europe/Brussels')).date().isoformat(); sports=prop('/sports')
+          comps=[s for s in sports if str(s.get('key','')).startswith('soccer_')];matches=[];errors=0
+          for c in comps:
+              sk=c['key'];league=c.get('title') or sk
+              try:events=prop(f'/sports/{sk}/events')
+              except:errors+=1;continue
               for e in events:
                   start=e.get('commence_time') or e.get('startTime') or e.get('start_time')
-                  if local_date(start)!=today:continue
-                  eid=e.get('id'); home=e.get('home_team') or e.get('homeTeam') or 'HOME'; away=e.get('away_team') or e.get('awayTeam') or 'AWAY'
-                  try:obs=extract(get(f'{base}/sports/{sk}/events/{eid}/odds?markets=totals'))
-                  except Exception:errors+=1;continue
+                  if ldate(start)!=today:continue
+                  home=e.get('home_team') or e.get('homeTeam');away=e.get('away_team') or e.get('awayTeam');eid=e.get('id')
+                  try:obs=extract(prop(f'/sports/{sk}/events/{eid}/odds?markets=totals'))
+                  except:errors+=1;continue
                   if obs:matches.append((league,home,away,obs))
 
-          rows=[]
+          rows=[];missing=set()
           for league,home,away,obs in matches:
               for team in dict.fromkeys(x['team'] for x in obs):
-                  teamobs=[x for x in obs if x['team']==team]
-                  market={}
+                  form=recent_form(team)
+                  if not form:missing.add(team);continue
+                  opponent=away if norm(team)==norm(home) else home
+                  opp=recent_form(opponent)
+                  # Independent expected goals: recent scoring + opponent conceding when resolvable.
+                  lam=form['gf'] if not opp else .62*form['gf']+.38*opp['ga']
+                  lam=max(.15,min(4.5,lam))
                   for line in (.5,1.5,2.5):
-                      ps=[x for x in teamobs if x['line']==line]
-                      bybook={x['book']:x for x in ps}; ps=list(bybook.values())
+                      ps=[x for x in obs if norm(x['team'])==norm(team) and x['line']==line]
+                      by={x['book']:x for x in ps};ps=list(by.values())
                       if not ps:continue
-                      med=median(x['over'] for x in ps); best=max(ps,key=lambda x:x['over'])
-                      fairs=[x['fair'] for x in ps if x['fair'] is not None]
+                      med=median(x['over'] for x in ps);best=max(ps,key=lambda x:x['over']); fairs=[x['fair'] for x in ps if x['fair']]
                       fair=median(fairs) if fairs else 1/med
-                      market[line]={'median':med,'best':best['over'],'book':best['book'],'fair':fair,'books':len(ps)}
-                  # Fit one Poisson scoring intensity from all available de-vigged team-total lines.
-                  lambdas=[]
-                  for line,v in market.items():
-                      if .02<v['fair']<.98:lambdas.append(lambda_from_prob(v['fair'],line))
-                  if not lambdas:continue
-                  lam=median(lambdas)
-                  # Internal consistency model: compare fitted scoring distribution with each individual market line.
-                  for line,v in market.items():
-                      model=pois_over(lam,line); edge=model-v['fair']; ev=model*v['best']-1
-                      if edge>=.05 and ev>=.04 and v['books']>=2:status='BET'
-                      elif edge>=.02 and ev>=0 and v['books']>=2:status='WATCH'
+                      poisson=pois_over(lam,line); empirical={.5:form['scored'],1.5:form['o15'],2.5:form['o25']}[line]
+                      model=.65*poisson+.35*empirical;edge=model-fair;ev=model*best['over']-1
+                      if edge>=.06 and ev>=.05 and len(ps)>=2:status='BET'
+                      elif edge>=.025 and ev>=.01 and len(ps)>=2:status='WATCH'
                       else:status='NO BET'
-                      rows.append({'league':league,'match':f'{home} vs {away}','team':team,'line':line,**v,'lambda':lam,'model':model,'edge':edge,'ev':ev,'status':status})
+                      rows.append({'status':status,'league':league,'match':f'{home} vs {away}','team':team,'line':line,'ref':med,'best':best['over'],'book':best['book'],'market':fair,'model':model,'edge':edge,'ev':ev,'lam':lam,'gf':form['gf'],'oppga':opp['ga'] if opp else None,'n':form['n'],'books':len(ps)})
 
-          eligible=[r for r in rows if 1.20<=r['median']<=2.10 and r['books']>=2]
+          eligible=[r for r in rows if 1.20<=r['ref']<=2.10 and r['books']>=2]
           eligible.sort(key=lambda r:({'BET':0,'WATCH':1,'NO BET':2}[r['status']],-r['edge'],-r['ev']))
-          print(f'=== SPORTSBET MODEL V1 | {today} ===')
-          print('Model: Poisson intensity fitted from de-vigged multi-line team-total market. This is a market-consistency model, not yet independent team-form data.')
+          print(f'=== SPORTSBET MODEL V2 INDEPENDENT FORM | {today} ===')
           for i,r in enumerate(eligible,1):
-              print(f"{i:02d}. [{r['status']}] {r['league']} | {r['match']} | {r['team']} O{r['line']:.1f} | REF {r['median']:.2f} | BEST {r['best']:.2f} {r['book']} | MARKET {r['fair']*100:.1f}% | MODEL {r['model']*100:.1f}% | EDGE {r['edge']*100:+.1f}pp | EV {r['ev']*100:+.1f}% | xG* {r['lambda']:.2f} | {r['books']} books")
-          print('\n=== SHORTLIST ===')
+              oppga='NA' if r['oppga'] is None else f"{r['oppga']:.2f}"
+              print(f"{i:02d}. [{r['status']}] {r['league']} | {r['match']} | {r['team']} O{r['line']:.1f} | REF {r['ref']:.2f} BEST {r['best']:.2f} {r['book']} | MARKET {r['market']*100:.1f}% MODEL {r['model']*100:.1f}% EDGE {r['edge']*100:+.1f}pp EV {r['ev']*100:+.1f}% | lambda {r['lam']:.2f} GF10w {r['gf']:.2f} OPP_GA10w {oppga} | n={r['n']}")
+          print('\n=== PRODUCTION SHORTLIST ===')
           shortlist=[r for r in eligible if r['status'] in ('BET','WATCH')]
-          for r in shortlist[:8]:print(f"{r['status']} | {r['team']} O{r['line']:.1f} @ {r['best']:.2f} ({r['book']}) | edge {r['edge']*100:+.1f}pp | EV {r['ev']*100:+.1f}%")
-          print(f'=== SUMMARY | MATCHES {len(matches)} | LINES {len(rows)} | ELIGIBLE {len(eligible)} | BET/WATCH {len(shortlist)} | API ERRORS {errors} ===')
-          print('NEXT: add independent historical/form/xG inputs before treating BET labels as production selections.')
+          for r in shortlist[:8]:print(f"{r['status']} | {r['team']} O{r['line']:.1f} @ {r['best']:.2f} | MODEL {r['model']*100:.1f}% vs MARKET {r['market']*100:.1f}% | EDGE {r['edge']*100:+.1f}pp | EV {r['ev']*100:+.1f}%")
+          print(f'=== SUMMARY | MATCHES {len(matches)} | MODELED LINES {len(rows)} | ELIGIBLE {len(eligible)} | BET/WATCH {len(shortlist)} | MISSING TEAMS {len(missing)} | PROP ERRORS {errors} ===')
+          if missing:print('MISSING API-FOOTBALL MATCH:', ', '.join(sorted(missing)))
+          print('V2 uses independent last-10 weighted goals and opponent concessions from API-Football; next calibration step is league/home-away and xG where coverage permits.')
           PY
