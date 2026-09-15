@@ -1,53 +1,88 @@
-name: PropLine API test
+name: PropLine volleyball set handicap scan
 
 on:
   workflow_dispatch:
 
 jobs:
-  test-propline:
+  volleyball-set-handicaps:
     runs-on: ubuntu-latest
     steps:
-      - name: Test API key and inspect volleyball support
+      - name: Scan volleyball set handicap markets
         env:
           PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error
+          import json, os, urllib.request, urllib.parse, urllib.error
 
           key = os.environ.get("PROPLINE_KEY", "")
           if not key:
               raise SystemExit("ERROR: PROPLINE_KEY secret is missing or empty")
 
-          def get(url):
+          BASE = "https://api.prop-line.com/v1"
+
+          def get(path, params=None):
+              url = BASE + path
+              if params:
+                  url += "?" + urllib.parse.urlencode(params)
               req = urllib.request.Request(url, headers={"X-API-Key": key, "User-Agent": "SportsBet_DB/1.0"})
               with urllib.request.urlopen(req, timeout=30) as r:
-                  print("HTTP", r.status, "| quota remaining:", r.headers.get("X-Daily-Remaining"))
+                  print("HTTP", r.status, "| quota remaining:", r.headers.get("X-Daily-Remaining"), "|", path)
                   return json.loads(r.read().decode())
 
-          sports = get("https://api.prop-line.com/v1/sports")
-          print("TOTAL SPORTS:", len(sports))
+          events = get("/sports/volleyball/events")
+          print(f"VOLLEYBALL EVENTS: {len(events)}")
 
-          volleyball = [s for s in sports if "volley" in json.dumps(s, ensure_ascii=False).lower()]
-          print("VOLLEYBALL MATCHES IN /v1/sports:", len(volleyball))
-          print(json.dumps(volleyball, ensure_ascii=False, indent=2))
+          rows = []
+          market_keys_seen = set()
 
-          # Print every active sport key as a definitive audit trail.
-          print("ACTIVE SPORT KEYS:")
-          for s in sports:
-              if s.get("active", True):
-                  print("-", s.get("key"), "|", s.get("title"))
-
-          # Probe likely volleyball aliases even if /sports does not advertise them.
-          candidates = ["volleyball", "volleyball_fivb", "volleyball_world_championship", "volleyball_euro"]
-          for sport in candidates:
-              url = f"https://api.prop-line.com/v1/sports/{sport}/events"
+          for ev in events:
+              eid = str(ev.get("id"))
+              home = ev.get("home_team")
+              away = ev.get("away_team")
               try:
-                  data = get(url)
-                  print(f"PROBE {sport}: SUPPORTED | events={len(data) if isinstance(data, list) else 'n/a'}")
-                  print(json.dumps(data[:3] if isinstance(data, list) else data, ensure_ascii=False, indent=2)[:5000])
+                  # Pull event odds unfiltered once, then retain ONLY set handicap/spread rows.
+                  odds = get(f"/sports/volleyball/events/{eid}/odds")
               except urllib.error.HTTPError as e:
-                  body = e.read().decode(errors="replace")
-                  print(f"PROBE {sport}: HTTP {e.code} | {body[:2000]}")
-              except Exception as e:
-                  print(f"PROBE {sport}: ERROR | {e}")
+                  print(f"SKIP {home} vs {away}: HTTP {e.code} {e.read().decode(errors='replace')[:500]}")
+                  continue
+
+              for book in odds.get("bookmakers") or []:
+                  for market in book.get("markets") or []:
+                      mkey = str(market.get("key") or "")
+                      period = str(market.get("period") or "")
+                      market_keys_seen.add((mkey, period))
+
+                      # PropLine documents s1..s5 as per-set periods. For our use we only
+                      # retain spread/handicap markets and ignore h2h/totals/points.
+                      is_spread = "spread" in mkey.lower() or "handicap" in mkey.lower()
+                      if not is_spread:
+                          continue
+
+                      for out in market.get("outcomes") or []:
+                          point = out.get("point")
+                          if point is None:
+                              continue
+                          rows.append({
+                              "event_id": eid,
+                              "match": f"{home} vs {away}",
+                              "commence_time": ev.get("commence_time"),
+                              "bookmaker": book.get("title") or book.get("key"),
+                              "market": mkey,
+                              "period": period or None,
+                              "team": out.get("name"),
+                              "handicap_sets": point,
+                              "price": out.get("price")
+                          })
+
+          print("\nMARKET KEYS/PERIODS SEEN:")
+          for x in sorted(market_keys_seen):
+              print(x)
+
+          print("\n=== VOLLEYBALL SET HANDICAP CANDIDATES ===")
+          if not rows:
+              print("NO SET HANDICAP ROWS FOUND")
+          else:
+              for row in rows:
+                  print(json.dumps(row, ensure_ascii=False))
+              print(f"TOTAL SET HANDICAP ROWS: {len(rows)}")
           PY
