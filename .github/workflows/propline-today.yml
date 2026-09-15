@@ -12,7 +12,7 @@ jobs:
       - name: Scan today's football team totals
         run: |
           python - <<'PY'
-          import json, os, re, urllib.request
+          import json, os, urllib.request
           from datetime import datetime, timezone
           from statistics import median
           from zoneinfo import ZoneInfo
@@ -26,177 +26,94 @@ jobs:
               with urllib.request.urlopen(req, timeout=30) as r:
                   return json.loads(r.read().decode())
 
-          def event_start(ev):
-              for field in ('startTime', 'start_time', 'commence_time', 'commenceTime', 'date', 'start'):
-                  if ev.get(field):
-                      return str(ev[field])
-              return ''
-
           def local_date(value):
-              if not value:
-                  return None
+              if not value: return None
               try:
-                  dt = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
-                  if dt.tzinfo is None:
-                      dt = dt.replace(tzinfo=timezone.utc)
+                  dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+                  if dt.tzinfo is None: dt = dt.replace(tzinfo=timezone.utc)
                   return dt.astimezone(ZoneInfo('Europe/Brussels')).date().isoformat()
               except ValueError:
-                  return value[:10] if len(value) >= 10 else None
+                  return str(value)[:10]
 
           def decimal_price(price):
-              try:
-                  p = float(price)
-              except (TypeError, ValueError):
-                  return None
-              # PropLine examples are American odds; tolerate already-decimal prices too.
-              if 1.0 < p < 20.0:
-                  return round(p, 3)
-              if p > 0:
-                  return round(1 + p / 100.0, 3)
-              if p < 0:
-                  return round(1 + 100.0 / abs(p), 3)
+              try: p = float(price)
+              except (TypeError, ValueError): return None
+              if p > 0: return round(1 + p / 100, 3)
+              if p < 0: return round(1 + 100 / abs(p), 3)
               return None
 
-          def team_name(value):
-              if isinstance(value, dict):
-                  return value.get('name') or value.get('title') or value.get('shortName') or str(value)
-              return str(value or '')
-
-          def walk(obj, bookmaker=None):
-              if isinstance(obj, dict):
-                  book = bookmaker
-                  for k in ('bookmaker', 'sportsbook', 'book', 'bookmakerName'):
-                      v = obj.get(k)
-                      if isinstance(v, dict):
-                          book = v.get('title') or v.get('name') or v.get('key') or book
-                      elif v:
-                          book = str(v)
-                  yield obj, book
-                  for v in obj.values():
-                      yield from walk(v, book)
-              elif isinstance(obj, list):
-                  for v in obj:
-                      yield from walk(v, bookmaker)
-
-          def extract_team_totals(payload, home, away):
+          def extract_team_totals(payload):
               rows = []
-              teams = [(home, 'HOME'), (away, 'AWAY')]
-              for node, book in walk(payload):
-                  text = ' '.join(str(node.get(k, '')) for k in ('market', 'marketName', 'name', 'label', 'description', 'title', 'key')).lower()
-                  # Keep total-like nodes and exclude obvious full-match totals when no team is identifiable.
-                  if 'total' not in text and not any('total' in str(k).lower() for k in node.keys()):
-                      continue
-                  blob = json.dumps(node, ensure_ascii=False).lower()
-                  matched_team = None
-                  side = None
-                  for t, s in teams:
-                      if t and t.lower() in blob:
-                          matched_team, side = t, s
-                          break
-                  if not matched_team:
-                      # Common PropLine team-total descriptions may use Home/Away instead of team name.
-                      if re.search(r'\bhome\b', blob) and ('team' in blob or 'home total' in blob):
-                          matched_team, side = home, 'HOME'
-                      elif re.search(r'\baway\b', blob) and ('team' in blob or 'away total' in blob):
-                          matched_team, side = away, 'AWAY'
-                  if not matched_team:
-                      continue
-
-                  point = None
-                  for k in ('point', 'line', 'total', 'handicap'):
-                      v = node.get(k)
-                      try:
-                          f = float(v)
-                          if f in (0.5, 1.5, 2.5):
-                              point = f
-                              break
-                      except (TypeError, ValueError):
-                          pass
-                  if point is None:
-                      m = re.search(r'(?<!\d)(0\.5|1\.5|2\.5)(?!\d)', blob)
-                      point = float(m.group(1)) if m else None
-                  if point not in (0.5, 1.5, 2.5):
-                      continue
-
-                  # A node may itself be an Over outcome or contain an outcomes/options array.
-                  candidates = []
-                  name = str(node.get('name') or node.get('label') or node.get('outcome') or node.get('side') or '').lower()
-                  if 'over' in name:
-                      candidates.append(node)
-                  for k in ('outcomes', 'options', 'selections', 'prices'):
-                      if isinstance(node.get(k), list):
-                          for opt in node[k]:
-                              if isinstance(opt, dict):
-                                  n = str(opt.get('name') or opt.get('label') or opt.get('outcome') or opt.get('side') or '').lower()
-                                  if 'over' in n:
-                                      candidates.append(opt)
-                  for opt in candidates:
-                      price = None
-                      for pk in ('price', 'odds', 'americanOdds', 'american', 'value'):
-                          if opt.get(pk) is not None:
-                              price = decimal_price(opt.get(pk))
-                              if price:
-                                  break
-                      if price:
-                          rows.append({'team': matched_team, 'side': side, 'line': point, 'book': book or 'unknown', 'decimal': price})
-              # Deduplicate exact observations generated by recursive traversal.
-              uniq = {}
-              for r in rows:
-                  uniq[(r['team'], r['line'], r['book'], r['decimal'])] = r
-              return list(uniq.values())
+              for bookmaker in payload.get('bookmakers') or []:
+                  book = bookmaker.get('title') or bookmaker.get('key') or 'unknown'
+                  for market in bookmaker.get('markets') or []:
+                      if market.get('key') != 'totals':
+                          continue
+                      # Critical rule: PropLine explicitly sets team for team totals.
+                      # team=null means MATCH total and must never be mixed in.
+                      team = market.get('team')
+                      if not team:
+                          continue
+                      for outcome in market.get('outcomes') or []:
+                          if str(outcome.get('name', '')).lower() != 'over':
+                              continue
+                          try: line = float(outcome.get('point'))
+                          except (TypeError, ValueError): continue
+                          if line not in (0.5, 1.5, 2.5):
+                              continue
+                          dec = decimal_price(outcome.get('price'))
+                          if dec:
+                              rows.append({'team': team, 'line': line, 'book': book, 'american': outcome.get('price'), 'decimal': dec})
+              return rows
 
           base = 'https://api.prop-line.com/v1'
           sports = get(base + '/sports')
-          soccer = [s for s in sports if 'soccer' in str(s).lower()]
+          soccer = [s for s in sports if str(s.get('key','')).startswith('soccer_')]
           today = datetime.now(ZoneInfo('Europe/Brussels')).date().isoformat()
-          print(f'=== PROPLINE TEAM TOTALS | {today} Europe/Brussels ===')
-          print('Soccer competitions:', len(soccer))
+          print(f'=== PROPLINE EXACT TEAM TOTALS | {today} Europe/Brussels ===')
 
-          matches = []
-          api_errors = 0
+          matches, api_errors = [], 0
           for comp in soccer:
-              sport_key = comp.get('key') or comp.get('sport_key') or comp.get('id')
-              if not sport_key or not str(sport_key).startswith('soccer_'):
-                  continue
-              league = comp.get('title') or comp.get('name') or sport_key
-              try:
-                  events = get(f'{base}/sports/{sport_key}/events')
-              except Exception:
-                  api_errors += 1
-                  continue
+              sport_key = comp['key']
+              league = comp.get('title') or sport_key
+              try: events = get(f'{base}/sports/{sport_key}/events')
+              except Exception: api_errors += 1; continue
               for ev in events:
-                  start = event_start(ev)
-                  if local_date(start) != today:
-                      continue
+                  start = ev.get('commence_time') or ev.get('startTime') or ev.get('start_time')
+                  if local_date(start) != today: continue
                   eid = ev.get('id')
-                  home = team_name(ev.get('homeTeam') or ev.get('home_team') or ev.get('home')) or 'HOME'
-                  away = team_name(ev.get('awayTeam') or ev.get('away_team') or ev.get('away')) or 'AWAY'
-                  try:
-                      odds = get(f'{base}/sports/{sport_key}/events/{eid}/odds?markets=totals')
-                  except Exception:
-                      api_errors += 1
-                      continue
-                  observations = extract_team_totals(odds, home, away)
-                  if observations:
-                      matches.append((league, start, home, away, observations))
+                  home = ev.get('home_team') or ev.get('homeTeam') or 'HOME'
+                  away = ev.get('away_team') or ev.get('awayTeam') or 'AWAY'
+                  try: odds = get(f'{base}/sports/{sport_key}/events/{eid}/odds?markets=totals')
+                  except Exception: api_errors += 1; continue
+                  obs = extract_team_totals(odds)
+                  if obs: matches.append((league, start, home, away, obs))
 
-          total_lines = 0
+          normalized = []
           for league, start, home, away, obs in matches:
               print(f'\n### {league} | {home} vs {away} | {start}')
-              for team in (home, away):
+              teams = []
+              for r in obs:
+                  if r['team'] not in teams: teams.append(r['team'])
+              for team in teams:
                   for line in (0.5, 1.5, 2.5):
                       prices = [r for r in obs if r['team'] == team and r['line'] == line]
-                      if not prices:
-                          continue
-                      prices.sort(key=lambda r: r['decimal'], reverse=True)
-                      vals = [r['decimal'] for r in prices]
+                      if not prices: continue
+                      # One observation per bookmaker for this exact team+line.
+                      by_book = {}
+                      for r in prices: by_book[r['book']] = r
+                      prices = sorted(by_book.values(), key=lambda r:r['decimal'], reverse=True)
                       best = prices[0]
-                      med = median(vals)
-                      books = ', '.join(f"{r['book']} {r['decimal']:.2f}" for r in prices[:5])
-                      print(f'  {team} OVER {line:.1f} | BEST {best["decimal"]:.2f} ({best["book"]}) | MEDIAN {med:.2f} | SOURCES {len(prices)} | {books}')
-                      total_lines += 1
+                      med = median([r['decimal'] for r in prices])
+                      books = ', '.join(f"{r['book']} {r['decimal']:.2f} ({r['american']:+})" for r in prices)
+                      print(f'  {team} OVER {line:.1f} | BEST {best["decimal"]:.2f} {best["book"]} | MEDIAN {med:.2f} | BOOKS {len(prices)} | {books}')
+                      normalized.append({'league':league,'match':f'{home} vs {away}','team':team,'line':line,'best':best['decimal'],'best_book':best['book'],'median':round(med,3),'books':len(prices)})
 
-          print(f'\n=== SUMMARY | MATCHES WITH TEAM TOTALS: {len(matches)} | NORMALIZED LINES: {total_lines} | API ERRORS/SKIPS: {api_errors} ===')
-          if not matches:
-              print('No normalized team totals found today. If raw totals exist, the PropLine payload parser needs a schema adjustment.')
+          print('\n=== SHORTLIST MARKET REFERENCE (1.20-2.10, >=2 books) ===')
+          shortlist = [r for r in normalized if 1.20 <= r['median'] <= 2.10 and r['books'] >= 2]
+          shortlist.sort(key=lambda r:(abs(r['median']-1.55), -r['books']))
+          for r in shortlist:
+              print(f"{r['league']} | {r['match']} | {r['team']} OVER {r['line']:.1f} | MEDIAN {r['median']:.2f} | BEST {r['best']:.2f} {r['best_book']} | {r['books']} books")
+
+          print(f'\n=== SUMMARY | MATCHES: {len(matches)} | EXACT TEAM LINES: {len(normalized)} | SHORTLIST: {len(shortlist)} | API ERRORS: {api_errors} ===')
           PY
