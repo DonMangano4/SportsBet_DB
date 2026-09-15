@@ -7,7 +7,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
 type Selection = { id: number; sport: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[] };
 type Ticket = { id: number; external_id?: string; ticket_date: string; ticket_time?: string; title: string; sport: string; status: string; total_odds: number; source: string; selections: Selection[] };
-type DraftSelection = { sport: string; league: string; eventName: string; teamChoice: string; marketType: string; direction: string; line: string; selectionLabel: string; odds: string; rationale: string; reasons: string[] };
+type DraftSelection = { sport: string; league: string; eventName: string; teamChoice: string; marketType: string; direction: string; line: string; selectionLabel: string; odds: string; referee: string; refereeRate: string; rationale: string; reasons: string[] };
 type CalendarMatch = { country: string; league: string; date: string; home_team: string; away_team: string };
 
 const statusMeta: Record<string, { label: string; cls: string }> = {
@@ -28,7 +28,8 @@ const basketballMarkets = ["Vainqueur du match", "Handicap points", "Total de po
 const volleyMarkets = ["Handicap sets", "Total de sets", "Vainqueur du match", "Score exact en sets", "Points équipe", "Total de points"];
 const reasonOptions = ["Équipe en forme", "Supériorité offensive", "Défense adverse fragile", "Bilan domicile favorable", "Bilan extérieur favorable", "Confrontations favorables", "Motivation au classement", "Repos favorable", "Arbitre analysé", "Cote intéressante", "Marché simple et robuste", "Une seule réalisation nécessaire", "Rotation vérifiée"];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
-const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", rationale: "", reasons: [] });
+const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", referee: "", refereeRate: "", rationale: "", reasons: [] });
+const isCardMarket = (market: string) => /carton/i.test(market);
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value + "T12:00:00"));
@@ -64,7 +65,6 @@ function parseCsv(text: string): CalendarMatch[] {
     return Object.fromEntries(headers.map((h, i) => [h, values[i] ?? ""])) as unknown as CalendarMatch;
   });
 }
-
 export default function MangaBetApp({ displayName, isAdmin }: { displayName: string; isAdmin: boolean }) {
   const [view, setView] = useState("dashboard");
   const [mobileNav, setMobileNav] = useState(false);
@@ -146,14 +146,16 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const filteredSuccess = filteredStats.length ? Math.round(filteredWon / filteredStats.length * 100) : 0;
   const pieData = [{ name: "Gagnés", value: filteredWon, color: "#58c989" }, { name: "Perdus", value: filteredLost, color: "#df6268" }];
   const draftTotal = drafts.reduce((acc, item) => acc * (Number(item.odds.replace(",", ".")) || 1), 1);
+  const incompleteCardDetails = drafts.some((draft) => isCardMarket(draft.marketType) && (!draft.referee.trim() || !draft.refereeRate.trim()));
   const dayMatches = useMemo(() => matches.filter((m) => m.date === date), [matches, date]);
   const lostSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections.filter((selection) => selection.status === "lost").map((selection) => ({ ...selection, ticketTitle: ticket.title, ticketDate: ticket.ticket_date }))), [tickets]);
 
   const updateDraft = (index: number, key: keyof DraftSelection, value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, [key]: value, ...(key === "sport" ? { marketType: value === "Volleyball" ? "Handicap sets" : value === "Basketball" ? "Vainqueur du match" : "Buts équipe", league: "Toutes", eventName: "" } : {}) } : item));
   const submitTicket = async () => {
     if (drafts.some((d) => !d.eventName || !d.selectionLabel || !d.odds)) return;
+    if (incompleteCardDetails) return;
     setSaving(true);
-    const payload = { ticketDate: date, title: nextTicketTitle, status: "pending", source: "manual", sport: new Set(drafts.map((d) => d.sport)).size > 1 ? "Multi-sports" : drafts[0].sport, selections: drafts.map((d) => ({ ...d, rationale: [...d.reasons, d.rationale].filter(Boolean).join(" · "), line: Number(d.line) || null, odds: Number(d.odds.replace(",", ".")), status: "pending" })) };
+    const payload = { ticketDate: date, title: nextTicketTitle, status: "pending", source: "manual", sport: new Set(drafts.map((d) => d.sport)).size > 1 ? "Multi-sports" : drafts[0].sport, selections: drafts.map((d) => ({ ...d, referee: isCardMarket(d.marketType) ? `${d.referee.trim()} · ${d.refereeRate.replace(".", ",")} cartons/match` : undefined, rationale: [...d.reasons, d.rationale].filter(Boolean).join(" · "), line: Number(d.line) || null, odds: Number(d.odds.replace(",", ".")), status: "pending" })) };
     const response = await fetch("/api/tickets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     setSaving(false);
     if (response.ok) { setDrafts([blankSelection()]); await loadTickets(); setView("history"); }
@@ -239,11 +241,12 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
                 <label>Nombre<input inputMode="decimal" value={draft.line} onChange={(e) => updateDraft(index, "line", e.target.value)} /></label>
                 <label>Cote<input inputMode="decimal" placeholder="1,50" value={draft.odds} onChange={(e) => updateDraft(index, "odds", e.target.value)} /></label>
                 <label className="wide">Sélection exacte<input placeholder="Ex. Allemagne (F) +1,5 set" value={draft.selectionLabel} onChange={(e) => updateDraft(index, "selectionLabel", e.target.value)} /></label>
+                {isCardMarket(draft.marketType) && <><label>Arbitre requis<input required placeholder="Nom de l’arbitre" value={draft.referee} onChange={(e) => updateDraft(index, "referee", e.target.value)} /></label><label>Moyenne requise<input required inputMode="decimal" placeholder="Ex. 4,80 cartons/match" value={draft.refereeRate} onChange={(e) => updateDraft(index, "refereeRate", e.target.value)} /></label><small className="referee-rule">Tout marché cartons doit être documenté avec l’arbitre et sa moyenne.</small></>}
                 <fieldset className="wide reason-field"><legend>Pourquoi ce pari ?</legend><div>{reasonOptions.map((reason) => <label key={reason}><input type="checkbox" checked={draft.reasons.includes(reason)} onChange={(e) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, reasons: e.target.checked ? [...item.reasons, reason] : item.reasons.filter((r) => r !== reason) } : item))} />{reason}</label>)}</div></fieldset>
                 <label className="wide">Précision libre<textarea placeholder="Statistique particulière, risque identifié ou source consultée…" value={draft.rationale} onChange={(e) => updateDraft(index, "rationale", e.target.value)} /></label>
               </div>
             </article>)}</div>
-            <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving} onClick={submitTicket}>{saving ? "Enregistrement…" : "Publier le combiné"}</button></div>
+            <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving || incompleteCardDetails} title={incompleteCardDetails ? "Ajoutez l’arbitre et sa moyenne de cartons par match" : undefined} onClick={submitTicket}>{saving ? "Enregistrement…" : "Publier le combiné"}</button></div>
           </section>
         </div>}
 
