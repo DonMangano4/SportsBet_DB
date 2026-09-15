@@ -39,6 +39,12 @@ Pour chaque match intéressant, examiner selon les données disponibles :
 
 Les Under ne sont pas interdits mais ne constituent pas le cœur de la méthode. Ne les retenir que lorsqu'ils sont particulièrement solides et correctement rémunérés.
 
+### Règle renforcée sur les Under d'équipe
+
+Un Under sur le nombre de buts d'une grosse équipe offensive ne doit jamais être présenté comme « sûr » uniquement parce que la ligne paraît haute. Vérifier le potentiel offensif récent et surtout les scénarios qui peuvent casser l'Under : but encaissé tôt, match ouvert, adversaire capable de marquer, nécessité de revenir au score, carton rouge, différence de niveau et capacité à accélérer.
+
+Un Under doit être une VALUE démontrée, pas une manière artificielle d'obtenir une petite cote supposée sécurisante.
+
 ## 4. Analyse globale d'un match
 
 Ne jamais conclure sur une statistique isolée. Croiser autant que possible :
@@ -56,7 +62,15 @@ Ne jamais conclure sur une statistique isolée. Croiser autant que possible :
 - H2H uniquement s'il apporte une information réellement pertinente ;
 - prix/cote disponible.
 
-## 5. Cartons — arbitre obligatoire
+### Test du contre-argument obligatoire
+
+Pour CHAQUE candidat au ticket, écrire mentalement ou explicitement le meilleur argument CONTRE le pari.
+
+Exemple : « arbitre très cartonneur MAIS les deux équipes sont actuellement très peu cartonnées ».
+
+Un signal spectaculaire ne doit jamais masquer un signal contradictoire important. Si le contre-argument fragilise fortement la probabilité réelle, la sélection descend dans le classement ou est éliminée.
+
+## 5. Cartons — arbitre obligatoire, mais jamais suffisant seul
 
 L'arbitre fait partie de l'analyse STANDARD dès qu'un marché disciplinaire est envisagé. Anthony ne doit pas avoir à le rappeler.
 
@@ -64,7 +78,11 @@ Croiser : ÉQUIPE + ADVERSAIRE + ARBITRE + CONTEXTE.
 
 Examiner si disponible : moyenne de cartons, distribution récente, fautes, cartons provoqués/subis, tendance de l'arbitre, contexte tendu/derby/enjeu.
 
+L'arbitre est un facteur multiplicateur, PAS une preuve autonome. Un arbitre très cartonneur ne suffit pas à valider un Over si les équipes, leur forme disciplinaire récente ou le contexte vont dans l'autre sens.
+
 Leçon historique : Cologne >=1 jaune a déjà fait tomber un combiné alors que le marché paraissait très probable. Un carton « évident » n'est donc jamais accepté sans validation complète.
+
+Leçon H2 (14/09/2026) : Roma–Torino +2,5 cartons a échoué avec seulement 2 cartons. Le profil de l'arbitre poussait vers l'Over, mais les données disciplinaires récentes des équipes donnaient un signal contradictoire. Erreur : SURPONDÉRATION DE L'ARBITRE. Nouvelle règle : un pari cartons ne peut être classé TOP VALUE que si arbitre + équipes + contexte sont suffisamment alignés. En cas de contradiction forte, dégrader ou éliminer le pari.
 
 ## 6. Volley — analyse systématique
 
@@ -73,6 +91,8 @@ Le volley n'est pas un ajout facultatif. Scanner les rencontres exploitables et 
 Ne pas se limiter au +3,5 sets : regarder notamment sets, handicaps, total de sets/points, victoire/marge et tout marché cohérent avec les données disponibles.
 
 Une jambe volley peut battre une jambe football si sa value et sa robustesse sont meilleures.
+
+Leçon H2 : Belgique -1,5 set a gagné 3-1. Cela ne signifie pas qu'il faut surpondérer le volley ensuite ; cela confirme uniquement qu'une jambe volley robuste doit être comparée à égalité avec toutes les jambes football et peut être retenue sans obligation de lui ajouter deux sélections plus fragiles.
 
 ## 7. Value
 
@@ -84,6 +104,12 @@ Cote juste approximative = 1 / probabilité estimée.
 
 Exemple : 85 % -> cote juste ~1,18. Une offre à 1,18 n'apporte pratiquement aucune marge ; 1,25 devient plus intéressante si l'estimation est solide.
 
+### Hiérarchisation obligatoire
+
+Avant de construire le ticket, classer les candidats entre eux. La question n'est pas « ce pari peut-il passer ? » mais « fait-il réellement partie des 2-3 meilleures values de TOUT ce qui a été analysé aujourd'hui ? ».
+
+Une sélection plausible mais seulement 5e ou 6e meilleure candidate ne doit pas être promue artificiellement parce qu'elle complète bien la cote du combiné.
+
 ## 8. Construction du combiné
 
 Cible habituelle : 2 à 3 jambes, souvent autour de 2.00, mais la cote finale n'est jamais une obligation.
@@ -94,7 +120,7 @@ Exemple de philosophie : 1,40 x 1,45 est préférable à 1,22 x 1,28 x 1,30 si l
 
 Les jambes peuvent provenir de marchés totalement différents : buts + cartons + volley, par exemple. Aucun quota par type de marché.
 
-Si aucune combinaison suffisamment robuste n'existe : NO BET.
+Si une seule sélection est réellement premium, ne pas dégrader le ticket pour fabriquer artificiellement trois jambes. Si aucune combinaison suffisamment robuste n'existe : NO BET.
 
 ## 9. Gestion des séries
 
@@ -115,13 +141,50 @@ Le ticket du 28/08/2026 est Ticket A1. Suivre la nomenclature de série définie
 - Faire une analyse mono-marché alors que les données permettent de balayer plus large.
 - Ajouter une jambe pour atteindre artificiellement ~2.00.
 - Confondre petite cote et value.
+- Confondre « pari probablement gagnant » et « TOP value de la journée ».
+- Surpondérer une statistique spectaculaire au détriment de signaux contradictoires.
+- Surpondérer l'arbitre dans un pari cartons : l'arbitre seul ne valide jamais le pari.
+- Jouer un Under d'une grosse attaque simplement parce que la ligne semble haute/sécurisante.
+- Ignorer le risque de scénario : équipe menée tôt, match qui s'ouvre, besoin de revenir, etc.
 - Jouer un marché cartons sans examiner l'arbitre lorsque l'information est disponible.
 - Multiplier les jambes alors que deux sélections plus solides suffisent.
 - Forcer un ticket un jour sans value.
 - Continuer normalement après deux tickets perdants consécutifs.
 - Se laisser enfermer par les premières captures/idées : elles sont des données d'entrée, pas la conclusion.
+- Qualifier un échec de « malchance » lorsqu'au moins deux jambes montrent des faiblesses méthodologiques identifiables.
 
-## 12. Checklist obligatoire avant validation
+## 12. Post-mortem H2 — 14/09/2026
+
+Ticket :
+
+- Roma–Torino +2,5 cartons : PERDU, seulement 2 cartons.
+- Belgique -1,5 set : GAGNÉ, Belgique 3-1.
+- Inter -3,5 buts équipe : PERDU, Inter gagne 5-3.
+
+Résultat : 1/3, ticket H2 perdu.
+
+### Diagnostic
+
+H2 n'est pas classé comme simple variance/malchance. Deux jambes sur trois ont échoué et présentent des faiblesses de construction identifiables.
+
+1. Roma–Torino +2,5 cartons : signal arbitre trop fortement pondéré par rapport aux tendances disciplinaires récentes des équipes. Le bon raisonnement aurait dû faire apparaître explicitement le conflit de signaux et réduire fortement le niveau de confiance.
+
+2. Inter -3,5 buts équipe : choix d'un Under contre une attaque très productive. Le marché semblait protecteur grâce à une ligne haute, mais il exposait le ticket à un scénario de match ouvert. Inter a été menée 0-2 puis a dû accélérer et a finalement marqué 5 buts. Le score exact n'était pas prévisible, mais le TYPE DE RISQUE devait être identifié avant le pari.
+
+3. Belgique -1,5 set : sélection validée 3-1. Elle constituait la meilleure jambe du ticket, mais son existence ne justifiait pas de lui adjoindre deux sélections football moins robustes simplement pour construire un combiné.
+
+### Conclusion H2
+
+Erreur principale = SÉLECTION + HIÉRARCHISATION DES VALUES, pas simple variance.
+
+À l'avenir, chaque ticket doit passer deux tests supplémentaires :
+
+- TEST CONTRARIAN : quel est le meilleur argument contre chaque jambe ?
+- TEST TOP-3 : cette jambe fait-elle réellement partie des 2-3 meilleures values de toute la journée, tous marchés football + volley confondus ?
+
+Si la réponse au TOP-3 est non, elle ne rentre pas dans le ticket.
+
+## 13. Checklist obligatoire avant validation
 
 Avant de proposer un ticket, vérifier :
 
@@ -130,17 +193,23 @@ Avant de proposer un ticket, vérifier :
 3. Volley scanné si programme exploitable.
 4. Plusieurs familles de marchés comparées.
 5. Arbitres vérifiés pour toute sélection cartons lorsque disponibles.
-6. Contexte/forme/domicile-extérieur/absences/rotation pris en compte lorsque disponibles.
-7. Cote comparée à la probabilité estimée.
-8. Chaque jambe possède une justification propre et une vraie utilité.
-9. Aucune jambe ajoutée uniquement pour la cote finale.
-10. 2-3 jambes maximum par défaut.
-11. Corrélations et risques cumulés contrôlés.
-12. Série de défaites contrôlée : 2 pertes consécutives = STOP/audit.
-13. NO BET assumé si la qualité n'est pas suffisante.
+6. Pour un pari cartons, équipes + arbitre + contexte suffisamment alignés.
+7. Contexte/forme/domicile-extérieur/absences/rotation pris en compte lorsque disponibles.
+8. Cote comparée à la probabilité estimée.
+9. Contre-argument principal identifié pour CHAQUE jambe.
+10. Risque de scénario identifié, surtout pour les Under.
+11. Chaque jambe est réellement TOP-2/TOP-3 parmi toutes les candidates analysées.
+12. Chaque jambe possède une justification propre et une vraie utilité.
+13. Aucune jambe ajoutée uniquement pour la cote finale.
+14. 2-3 jambes maximum par défaut.
+15. Corrélations et risques cumulés contrôlés.
+16. Série de défaites contrôlée : 2 pertes consécutives = STOP/audit.
+17. NO BET assumé si la qualité n'est pas suffisante.
 
-## 13. Instruction permanente pour l'IA
+## 14. Instruction permanente pour l'IA
 
 Lorsqu'une analyse quotidienne est demandée, appliquer automatiquement l'intégralité de ce document sans attendre qu'Anthony rappelle les marchés à examiner. L'objectif est de baliser très large, de challenger les idées initiales, de comparer les sports/marchés dans le scope, puis de ne conserver que les meilleures values réellement défendables.
+
+Chaque analyse doit activement chercher les raisons pour lesquelles un pari pourrait échouer, et pas uniquement accumuler les arguments favorables.
 
 Ce fichier doit évoluer avec les enseignements des tickets gagnants/perdants : toute erreur méthodologique nouvelle et reproductible doit être ajoutée ici afin qu'elle ne soit pas répétée.
