@@ -35,6 +35,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value + "T12:00:00"));
 }
 function formatOdds(value: number) { return Number(value).toFixed(2).replace(".", ","); }
+function formatMoney(value: number) { return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value); }
 function nextSeriesLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -113,6 +114,10 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     if (ticket.status !== "won") break;
     currentWinStreak++;
   }
+  const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : -1), 0);
+  const startingCapital = 150;
+  const fixedStake = 50;
+  const projectedCapital = startingCapital + ticketUnits * fixedStake;
   const recentSettled = settled.slice(0, 10);
   const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
@@ -201,6 +206,10 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
             <article><span>Série gagnante actuelle</span><strong>{currentWinStreak}</strong><small>Record historique : {visibleWinStreak}</small></article>
             <article><span>Forme sur 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} ticket{recentSettled.length > 1 ? "s" : ""} terminé{recentSettled.length > 1 ? "s" : ""}</small></article>
             <article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "STOP : analyser avant de rejouer" : `Maximum historique : ${maxLossStreak} · seuil d’arrêt : 2`}</small></article>
+          </section>
+          <section className="glass-card bankroll-story">
+            <div className="bankroll-copy"><span className="eyebrow">NOTRE SUIVI DEPUIS LE 28/08</span><h3>Avec <em>{formatMoney(startingCapital)}</em> au départ, le capital serait aujourd’hui de <em>{formatMoney(projectedCapital)}</em></h3><p>Le principe est simple : partager les 150 € en <strong>trois réserves de 50 €</strong>, puis miser toujours <strong>50 € par combiné</strong>, sans augmenter la mise après une victoire ou une défaite.</p><small>Projection fondée sur les cotes et résultats réellement enregistrés dans l’historique. Les performances passées ne garantissent pas les résultats futurs.</small></div>
+            <div className="bankroll-score"><span>PROGRESSION</span><strong>+{formatMoney(projectedCapital - startingCapital)}</strong><small>{won} combinés gagnés sur {settled.length}</small></div>
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> EN COURS</span><h3>{current.title}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
