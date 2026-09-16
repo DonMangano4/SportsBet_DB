@@ -79,6 +79,17 @@ function leagueFlag(league?: string) {
   if (/grecque/i.test(league)) return "🇬🇷";
   return "🌐";
 }
+function selectionOutcome(selection: Selection) {
+  if (isCardMarket(selection.market_type)) {
+    const cardCount = selection.rationale?.match(/(?:reçu|atteint|avec|produit|distribué|eu|total(?: de)?)\s*(\d+)\s*cartons?/i)?.[1]
+      ?? selection.rationale?.match(/(\d+)\s*cartons?/i)?.[1];
+    if (cardCount) return `${cardCount} carton${cardCount === "1" ? "" : "s"}`;
+  }
+  return selection.score || (selection.status === "won" ? "Validé" : selection.status === "lost" ? "Non validé" : "En attente");
+}
+function isPlayerSelection(selection: Selection) {
+  return /joueur|buteur|tirs?|passes?|points joueur/i.test(`${selection.market_type} ${selection.selection_label}`);
+}
 function teamsFromSelection(selection: Selection) {
   const teams = selection.event_name.split(/\s+[–-]\s+/).map((team) => team.trim()).filter(Boolean);
   return teams.length ? teams : [selection.event_name];
@@ -220,9 +231,9 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> COMBINÉ DU JOUR</span><h3>{displayTicketTitle(current.title)}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
-            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}><div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span></div><b>{formatOdds(s.odds)}</b></article>)}</div>
+            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}>{isPlayerSelection(s) ? <div className="player-caricature" aria-label="Marché joueur">👤</div> : <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div>}<div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b>{formatOdds(s.odds)}</b></article>)}</div>
           </section>}
-          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3>{displayTicketTitle(ticket.title)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}><span className="recent-sport">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={17} /> : "⚽"}</span><div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small></div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}</b></div>)}</div></article>)}</div>
+          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3>{displayTicketTitle(ticket.title)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}>{isPlayerSelection(s) ? <span className="player-caricature" aria-label="Marché joueur">👤</span> : <span className="recent-sport">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={17} /> : "⚽"}</span>}<div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}<small>{selectionOutcome(s)}</small></b></div>)}</div></article>)}</div>
           </section>
         </div>}
 
@@ -258,7 +269,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
             </button>{isAdmin && <button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button>}</div>
             {expanded === ticket.id && <div className="ticket-detail">{ticket.selections.map((s) => <div className="history-selection" key={s.id}>
               <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
-              {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{statusMeta[s.status]?.label}</span>}
+              {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"} {selectionOutcome(s)}</span>}
             </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
           </article>)}</div>}
         </div>}
