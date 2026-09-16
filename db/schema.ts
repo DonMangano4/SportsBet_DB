@@ -23,6 +23,7 @@ export const selections = sqliteTable("selections", {
   ticketId: integer("ticket_id").notNull().references(() => tickets.id, { onDelete: "cascade" }),
   sortOrder: integer("sort_order").notNull(),
   sport: text("sport").notNull(),
+  league: text("league"),
   eventName: text("event_name").notNull(),
   marketType: text("market_type").notNull(),
   direction: text("direction"),
