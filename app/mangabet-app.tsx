@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, BookOpen, ChevronDown, CirclePlus, Clock3, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Trophy, Volleyball, X } from "lucide-react";
+import { AlertTriangle, BarChart3, BookOpen, ChevronDown, CirclePlus, Clock3, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
@@ -53,8 +53,31 @@ function statMarketLabel(marketType: string, direction?: string, line?: number) 
   const formattedLine = typeof line === "number" ? String(line).replace(".", ",") : "";
   if (/but/i.test(marketType) && formattedLine) return `${direction === "Moins de" ? "−" : "+"}${formattedLine} buts`;
   if (/carton/i.test(marketType) && formattedLine) return `${direction === "Moins de" ? "−" : "+"}${formattedLine} cartons`;
-  if (/set/i.test(marketType) && formattedLine) return `${direction === "Moins de" ? "−" : "+"}${formattedLine} sets`;
+  if (/set/i.test(marketType)) return "Handicap sets";
   return marketType;
+}
+const seriesNames: Record<string, string> = { A:"Agüero", B:"Best", C:"Cannavaro", D:"Drogba", E:"Eto’o", F:"Figo", G:"Gattuso", H:"Henry", I:"Ibrahimović", J:"Jorginho", K:"Kaká", L:"Lewandowski", M:"Maldini", N:"Nedvěd", O:"Özil", P:"Pirlo", Q:"Quaresma", R:"Ronaldo", S:"Shevchenko", T:"Totti", U:"Umtiti", V:"Vieri", W:"Weah", X:"Xavi", Y:"Yashin", Z:"Zidane" };
+function displayTicketTitle(title: string) {
+  const match = title.match(/^(?:Combiné|Ticket série|Ticket)\s+([A-Z]+)(\d+)$/i);
+  if (!match) return title;
+  const letter = match[1].toUpperCase();
+  return `${seriesNames[letter] || letter} ${match[2]}`;
+}
+function leagueFlag(league?: string) {
+  if (!league) return "🌐";
+  if (/Europe/i.test(league)) return "🇪🇺";
+  if (/Bundesliga/i.test(league)) return "🇩🇪";
+  if (/Serie A/i.test(league)) return "🇮🇹";
+  if (/Premier|Championship/i.test(league)) return "🇬🇧";
+  if (/Liga Portugal/i.test(league)) return "🇵🇹";
+  if (/La Liga/i.test(league)) return "🇪🇸";
+  if (/Eredivisie/i.test(league)) return "🇳🇱";
+  if (/Ligue 1/i.test(league)) return "🇫🇷";
+  if (/Süper Lig/i.test(league)) return "🇹🇷";
+  if (/Jupiler/i.test(league)) return "🇧🇪";
+  if (/Saudi/i.test(league)) return "🇸🇦";
+  if (/grecque/i.test(league)) return "🇬🇷";
+  return "🌐";
 }
 function teamsFromSelection(selection: Selection) {
   const teams = selection.event_name.split(/\s+[–-]\s+/).map((team) => team.trim()).filter(Boolean);
@@ -133,7 +156,6 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     return acc;
   }, {} as Record<string, { sport: string; market: string; played: number; won: number; odds: number }>)).sort((a, b) => b.played - a.played), [allMarkets]);
   const settledSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections).filter((selection) => selection.status === "won" || selection.status === "lost"), [tickets]);
-  const bestMarket = [...marketStats].sort((a, b) => (b.won / b.played) - (a.won / a.played) || b.played - a.played)[0];
   const granularStats = useMemo(() => tickets.flatMap((ticket) => ticket.selections.flatMap((selection) => {
     const rows = selection.builder_components?.length
       ? selection.builder_components.map((component) => ({ label: `${selection.sport} · ${statMarketLabel(component.marketType, component.direction, component.line)}`, status: selection.status }))
@@ -192,33 +214,22 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
         </header>
 
         {view === "dashboard" && <div className="content dashboard">
-          <section className="hero-card">
-            <div><span className="eyebrow">DÉCISION DU JOUR</span><h2>{currentLossStreak >= 2 ? "STOP — réévaluation obligatoire" : current ? `${current.title} en cours` : `${nextTicketTitle} à préparer`}</h2><p>{currentLossStreak >= 2 ? "Deux pertes consécutives : aucun nouveau ticket avant d’avoir revu les erreurs." : `Série actuelle : ${currentWinStreak} victoire${currentWinStreak > 1 ? "s" : ""} consécutive${currentWinStreak > 1 ? "s" : ""}.`}</p></div>
-            {isAdmin ? <button className="primary" onClick={() => setView("create")}><CirclePlus size={18} /> Publier le combiné</button> : <button className="primary" onClick={() => { if (current) setExpanded(current.id); setView("history"); }}><History size={18} /> Voir le suivi</button>}
-          </section>
-          <section className="kpi-grid">
-            <article><span>Série gagnante actuelle</span><strong>{currentWinStreak}</strong><small>Record historique : {visibleWinStreak}</small></article>
-            <article><span>Forme sur 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} ticket{recentSettled.length > 1 ? "s" : ""} terminé{recentSettled.length > 1 ? "s" : ""}</small></article>
-            <article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "STOP : analyser avant de rejouer" : `Maximum historique : ${maxLossStreak} · seuil d’arrêt : 2`}</small></article>
-          </section>
-          <section className="glass-card bankroll-story">
-            <div className="bankroll-copy"><span className="eyebrow">NOTRE SUIVI DEPUIS LE 28/08</span><h3>Avec <em>{formatMoney(startingCapital)}</em> au départ, le capital serait aujourd’hui de <em>{formatMoney(projectedCapital)}</em></h3><p>Le principe est simple : partager les 150 € en <strong>trois réserves de 50 €</strong>, puis miser toujours <strong>50 € par combiné</strong>, sans augmenter la mise après une victoire ou une défaite.</p><small>Projection fondée sur les cotes et résultats réellement enregistrés dans l’historique. Les performances passées ne garantissent pas les résultats futurs.</small></div>
-            <div className="bankroll-score"><span>PROGRESSION</span><strong>+{formatMoney(projectedCapital - startingCapital)}</strong><small>{won} combinés gagnés sur {settled.length}</small></div>
+          <section className="tracking-banner">
+            <div className="tracking-capital"><span className="eyebrow">SUIVI DEPUIS AOÛT 2026</span><h2><em>{formatMoney(startingCapital)}</em> au départ</h2><p>Trois réserves de 50 €, avec une mise fixe de 50 € par combiné.</p><strong>{formatMoney(projectedCapital)} <small>capital théorique actuel</small></strong><small className="disclaimer">Projection fondée sur les résultats enregistrés. Les performances passées ne garantissent pas les résultats futurs.</small></div>
+            <div className="tracking-metrics"><article><span>Série gagnante</span><strong>{currentWinStreak}</strong><small>record {visibleWinStreak}</small></article><article><span>Forme · 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} terminés</small></article><article className={currentLossStreak >= 2 ? "alert" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>maximum {maxLossStreak}</small></article></div>
           </section>
           {current && <section className="glass-card current-ticket">
-            <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> EN COURS</span><h3>{current.title}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
-            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}><div className="sport-icon">⚽</div><div><strong>{s.selection_label}</strong><span>{s.event_name}</span></div><b>{formatOdds(s.odds)}</b></article>)}</div>
+            <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> COMBINÉ DU JOUR</span><h3>{displayTicketTitle(current.title)}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
+            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}><div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span></div><b>{formatOdds(s.odds)}</b></article>)}</div>
           </section>}
-          <section className="dashboard-lower">
-            <article className="glass-card"><div className="section-head"><h3>Derniers résultats</h3><button onClick={() => setView("history")}>Tout voir</button></div>{tickets.filter((t) => t.status !== "pending").slice(0, 4).map((t) => <button className="compact-ticket" key={t.id} onClick={() => { setExpanded(t.id); setView("history"); }}><span className={`status-dot ${statusMeta[t.status]?.cls}`} /><div><strong>{t.title}</strong><span>{t.selections.length} sélections · {formatDate(t.ticket_date)}</span></div><b>{formatOdds(t.total_odds)}</b></button>)}</article>
-            <article className="glass-card insight"><span className="eyebrow">SIGNAL CALCULÉ</span><Trophy size={28} /><h3>{bestMarket ? `${bestMarket.sport} · ${bestMarket.market}` : "Historique insuffisant"}</h3><p>{bestMarket ? `${Math.round(bestMarket.won / bestMarket.played * 100)} % de réussite sur ${bestMarket.played} pari${bestMarket.played > 1 ? "s" : ""}.${bestMarket.played < 10 ? " Échantillon encore limité." : " Échantillon exploitable."}` : "Ajoute des résultats pour faire émerger le marché le plus fiable."}</p></article>
+          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3>{displayTicketTitle(ticket.title)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}><span className="recent-sport">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={17} /> : "⚽"}</span><div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small></div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}</b></div>)}</div></article>)}</div>
           </section>
         </div>}
 
         {isAdmin && view === "create" && <div className="content">
           <section className="glass-card create-card">
             <div className="section-head"><div><span className="eyebrow">VALIDATION ADMINISTRATEUR</span><h2>Combiné proposé automatiquement</h2><p className="helper">Relis les sélections et leur analyse, ajuste les cotes si nécessaire, puis publie-les dans l’interface membre.</p></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
-            <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{nextTicketTitle}</strong><small>La lettre change après une défaite.</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
+            <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{displayTicketTitle(nextTicketTitle)}</strong><small>Une légende par série : Agüero, Best, Cannavaro…</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
               <div className="draft-number">SÉLECTION {index + 1}</div><button className="remove" aria-label="Supprimer la sélection" onClick={() => setDrafts((items) => items.filter((_, i) => i !== index))} disabled={drafts.length === 1}><X size={17} /></button>
               <div className="form-grid">
@@ -243,7 +254,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
           <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div>{isAdmin && <button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Publier</button>}</div>
           {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : <div className="history-list">{tickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
             <div className="ticket-summary-row"><button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
-              <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong>{ticket.title}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
+              <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong>{displayTicketTitle(ticket.title)}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
             </button>{isAdmin && <button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button>}</div>
             {expanded === ticket.id && <div className="ticket-detail">{ticket.selections.map((s) => <div className="history-selection" key={s.id}>
               <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
