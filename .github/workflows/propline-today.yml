@@ -1,17 +1,18 @@
-name: PropLine today scanner
+name: PropLine daily football analysis
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 7,15 * * *'
+    - cron: '0 8,9 * * *'
 
 jobs:
   scan:
     runs-on: ubuntu-latest
     env:
       PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
     steps:
-      - name: Scan PropLine odds and two-season Football-Data form
+      - name: Run football model and send Discord report
         run: |
           python - <<'PY'
           import csv, io, json, math, os, re, unicodedata, urllib.request
@@ -19,143 +20,104 @@ jobs:
           from statistics import median
           from zoneinfo import ZoneInfo
 
-          pk=os.environ.get('PROPLINE_KEY','').strip()
-          if not pk: raise SystemExit('ERROR: PROPLINE_KEY missing')
-          def fetch(url,headers=None):
-              req=urllib.request.Request(url,headers=headers or {'User-Agent':'SportsBet_DB/3.2'})
+          tz=ZoneInfo('Europe/Brussels'); now=datetime.now(tz)
+          manual='${{ github.event_name }}'=='workflow_dispatch'
+          if not manual and now.hour!=10:
+              print('DST guard: local time is',now.isoformat(),'-> skip'); raise SystemExit(0)
+          pk=os.environ.get('PROPLINE_KEY','').strip(); hook=os.environ.get('DISCORD_WEBHOOK','').strip()
+          if not pk: raise SystemExit('PROPLINE_KEY missing')
+          def fetch(url,headers=None,data=None):
+              req=urllib.request.Request(url,headers=headers or {'User-Agent':'SportsBet_DB/4.0'},data=data)
               with urllib.request.urlopen(req,timeout=35) as r:return r.read()
-          def prop(path):return json.loads(fetch('https://api.prop-line.com/v1'+path,{'X-API-Key':pk,'User-Agent':'SportsBet_DB/3.2'}).decode())
+          def prop(path):return json.loads(fetch('https://api.prop-line.com/v1'+path,{'X-API-Key':pk,'User-Agent':'SportsBet_DB/4.0'}).decode())
+          def send(msg):
+              if not hook: print('DISCORD_WEBHOOK missing'); return
+              for i in range(0,len(msg),1900):
+                  data=json.dumps({'content':msg[i:i+1900]}).encode(); fetch(hook,{'Content-Type':'application/json','User-Agent':'SportsBet_DB/4.0'},data)
           def norm(s):
-              s=unicodedata.normalize('NFKD',str(s)).encode('ascii','ignore').decode().lower()
-              s=re.sub(r'\b(fc|afc|cf|sc|club|calcio|football|zurich|tilburg|amsterdam)\b',' ',s)
-              return re.sub(r'[^a-z0-9]','',s)
-          ALIASES={'vallecano':'rayovallecano','rayovallecano':'rayovallecano','willemii':'willemii','grasshopper':'grasshoppers','grasshoppers':'grasshoppers','sion':'sion','hearts':'hearts','heartofmidlothian':'hearts','lincolncity':'lincoln','ajax':'ajax','espanyol':'espanyol','espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid'}
-          def teamkey(s):return ALIASES.get(norm(s),norm(s))
+              s=unicodedata.normalize('NFKD',str(s)).encode('ascii','ignore').decode().lower(); s=re.sub(r'\b(fc|afc|cf|sc|club|calcio|football|zurich|tilburg|amsterdam)\b',' ',s); return re.sub(r'[^a-z0-9]','',s)
+          aliases={'vallecano':'rayovallecano','espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid','lincolncity':'lincoln','heartofmidlothian':'hearts'}
+          def key(s):return aliases.get(norm(s),norm(s))
           def ldate(v):
               try:
-                  d=datetime.fromisoformat(str(v).replace('Z','+00:00'))
-                  if d.tzinfo is None:d=d.replace(tzinfo=timezone.utc)
-                  return d.astimezone(ZoneInfo('Europe/Brussels')).date().isoformat()
+                  d=datetime.fromisoformat(str(v).replace('Z','+00:00')); d=d if d.tzinfo else d.replace(tzinfo=timezone.utc); return d.astimezone(tz).date().isoformat()
               except:return str(v)[:10]
           def dec(p):
               try:p=float(p)
               except:return None
               return 1+p/100 if p>0 else 1+100/abs(p) if p<0 else None
-          def pois_over(lam,line):
-              k=int(line+.5);return 1-sum(math.exp(-lam)*lam**i/math.factorial(i) for i in range(k))
+          def pois(lam,line):
+              k=int(line+.5); return 1-sum(math.exp(-lam)*lam**i/math.factorial(i) for i in range(k))
           FD={'Premier League':'E0','Championship':'E1','Scottish Premiership':'SC0','Bundesliga':'D1','Serie A':'I1','La Liga':'SP1','Ligue 1':'F1','Eredivisie':'N1','Belgian Pro League':'B1','Belgium Pro League':'B1','Pro League':'B1','Primeira Liga':'P1','Super Lig':'T1'}
-          def fd_urls(league):
-              code=FD.get(league)
-              if code:return [('current',f'https://www.football-data.co.uk/mmz4281/2627/{code}.csv'),('previous',f'https://www.football-data.co.uk/mmz4281/2526/{code}.csv')]
-              return []
-          def parse_fd(raw,season):
-              rows=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig',errors='replace'))));out=[]
-              for r in rows:
-                  if not r.get('HomeTeam') or not r.get('AwayTeam') or r.get('FTHG') in (None,'') or r.get('FTAG') in (None,''):continue
-                  r['_season']=season;out.append(r)
-              return out
-          def load_fd(league):
-              allrows=[]
-              for season,url in fd_urls(league):
-                  try:
-                      rows=parse_fd(fetch(url),season);print(f'FOOTBALL-DATA LOAD | {league} | {season} | completed={len(rows)}');allrows.extend(rows)
-                  except Exception as ex:print('FOOTBALL-DATA ERROR',league,season,type(ex).__name__,str(ex)[:100])
-              return allrows
-          def extract(payload):
+          def load(code):
               out=[]
-              for b in payload.get('bookmakers') or []:
-                  book=b.get('title') or b.get('key') or 'unknown'
-                  for m in b.get('markets') or []:
-                      if m.get('key')!='totals' or not m.get('team'):continue
-                      sides={};team=m['team']
-                      for o in m.get('outcomes') or []:
-                          try:line=float(o.get('point'))
-                          except:continue
-                          side=str(o.get('name','')).lower();price=dec(o.get('price'))
-                          if line in (.5,1.5,2.5) and side in ('over','under') and price:sides.setdefault(line,{})[side]=price
-                      for line,s in sides.items():
-                          if 'over' not in s:continue
-                          fair=None
-                          if s.get('under'):
-                              po,pu=1/s['over'],1/s['under'];fair=po/(po+pu)
-                          out.append({'team':team,'line':line,'book':book,'over':s['over'],'fair':fair})
+              for season,folder in [('current','2627'),('previous','2526')]:
+                  try:
+                      raw=fetch(f'https://www.football-data.co.uk/mmz4281/{folder}/{code}.csv').decode('utf-8-sig',errors='replace')
+                      for r in csv.DictReader(io.StringIO(raw)):
+                          if r.get('HomeTeam') and r.get('AwayTeam') and r.get('FTHG') not in ('',None) and r.get('FTAG') not in ('',None):r['_season']=season;out.append(r)
+                  except Exception as e:print('FD',code,season,e)
               return out
-
-          today=datetime.now(ZoneInfo('Europe/Brussels')).date().isoformat();sports=prop('/sports');matches=[];perr=0
-          for c in [s for s in sports if str(s.get('key','')).startswith('soccer_')]:
-              sk=c['key'];league=c.get('title') or sk
-              try:events=prop(f'/sports/{sk}/events')
-              except Exception:perr+=1;continue
-              for e in events:
-                  if ldate(e.get('commence_time') or e.get('startTime') or e.get('start_time'))!=today:continue
-                  home=e.get('home_team') or e.get('homeTeam');away=e.get('away_team') or e.get('awayTeam');eid=e.get('id')
-                  try:obs=extract(prop(f'/sports/{sk}/events/{eid}/odds?markets=totals'))
-                  except Exception:perr+=1;continue
-                  if obs:matches.append({'league':league,'home':home,'away':away,'obs':obs})
-
-          # Always expose PropLine prices first. Statistical resolution must never hide a market.
-          print(f'\n=== PROPLINE ALL TEAM TOTALS | {today} ===')
-          raw_count=0
-          for m in matches:
-              for team in dict.fromkeys(x['team'] for x in m['obs']):
-                  for line in (.5,1.5,2.5):
-                      ps=list({x['book']:x for x in m['obs'] if teamkey(x['team'])==teamkey(team) and x['line']==line}.values())
-                      if not ps:continue
-                      med=median(x['over'] for x in ps);best=max(ps,key=lambda x:x['over']);fairs=[x['fair'] for x in ps if x['fair']];fair=median(fairs) if fairs else 1/med
-                      print(f"MARKET | {m['league']} | {m['home']} vs {m['away']} | {team} O{line:.1f} | REF {med:.2f} BEST {best['over']:.2f} {best['book']} | FAIR {fair*100:.1f}% | BOOKS {len(ps)} | MODEL PENDING")
-                      raw_count+=1
-          print(f'=== PROPLINE MARKET SNAPSHOT | {raw_count} team-total lines ===')
-
-          leagues=list(dict.fromkeys(m['league'] for m in matches));print('TODAY LEAGUES:',', '.join(leagues));fd={league:load_fd(league) for league in leagues}
-          def find_name(rows,name):
-              target=teamkey(name);names=set()
-              for r in rows:names.update((r.get('HomeTeam',''),r.get('AwayTeam','')))
-              scored=[]
-              for n in names:
-                  k=teamkey(n);score=100 if k==target else (85 if target and (target in k or k in target) else 0)
-                  if score:scored.append((score,n))
-              return max(scored)[1] if scored else None
-          form_cache={}
-          def form_for(league,name):
-              key=(league,name)
-              if key in form_cache:return form_cache[key]
-              rows=fd.get(league) or [];actual=find_name(rows,name)
-              if not actual:print('FD UNRESOLVED',league,'|',name);form_cache[key]=None;return None
+          fd={c:load(c) for c in set(FD.values())}
+          def form(name,league):
+              rows=fd.get(FD.get(league),[]); target=key(name); names={x for r in rows for x in (r.get('HomeTeam',''),r.get('AwayTeam',''))}; actual=next((n for n in names if key(n)==target),None)
+              if not actual:return None
               cur=[];prev=[]
               for idx,r in enumerate(rows):
-                  item=None
                   try:
-                      if r.get('HomeTeam')==actual:item=(idx,int(float(r['FTHG'])),int(float(r['FTAG'])))
-                      elif r.get('AwayTeam')==actual:item=(idx,int(float(r['FTAG'])),int(float(r['FTHG'])))
-                  except:pass
-                  if item is not None:(cur if r.get('_season')=='current' else prev).append(item)
-              cur=cur[-10:][::-1];need=max(0,10-len(cur));prev=prev[-need:][::-1] if need else [];vals=[(gf,ga,1.0) for _,gf,ga in cur]+[(gf,ga,.72) for _,gf,ga in prev]
-              if len(vals)<5:print('FD INSUFFICIENT',name,'->',actual,'n=',len(vals));form_cache[key]=None;return None
-              weights=[(.88**i)*season_w for i,(_,_,season_w) in enumerate(vals)];sw=sum(weights);gf=sum(w*x[0] for w,x in zip(weights,vals))/sw;ga=sum(w*x[1] for w,x in zip(weights,vals))/sw
-              res={'n':len(vals),'cur_n':len(cur),'prev_n':len(prev),'gf':gf,'ga':ga,'scored':sum(w*(x[0]>=1) for w,x in zip(weights,vals))/sw,'o15':sum(w*(x[0]>=2) for w,x in zip(weights,vals))/sw,'o25':sum(w*(x[0]>=3) for w,x in zip(weights,vals))/sw}
-              print(f'FD FORM | {league} | {name} -> {actual} | n={res["n"]} current={res["cur_n"]} previous={res["prev_n"]} GFw={gf:.2f} GAw={ga:.2f}')
-              form_cache[key]=res;return res
-          rows=[];missing=set()
-          for m in matches:
-              league,home,away,obs=m['league'],m['home'],m['away'],m['obs'];hf=form_for(league,home);af=form_for(league,away)
-              for team in dict.fromkeys(x['team'] for x in obs):
-                  ishome=teamkey(team)==teamkey(home);form=hf if ishome else af;opp=af if ishome else hf
-                  if not form:missing.add(team);continue
-                  lam=max(.15,min(4.5,form['gf'] if not opp else .62*form['gf']+.38*opp['ga']))
-                  for line in (.5,1.5,2.5):
-                      ps=list({x['book']:x for x in obs if teamkey(x['team'])==teamkey(team) and x['line']==line}.values())
-                      if not ps:continue
-                      med=median(x['over'] for x in ps);best=max(ps,key=lambda x:x['over']);fairs=[x['fair'] for x in ps if x['fair']];fair=median(fairs) if fairs else 1/med
-                      empirical={.5:form['scored'],1.5:form['o15'],2.5:form['o25']}[line];model=.65*pois_over(lam,line)+.35*empirical;edge=model-fair;ev=model*best['over']-1
-                      sample_factor=min(1.0,.70+.03*form['n']);adj_edge=edge*sample_factor
-                      status='BET' if adj_edge>=.06 and ev>=.05 and len(ps)>=2 else ('WATCH' if adj_edge>=.025 and ev>=.01 and len(ps)>=2 else 'NO BET')
-                      rows.append({'status':status,'league':league,'match':f'{home} vs {away}','team':team,'line':line,'ref':med,'best':best['over'],'book':best['book'],'market':fair,'model':model,'edge':edge,'adj_edge':adj_edge,'ev':ev,'lam':lam,'books':len(ps),'n':form['n'],'cur':form['cur_n'],'prev':form['prev_n']})
-          eligible=[r for r in rows if 1.20<=r['ref']<=2.10 and r['books']>=2];eligible.sort(key=lambda r:({'BET':0,'WATCH':1,'NO BET':2}[r['status']],-r['adj_edge'],-r['ev']))
-          print(f'\n=== SPORTSBET MODEL V3.2 TWO-SEASON FOOTBALL-DATA + PROPLINE | {today} ===')
-          for i,r in enumerate(eligible,1):print(f"{i:02d}. [{r['status']}] {r['league']} | {r['match']} | {r['team']} O{r['line']:.1f} | REF {r['ref']:.2f} BEST {r['best']:.2f} {r['book']} | MARKET {r['market']*100:.1f}% MODEL {r['model']*100:.1f}% EDGE {r['edge']*100:+.1f}pp ADJ {r['adj_edge']*100:+.1f}pp EV {r['ev']*100:+.1f}% | lambda {r['lam']:.2f} n={r['n']} ({r['cur']}+{r['prev']})")
-          shortlist=[r for r in eligible if r['status'] in ('BET','WATCH')]
-          print('\n=== PRODUCTION SHORTLIST ===')
-          for r in shortlist[:8]:print(f"{r['status']} | {r['team']} O{r['line']:.1f} @ {r['best']:.2f} | MODEL {r['model']*100:.1f}% vs MARKET {r['market']*100:.1f}% | ADJ EDGE {r['adj_edge']*100:+.1f}pp | EV {r['ev']*100:+.1f}% | sample {r['cur']} current + {r['prev']} previous")
-          print(f'=== SUMMARY | MATCHES {len(matches)} | RAW LINES {raw_count} | MODELED {len(rows)} | ELIGIBLE {len(eligible)} | BET/WATCH {len(shortlist)} | MISSING {len(missing)} | PROP ERRORS {perr} ===')
-          if missing:print('NO_MODEL (odds still shown above):',', '.join(sorted(missing)))
+                      x=(idx,int(float(r['FTHG'])),int(float(r['FTAG']))) if r['HomeTeam']==actual else ((idx,int(float(r['FTAG'])),int(float(r['FTHG']))) if r['AwayTeam']==actual else None)
+                  except:x=None
+                  if x:(cur if r['_season']=='current' else prev).append(x)
+              cur=cur[-10:][::-1]; prev=prev[-max(0,10-len(cur)):][::-1]; vals=[(a,b,1) for _,a,b in cur]+[(a,b,.72) for _,a,b in prev]
+              if len(vals)<5:return None
+              ws=[(.88**i)*v[2] for i,v in enumerate(vals)]; sw=sum(ws)
+              return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'p':{.5:sum(w*(v[0]>=1) for w,v in zip(ws,vals))/sw,1.5:sum(w*(v[0]>=2) for w,v in zip(ws,vals))/sw,2.5:sum(w*(v[0]>=3) for w,v in zip(ws,vals))/sw}}
+          def totals(payload):
+              out=[]
+              for b in payload.get('bookmakers') or []:
+                  bn=b.get('title') or b.get('key') or '?'
+                  for m in b.get('markets') or []:
+                      if m.get('key')!='totals' or not m.get('team'):continue
+                      team=m['team']; sides={}
+                      for o in m.get('outcomes') or []:
+                          try:line=float(o.get('point')); price=dec(o.get('price'))
+                          except:continue
+                          side=str(o.get('name','')).lower()
+                          if line in (.5,1.5,2.5) and side in ('over','under') and price:sides.setdefault(line,{})[side]=price
+                      for line,s in sides.items():
+                          if s.get('over'):
+                              fair=None
+                              if s.get('under'):po,pu=1/s['over'],1/s['under'];fair=po/(po+pu)
+                              out.append((team,line,bn,s['over'],fair))
+              return out
+          today=now.date().isoformat(); sports=prop('/sports'); candidates=[]; scanned=0
+          for c in sports:
+              sk=str(c.get('key',''))
+              if not sk.startswith('soccer_'):continue
+              league=c.get('title') or sk
+              try:events=prop(f'/sports/{sk}/events')
+              except:continue
+              for e in events:
+                  if ldate(e.get('commence_time') or e.get('start_time') or e.get('startTime'))!=today:continue
+                  home=e.get('home_team') or e.get('homeTeam'); away=e.get('away_team') or e.get('awayTeam'); scanned+=1
+                  try:obs=totals(prop(f"/sports/{sk}/events/{e.get('id')}/odds?markets=totals"))
+                  except:continue
+                  hf,af=form(home,league),form(away,league)
+                  for team in {x[0] for x in obs}:
+                      f=hf if key(team)==key(home) else af; opp=af if key(team)==key(home) else hf
+                      if not f:continue
+                      lam=max(.15,min(4.5,f['gf'] if not opp else .62*f['gf']+.38*opp['ga']))
+                      for line in (.5,1.5,2.5):
+                          ps=[x for x in obs if key(x[0])==key(team) and x[1]==line]
+                          if len(ps)<2:continue
+                          ref=median(x[3] for x in ps); best=max(ps,key=lambda x:x[3]); fairs=[x[4] for x in ps if x[4]]; fair=median(fairs) if fairs else 1/ref
+                          model=.65*pois(lam,line)+.35*f['p'][line]; edge=(model-fair)*min(1,.70+.03*f['n']); ev=model*best[3]-1
+                          if 1.20<=ref<=2.10 and edge>=.06 and ev>=.05:candidates.append((edge,ev,team,line,ref,best[3],league,home,away,model,fair,f['n']))
+          candidates.sort(reverse=True); top=candidates[:6]
+          lines=[f'📊 **SportsBet PropLine — {now.strftime("%d/%m/%Y")}**',f'⚽ Balayage football: **{scanned} matchs**. Marchés autorisés: buts équipe/match, BTTS, cartons. Modèle quantitatif actif actuellement sur les **buts équipe**; les autres marchés restent au balayage PropLine sans faux score modèle.','', '**Candidats football — cotes théoriques à valider sur Betano**']
+          if not top:lines.append('Aucune value football assez forte selon les seuils. NO BET possible.')
+          for edge,ev,team,line,ref,best,league,home,away,model,fair,n in top:
+              lines.append(f'⚽ **{team} +{line:.1f} but(s)** — {home} vs {away} | PropLine ~**{ref:.2f}** (best {best:.2f}) | modèle {model*100:.1f}% vs marché {fair*100:.1f}% | edge ajusté {edge*100:+.1f}pp | EV {ev*100:+.1f}% | n={n}')
+          lines.append('\n🏐 Le bloc volley PropLine arrive dans le même salon après ce message; sélection finale limitée à **2–3 jambes maximum** et validation Betano obligatoire.')
+          send('\n'.join(lines)); print('\n'.join(lines))
           PY
