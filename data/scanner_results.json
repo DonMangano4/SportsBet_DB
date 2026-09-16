@@ -1,35 +1,34 @@
 {
-  "generated_at": "2026-09-15T14:32:12.464670+02:00",
+  "generated_at": "2026-09-16T14:29:41.205586+02:00",
   "scanner_version": 3,
-  "credits_spent": 4,
+  "credits_spent": 3,
   "quota": {
-    "remaining": 456,
-    "used": 44,
+    "remaining": 453,
+    "used": 47,
     "last": 0
   },
   "discovery_region": "eu",
   "deep_region": "uk",
   "football_competitions_with_events": [
-    "soccer_efl_champ",
-    "soccer_netherlands_eredivisie",
     "soccer_spain_la_liga",
+    "soccer_sweden_allsvenskan",
     "soccer_switzerland_superleague"
   ],
   "volleyball_active_keys": [],
   "volleyball_competitions_with_events": [],
   "football_candidates": [
     {
-      "sport_key": "soccer_netherlands_eredivisie",
-      "sport_title": "Dutch Eredivisie",
-      "event_id": "a11acb6f75593503cc0cf748c2f530c6",
-      "commence_time": "2026-09-15T18:00:00Z",
-      "home_team": "Ajax",
-      "away_team": "Willem II",
-      "team_to_analyse": "Ajax",
+      "sport_key": "soccer_spain_la_liga",
+      "sport_title": "La Liga - Spain",
+      "event_id": "4a3400b0763bcc367171537f40b27a4f",
+      "commence_time": "2026-09-16T19:30:00Z",
+      "home_team": "Barcelona",
+      "away_team": "Real Racing Club de Santander",
+      "team_to_analyse": "Barcelona",
       "discovery_h2h_internal": {
-        "team": "Ajax",
-        "discovery_price": 1.105,
-        "books": 20
+        "team": "Barcelona",
+        "discovery_price": 1.06,
+        "books": 17
       },
       "team_total_rows": [],
       "protective": null,
@@ -39,15 +38,15 @@
     {
       "sport_key": "soccer_spain_la_liga",
       "sport_title": "La Liga - Spain",
-      "event_id": "0b57607f4a514ee24df31b0c2db9ddc5",
-      "commence_time": "2026-09-15T19:30:00Z",
-      "home_team": "Elche CF",
-      "away_team": "Real Madrid",
-      "team_to_analyse": "Real Madrid",
+      "event_id": "32e9c1d63aed0abb71f90e02f91f4e10",
+      "commence_time": "2026-09-16T17:00:00Z",
+      "home_team": "Atlético Madrid",
+      "away_team": "CA Osasuna",
+      "team_to_analyse": "Atlético Madrid",
       "discovery_h2h_internal": {
-        "team": "Real Madrid",
-        "discovery_price": 1.195,
-        "books": 18
+        "team": "Atlético Madrid",
+        "discovery_price": 1.39,
+        "books": 16
       },
       "team_total_rows": [],
       "protective": null,
@@ -55,16 +54,16 @@
       "deep_error": null
     },
     {
-      "sport_key": "soccer_efl_champ",
-      "sport_title": "Championship",
-      "event_id": "bf9470f21ec6041779e159c45f581465",
-      "commence_time": "2026-09-15T18:45:00Z",
-      "home_team": "Middlesbrough",
-      "away_team": "Millwall",
-      "team_to_analyse": "Middlesbrough",
+      "sport_key": "soccer_switzerland_superleague",
+      "sport_title": "Swiss Superleague",
+      "event_id": "ce740bef8c4711a9118d37770ea84645",
+      "commence_time": "2026-09-16T17:00:00Z",
+      "home_team": "FC Lugano",
+      "away_team": "FC St Gallen",
+      "team_to_analyse": "FC Lugano",
       "discovery_h2h_internal": {
-        "team": "Middlesbrough",
-        "discovery_price": 1.46,
+        "team": "FC Lugano",
+        "discovery_price": 2.01,
         "books": 20
       },
       "team_total_rows": [],
@@ -75,15 +74,15 @@
     {
       "sport_key": "soccer_spain_la_liga",
       "sport_title": "La Liga - Spain",
-      "event_id": "d6474326396cdd0e300afd0193c7c93d",
-      "commence_time": "2026-09-15T18:00:00Z",
-      "home_team": "Alavés",
-      "away_team": "Valencia",
-      "team_to_analyse": "Alavés",
+      "event_id": "4ef67376b662c2859f73bde7f7210388",
+      "commence_time": "2026-09-16T19:30:00Z",
+      "home_team": "Levante",
+      "away_team": "Athletic Bilbao",
+      "team_to_analyse": "Athletic Bilbao",
       "discovery_h2h_internal": {
-        "team": "Alavés",
-        "discovery_price": 1.695,
-        "books": 18
+        "team": "Athletic Bilbao",
+        "discovery_price": 2.15,
+        "books": 17
       },
       "team_total_rows": [],
       "protective": null,
@@ -93,15 +92,15 @@
     {
       "sport_key": "soccer_switzerland_superleague",
       "sport_title": "Swiss Superleague",
-      "event_id": "b861dbc10a9e616f86d848648367b0ea",
-      "commence_time": "2026-09-15T17:00:00Z",
-      "home_team": "Grasshopper Zürich",
-      "away_team": "FC Sion",
-      "team_to_analyse": "FC Sion",
+      "event_id": "9e7f62b479dbfe6fe6b89e5eac1db25d",
+      "commence_time": "2026-09-16T17:00:00Z",
+      "home_team": "FC Thun",
+      "away_team": "Servette",
+      "team_to_analyse": "FC Thun",
       "discovery_h2h_internal": {
-        "team": "FC Sion",
-        "discovery_price": 1.79,
-        "books": 21
+        "team": "FC Thun",
+        "discovery_price": 2.25,
+        "books": 20
       },
       "team_total_rows": [],
       "protective": null,
@@ -109,17 +108,17 @@
       "deep_error": null
     },
     {
-      "sport_key": "soccer_efl_champ",
-      "sport_title": "Championship",
-      "event_id": "21d88940bcffa4f27418eaa338d9ed53",
-      "commence_time": "2026-09-15T18:45:00Z",
-      "home_team": "Bristol City",
-      "away_team": "Lincoln City",
-      "team_to_analyse": "Bristol City",
+      "sport_key": "soccer_sweden_allsvenskan",
+      "sport_title": "Allsvenskan - Sweden",
+      "event_id": "3f7329ec9068832878fb0a27cc2f62c6",
+      "commence_time": "2026-09-16T17:00:00Z",
+      "home_team": "AIK",
+      "away_team": "Mjällby AIF",
+      "team_to_analyse": "AIK",
       "discovery_h2h_internal": {
-        "team": "Bristol City",
-        "discovery_price": 1.85,
-        "books": 20
+        "team": "AIK",
+        "discovery_price": 2.29,
+        "books": 18
       },
       "team_total_rows": [],
       "protective": null,
@@ -129,15 +128,15 @@
     {
       "sport_key": "soccer_spain_la_liga",
       "sport_title": "La Liga - Spain",
-      "event_id": "b9a6e597fd597637efa24b92d51dda62",
-      "commence_time": "2026-09-15T17:00:00Z",
-      "home_team": "Rayo Vallecano",
-      "away_team": "Espanyol",
-      "team_to_analyse": "Rayo Vallecano",
+      "event_id": "e8d1b34cb3e1f52f67538ad554811b56",
+      "commence_time": "2026-09-16T17:00:00Z",
+      "home_team": "Deportivo La Coruña",
+      "away_team": "Sevilla",
+      "team_to_analyse": "Deportivo La Coruña",
       "discovery_h2h_internal": {
-        "team": "Rayo Vallecano",
-        "discovery_price": 2.335,
-        "books": 18
+        "team": "Deportivo La Coruña",
+        "discovery_price": 2.59,
+        "books": 17
       },
       "team_total_rows": [],
       "protective": null,
