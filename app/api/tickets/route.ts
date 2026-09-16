@@ -120,6 +120,10 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "Inter Milan – Udinese Calcio", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Inter Milan moins de 3,5 buts d’équipe", odds: 1.36, status: "lost", score: "5-3", rationale: "✕ Perdu : l’Inter a inscrit 5 buts (maximum attendu : 3)\n• Le plafond offensif a été largement dépassé" },
     { sport: "Volleyball", eventName: "Estonie – Belgique", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Belgique -1,5 set", odds: 1.30, status: "won", score: "1-3", rationale: "✓ Réussi : la Belgique s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
   ] },
+  { externalId: "daily-2026-09-15", ticketDate: "2026-09-15", title: "Combiné I1", status: "won", totalOdds: 2.58, source: "capture", note: "Importé depuis 20260915 I1.PNG · deux sélections gagnantes", selections: [
+    { sport: "Football", eventName: "Elche CF – Real Madrid", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Elche CF +0,5 but", odds: 1.67, status: "won", score: "2-3", rationale: "✓ Réussi : Elche a inscrit 2 buts (objectif : 1+)\n• La sélection a été validée malgré la défaite d’Elche" },
+    { sport: "Football", eventName: "Middlesbrough FC – Millwall FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Millwall FC +0,5 but", odds: 1.55, status: "won", score: "0-1", rationale: "✓ Réussi : Millwall a inscrit le but nécessaire et remporté la rencontre" },
+  ] },
 ];
 
 function json(data: unknown, status = 200) {
@@ -280,7 +284,7 @@ async function renameHistoricalSeries(owner: string) {
 }
 
 async function importRecentHistory(owner: string) {
-  const importKey = "history-2026-09-08-to-14-v8";
+  const importKey = "history-2026-09-08-to-15-v10";
   const existing = await env.DB.prepare(
     "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
   ).bind(owner, importKey).first();
