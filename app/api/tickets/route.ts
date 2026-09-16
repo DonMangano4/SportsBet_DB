@@ -384,8 +384,11 @@ export async function GET() {
   await importRecentHistory(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
-  const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
-  const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
+  const admin = isAdmin(user.email);
+  const ticketSql = admin ? "SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC" : "SELECT * FROM tickets WHERE owner_email = ? AND status <> 'draft' ORDER BY ticket_date DESC, id DESC";
+  const selectionSql = admin ? "SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC" : "SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? AND t.status <> 'draft' ORDER BY s.ticket_id DESC, s.sort_order ASC";
+  const { results: ticketRows } = await env.DB.prepare(ticketSql).bind(owner).all();
+  const { results: selectionRows } = await env.DB.prepare(selectionSql).bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
 }
 

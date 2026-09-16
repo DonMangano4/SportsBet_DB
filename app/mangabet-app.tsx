@@ -12,7 +12,7 @@ type CalendarMatch = { country: string; league: string; date: string; home_team:
 
 const statusMeta: Record<string, { label: string; cls: string }> = {
   won: { label: "Gagné", cls: "won" }, lost: { label: "Perdu", cls: "lost" },
-  pending: { label: "En attente", cls: "pending" }, void: { label: "Exclu", cls: "void" },
+  draft: { label: "À publier", cls: "pending" }, pending: { label: "En attente", cls: "pending" }, void: { label: "Exclu", cls: "void" },
 };
 const nav = [
   { id: "dashboard", label: "Combiné du jour", icon: LayoutDashboard },
@@ -89,7 +89,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     fetch("/data/football-calendars-2026-2027.csv").then((r) => r.text()).then((text) => setMatches(parseCsv(text)));
   }, []);
 
-  const settled = tickets.filter((ticket) => ticket.status !== "pending");
+  const settled = tickets.filter((ticket) => ticket.status === "won" || ticket.status === "lost" || ticket.status === "void");
   const won = settled.filter((ticket) => ticket.status === "won").length;
   const success = settled.length ? Math.round((won / settled.length) * 100) : 0;
   const completedRuns = settled.reduce((runs, ticket) => {
@@ -122,6 +122,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
   const current = tickets.find((ticket) => ticket.status === "pending");
+  const unpublished = tickets.find((ticket) => ticket.status === "draft");
   const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ sport: s.sport, market: c.marketType, status: s.status, odds: s.odds })) : [{ sport: s.sport, market: s.market_type, status: s.status, odds: s.odds }])).filter((row) => row.status === "won" || row.status === "lost"), [tickets]);
   const marketStats = useMemo(() => Object.values(allMarkets.reduce((acc, row) => {
     const key = `${row.sport}::${row.market}`;
@@ -152,10 +153,16 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     if (drafts.some((d) => !d.eventName || !d.selectionLabel || !d.odds)) return;
     if (incompleteCardDetails) return;
     setSaving(true);
-    const payload = { ticketDate: date, title: nextTicketTitle, status: "pending", source: "manual", sport: new Set(drafts.map((d) => d.sport)).size > 1 ? "Multi-sports" : drafts[0].sport, selections: drafts.map((d) => ({ ...d, referee: isCardMarket(d.marketType) ? `${d.referee.trim()} · ${d.refereeRate.replace(".", ",")} cartons/match` : undefined, rationale: [...d.reasons, d.rationale].filter(Boolean).join(" · "), line: Number(d.line) || null, odds: Number(d.odds.replace(",", ".")), status: "pending" })) };
+    const payload = { ticketDate: date, title: nextTicketTitle, status: "draft", source: "manual", sport: new Set(drafts.map((d) => d.sport)).size > 1 ? "Multi-sports" : drafts[0].sport, selections: drafts.map((d) => ({ ...d, referee: isCardMarket(d.marketType) ? `${d.referee.trim()} · ${d.refereeRate.replace(".", ",")} cartons/match` : undefined, rationale: [...d.reasons, d.rationale].filter(Boolean).join(" · "), line: Number(d.line) || null, odds: Number(d.odds.replace(",", ".")), status: "pending" })) };
     const response = await fetch("/api/tickets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     setSaving(false);
-    if (response.ok) { setDrafts([blankSelection()]); await loadTickets(); setView("history"); }
+    if (response.ok) { setDrafts([blankSelection()]); await loadTickets(); setView("create"); }
+  };
+  const publishTicket = async (ticketId: number) => {
+    setSaving(true);
+    const response = await fetch(`/api/tickets/${ticketId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "pending" }) });
+    setSaving(false);
+    if (response.ok) { await loadTickets(); setView("dashboard"); }
   };
   const updateSelection = async (ticketId: number, selectionId: number, selectionStatus: string) => {
     await fetch(`/api/tickets/${ticketId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ selectionId, selectionStatus }) });
@@ -222,8 +229,9 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
         </div>}
 
         {isAdmin && view === "create" && <div className="content">
+          {unpublished && <section className="glass-card current-ticket"><div className="section-head"><div><span className="eyebrow">PRÊT À PUBLIER</span><h2>{unpublished.title}</h2><p>Vérifie une dernière fois les marchés, les cotes et l’analyse. Le combiné est encore invisible pour les membres.</p></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(unpublished.total_odds)}</strong></div></div><div className="selection-grid">{unpublished.selections.map((s) => <article key={s.id}><div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div><strong>{s.selection_label}</strong><span>{s.event_name} · {s.market_type}</span>{s.rationale && <small>{s.rationale}</small>}</div><b>{formatOdds(s.odds)}</b></article>)}</div><div className="create-actions"><button className="primary" disabled={saving} onClick={() => publishTicket(unpublished.id)}>{saving ? "Publication…" : "Publier sur l’interface utilisateur"}</button></div></section>}
           <section className="glass-card create-card">
-            <div className="section-head"><div><span className="eyebrow">ESPACE ADMINISTRATEUR</span><h2>Publier le combiné quotidien</h2></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
+            <div className="section-head"><div><span className="eyebrow">ESPACE ADMINISTRATEUR</span><h2>Préparer le combiné quotidien</h2><p>Enregistre d’abord le combiné pour validation. Il ne sera visible par les membres qu’après publication.</p></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
             <div className="ticket-fields"><label>Journée<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><div className="auto-ticket-name"><span>Nom automatique</span><strong>{nextTicketTitle}</strong><small>La lettre change après une défaite.</small></div><label className="capture-upload"><Upload size={18} /><span>{ocrBusy ? "Lecture de la capture…" : "Importer une capture"}</span><input type="file" disabled={ocrBusy} accept="image/png,image/jpeg,image/webp" onChange={(e) => importCapture(e.target.files?.[0])} /></label></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
               <div className="draft-number">SÉLECTION {index + 1}</div><button className="remove" aria-label="Supprimer la sélection" onClick={() => setDrafts((items) => items.filter((_, i) => i !== index))} disabled={drafts.length === 1}><X size={17} /></button>
@@ -242,7 +250,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
                 <label className="wide">Précision libre<textarea placeholder="Statistique particulière, risque identifié ou source consultée…" value={draft.rationale} onChange={(e) => updateDraft(index, "rationale", e.target.value)} /></label>
               </div>
             </article>)}</div>
-            <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving || incompleteCardDetails} title={incompleteCardDetails ? "Ajoutez l’arbitre et sa moyenne de cartons par match" : undefined} onClick={submitTicket}>{saving ? "Enregistrement…" : "Publier le combiné"}</button></div>
+            <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving || incompleteCardDetails} title={incompleteCardDetails ? "Ajoutez l’arbitre et sa moyenne de cartons par match" : undefined} onClick={submitTicket}>{saving ? "Enregistrement…" : "Enregistrer pour validation"}</button></div>
           </section>
         </div>}
 
