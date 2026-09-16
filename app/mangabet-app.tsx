@@ -35,7 +35,6 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value + "T12:00:00"));
 }
 function formatOdds(value: number) { return Number(value).toFixed(2).replace(".", ","); }
-function formatMoney(value: number) { return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value); }
 function nextSeriesLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -114,13 +113,6 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     if (ticket.status !== "won") break;
     currentWinStreak++;
   }
-  const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : ticket.status === "lost" ? -1 : 0), 0);
-  const ticketRoi = settled.length ? Math.round(ticketUnits / settled.length * 100) : 0;
-  const initialBankroll = 150;
-  const fixedStake = 50;
-  const simulatedProfit = ticketUnits * fixedStake;
-  const simulatedBankroll = initialBankroll + simulatedProfit;
-  const bankrollMultiplier = initialBankroll ? simulatedBankroll / initialBankroll : 0;
   const recentSettled = settled.slice(0, 10);
   const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
@@ -202,18 +194,13 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
 
         {view === "dashboard" && <div className="content dashboard">
           <section className="hero-card">
-            <div><span className="eyebrow">DÉCISION DU JOUR</span><h2>{currentLossStreak >= 2 ? "STOP — réévaluation obligatoire" : current ? `${current.title} en cours` : `${nextTicketTitle} à préparer`}</h2><p>{currentLossStreak >= 2 ? "Deux pertes consécutives : aucun nouveau ticket avant d’avoir revu les erreurs." : `Série actuelle : ${currentWinStreak} victoire${currentWinStreak > 1 ? "s" : ""} · solde global ${ticketUnits >= 0 ? "+" : ""}${ticketUnits.toFixed(2).replace(".", ",")} unités.`}</p></div>
+            <div><span className="eyebrow">DÉCISION DU JOUR</span><h2>{currentLossStreak >= 2 ? "STOP — réévaluation obligatoire" : current ? `${current.title} en cours` : `${nextTicketTitle} à préparer`}</h2><p>{currentLossStreak >= 2 ? "Deux pertes consécutives : aucun nouveau ticket avant d’avoir revu les erreurs." : `Série actuelle : ${currentWinStreak} victoire${currentWinStreak > 1 ? "s" : ""} consécutive${currentWinStreak > 1 ? "s" : ""}.`}</p></div>
             {isAdmin ? <button className="primary" onClick={() => setView("create")}><CirclePlus size={18} /> Publier le combiné</button> : <button className="primary" onClick={() => { if (current) setExpanded(current.id); setView("history"); }}><History size={18} /> Voir le suivi</button>}
           </section>
           <section className="kpi-grid">
             <article><span>Série gagnante actuelle</span><strong>{currentWinStreak}</strong><small>Record historique : {visibleWinStreak}</small></article>
             <article><span>Forme sur 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} ticket{recentSettled.length > 1 ? "s" : ""} terminé{recentSettled.length > 1 ? "s" : ""}</small></article>
-            <article><span>Solde théorique</span><strong>{ticketUnits >= 0 ? "+" : ""}{ticketUnits.toFixed(2).replace(".", ",")}u</strong><small>ROI à mise fixe : {ticketRoi >= 0 ? "+" : ""}{ticketRoi}%</small></article>
             <article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "STOP : analyser avant de rejouer" : `Maximum historique : ${maxLossStreak} · seuil d’arrêt : 2`}</small></article>
-          </section>
-          <section className="glass-card bankroll-story">
-            <div className="bankroll-copy"><span className="eyebrow">SIMULATION DEPUIS LE 28/08</span><h3>{formatMoney(initialBankroll)} seraient devenus <em>{formatMoney(simulatedBankroll)}</em></h3><p>En divisant le capital de départ en trois réserves et en conservant une mise fixe de <strong>{formatMoney(fixedStake)} par combiné</strong>, le suivi affiche un résultat théorique de <strong className={simulatedProfit >= 0 ? "positive" : "negative"}>{simulatedProfit >= 0 ? "+" : ""}{formatMoney(simulatedProfit)}</strong>. Sur toute la période, la série n’a jamais dépassé <strong>{maxLossStreak} tickets perdus consécutifs</strong>.</p><small>Simulation calculée sur les cotes et résultats enregistrés, hors frais et limites bookmaker. Les performances passées ne garantissent pas les résultats futurs.</small></div>
-            <div className="bankroll-score"><span>CAPITAL</span><strong>×{bankrollMultiplier.toFixed(2).replace(".", ",")}</strong><small>{won}/{settled.length} combinés gagnés</small></div>
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> EN COURS</span><h3>{current.title}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
@@ -264,7 +251,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
         </div>}
 
         {view === "stats" && <div className="content">
-          <section className="kpi-grid stats-kpi"><article><span>Série actuelle</span><strong>{currentWinStreak}</strong><small>victoire{currentWinStreak > 1 ? "s" : ""} consécutive{currentWinStreak > 1 ? "s" : ""}</small></article><article><span>Record de victoires</span><strong>{visibleWinStreak}</strong><small>meilleure série historique</small></article><article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "Seuil atteint : pause obligatoire" : `Record : ${maxLossStreak} · limite : 2`}</small></article><article><span>Solde à 1 unité</span><strong>{ticketUnits >= 0 ? "+" : ""}{ticketUnits.toFixed(2).replace(".", ",")}u</strong><small>ROI : {ticketRoi >= 0 ? "+" : ""}{ticketRoi}%</small></article><article><span>Taux global</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article></section>
+          <section className="kpi-grid stats-kpi"><article><span>Série actuelle</span><strong>{currentWinStreak}</strong><small>victoire{currentWinStreak > 1 ? "s" : ""} consécutive{currentWinStreak > 1 ? "s" : ""}</small></article><article><span>Record de victoires</span><strong>{visibleWinStreak}</strong><small>meilleure série historique</small></article><article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "Seuil atteint : pause obligatoire" : `Record : ${maxLossStreak} · limite : 2`}</small></article><article><span>Taux global</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article></section>
           <section className="glass-card success-chart-card">
             <div className="chart-copy"><span className="eyebrow">TAUX PAR TYPE DE PARI</span><h2>Paris gagnants</h2><p>Choisis un marché précis pour afficher son rendement réel. Les paris en attente et exclus ne sont pas comptés.</p><label>Type de pari<select value={statFilter} onChange={(event) => setStatFilter(event.target.value)}>{statOptions.map((option) => <option key={option}>{option}</option>)}</select></label><div className="chart-legend"><span><i className="legend-won" />{filteredWon} gagné{filteredWon > 1 ? "s" : ""}</span><span><i className="legend-lost" />{filteredLost} perdu{filteredLost > 1 ? "s" : ""}</span></div></div>
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
@@ -284,7 +271,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
             <article><span>28 AOÛT</span><h3>Le point de départ</h3><p>Premier combiné suivi, premières données fiables et lancement de la série A.</p></article>
             <article><span>LA MÉTHODE</span><h3>Deux à trois choix, pas davantage</h3><p>Football et volleyball, marchés analysés largement, puis sélection prudente des meilleures values.</p></article>
             <article><span>LA DISCIPLINE</span><h3>Jamais plus de deux pertes</h3><p>Après deux échecs consécutifs, la méthode impose une pause et une réévaluation avant toute nouvelle publication.</p></article>
-            <article><span>AUJOURD’HUI</span><h3>{formatMoney(initialBankroll)} → {formatMoney(simulatedBankroll)}</h3><p>{won} combinés gagnés sur {settled.length}, soit {success}% de réussite et {simulatedProfit >= 0 ? "+" : ""}{formatMoney(simulatedProfit)} de résultat théorique avec une mise fixe de {formatMoney(fixedStake)}.</p></article>
+            <article><span>AUJOURD’HUI</span><h3>{won} combinés gagnés</h3><p>{success}% de réussite sur {settled.length} tickets réglés, avec une limite de deux pertes consécutives avant réévaluation.</p></article>
           </section>
           <p className="story-disclaimer">Cette storyline repose exclusivement sur les résultats enregistrés. Elle décrit le passé et ne promet aucun gain futur.</p>
         </div>}
