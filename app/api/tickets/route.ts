@@ -96,12 +96,12 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "Liverpool FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Liverpool FC +1,5 but", odds: 1.62, status: "won", score: "2 buts", rationale: "✓ Réussi : Liverpool a atteint exactement les 2 buts requis" },
   ] },
   { externalId: "daily-2026-09-10", ticketDate: "2026-09-10", title: "Combiné F3", status: "won", totalOdds: 2.40, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260910 F3.PNG", selections: [
-    { sport: "Volleyball", eventName: "Pologne", marketType: "Score exact en sets", selectionLabel: "Pologne gagne 3-0", odds: 1.42, status: "won", score: "3-0", rationale: "✓ Réussi : victoire de la Pologne en trois sets" },
-    { sport: "Volleyball", eventName: "Italie", marketType: "Score exact en sets", selectionLabel: "Italie gagne 3-0", odds: 1.33, status: "won", score: "3-0", rationale: "✓ Réussi : victoire de l’Italie en trois sets" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Pologne", marketType: "Score exact en sets", selectionLabel: "Pologne gagne 3-0", odds: 1.42, status: "won", score: "3-0", rationale: "✓ Réussi : victoire de la Pologne en trois sets" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Italie", marketType: "Score exact en sets", selectionLabel: "Italie gagne 3-0", odds: 1.33, status: "won", score: "3-0", rationale: "✓ Réussi : victoire de l’Italie en trois sets" },
     { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Plus de", line: 2.5, selectionLabel: "Bayern +2,5 buts", odds: 1.27, status: "won", score: "5 buts", rationale: "✓ Réussi : le Bayern a largement dépassé l’objectif avec 5 buts" },
   ] },
   { externalId: "daily-2026-09-11", ticketDate: "2026-09-11", title: "Combiné F4", status: "lost", totalOdds: 2.02, source: "capture", note: "Importé depuis 20260911 F4.PNG", selections: [
-    { sport: "Football", eventName: "Beşiktaş", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Beşiktaş +1,5 but", odds: 1.33, status: "won", rationale: "✓ Réussi : Beşiktaş a inscrit au moins 2 buts" },
+    { sport: "Football", league: "Süper Lig", eventName: "Beşiktaş", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Beşiktaş +1,5 but", odds: 1.33, status: "won", rationale: "✓ Réussi : Beşiktaş a inscrit au moins 2 buts" },
     { sport: "Football", eventName: "Al-Ahli", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ahli +1,5 but", odds: 1.31, status: "won", rationale: "✓ Réussi : Al-Ahli a inscrit au moins 2 buts" },
     { sport: "Football", eventName: "AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.16, status: "lost", score: "1-1", rationale: "✕ Perdu : AZ Alkmaar n’a inscrit qu’un but (objectif : 2+)" },
   ] },
@@ -111,14 +111,14 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "Real Madrid", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Real Madrid moins de 4,5 buts d’équipe", odds: 1.25, status: "won", rationale: "✓ Réussi : Real Madrid est resté sous 4,5 buts d’équipe" },
   ] },
   { externalId: "daily-2026-09-13", ticketDate: "2026-09-13", title: "Combiné H1", status: "won", totalOdds: 2.33, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260913 H1.PNG", selections: [
-    { sport: "Volleyball", eventName: "Slovénie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Slovénie -1,5 set", odds: 1.28, status: "won", score: "3-0", rationale: "✓ Réussi : la Slovénie a gagné 3-0 et couvert le handicap" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovénie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Slovénie -1,5 set", odds: 1.28, status: "won", score: "3-0", rationale: "✓ Réussi : la Slovénie a gagné 3-0 et couvert le handicap" },
     { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Bayern moins de 4,5 buts équipe", odds: 1.40, status: "won", score: "2 buts", rationale: "✓ Réussi : le Bayern est resté sous 4,5 buts avec 2 réalisations" },
     { sport: "Football", eventName: "PSV Eindhoven", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "PSV moins de 4,5 buts équipe", odds: 1.30, status: "won", score: "4 buts", rationale: "✓ Réussi : le PSV est resté sous 4,5 buts avec 4 réalisations" },
   ] },
   { externalId: "daily-2026-09-14", ticketDate: "2026-09-14", title: "Combiné H2", status: "lost", totalOdds: 2.26, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260914 H2.PNG · seule la sélection Belgique est gagnante", selections: [
     { sport: "Football", eventName: "Torino FC – AS Roma", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.28, status: "lost", referee: "Fabio Maresca · 5,02 cartons/match", rationale: "✕ Perdu : le match n’a pas atteint 3 cartons\n• Le scénario disciplinaire attendu ne s’est pas confirmé" },
     { sport: "Football", eventName: "Inter Milan – Udinese Calcio", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Inter Milan moins de 3,5 buts d’équipe", odds: 1.36, status: "lost", score: "5-3", rationale: "✕ Perdu : l’Inter a inscrit 5 buts (maximum attendu : 3)\n• Le plafond offensif a été largement dépassé" },
-    { sport: "Volleyball", eventName: "Estonie – Belgique", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Belgique -1,5 set", odds: 1.30, status: "won", score: "1-3", rationale: "✓ Réussi : la Belgique s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Estonie – Belgique", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Belgique -1,5 set", odds: 1.30, status: "won", score: "1-3", rationale: "✓ Réussi : la Belgique s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
   ] },
   { externalId: "daily-2026-09-15", ticketDate: "2026-09-15", title: "Combiné I1", status: "won", totalOdds: 2.58, source: "capture", note: "Importé depuis 20260915 I1.PNG · deux sélections gagnantes", selections: [
     { sport: "Football", eventName: "Elche CF – Real Madrid", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Elche CF +0,5 but", odds: 1.67, status: "won", score: "2-3", rationale: "✓ Réussi : Elche a inscrit 2 buts (objectif : 1+)\n• La sélection a été validée malgré la défaite d’Elche" },
@@ -351,11 +351,16 @@ async function enrichRefereeRatios(owner: string) {
 }
 
 async function enrichHistoricalLeagues(owner: string) {
-  const importKey = "historical-leagues-v11";
+  const importKey = "historical-leagues-v12";
   const existing = await env.DB.prepare(
     "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
   ).bind(owner, importKey).first();
   if (existing) return;
+  await env.DB.prepare(
+    `UPDATE selections SET league = 'Championnat d’Europe' WHERE sport IN ('Volley', 'Volleyball') AND ticket_id IN (
+      SELECT id FROM tickets WHERE owner_email = ?
+    )`
+  ).bind(owner).run();
   const rules = [
     ["Bundesliga", "%Bayern%"], ["Bundesliga", "%Dortmund%"], ["Bundesliga", "%Hamburger%"], ["Bundesliga", "%Hoffenheim%"],
     ["Serie A", "%Milan%"], ["Serie A", "%Fiorentina%"], ["Serie A", "%Frosinone%"], ["Serie A", "%Lazio%"], ["Serie A", "%Genoa%"], ["Serie A", "%Torino%"], ["Serie A", "%Udinese%"], ["Serie A", "%Atalanta%"], ["Serie A", "%Bologna%"],
@@ -364,7 +369,7 @@ async function enrichHistoricalLeagues(owner: string) {
     ["La Liga", "%Barcelona%"], ["La Liga", "%Real Madrid%"], ["La Liga", "%Elche%"], ["La Liga", "%Valence%"],
     ["Liga Portugal", "%Benfica%"], ["Liga Portugal", "%Arouca%"], ["Eredivisie", "%PSV%"], ["Eredivisie", "%Ajax%"], ["Eredivisie", "%AZ Alkmaar%"],
     ["Ligue 1", "%Paris Saint-Germain%"], ["Saudi Pro League", "%Al-Hilal%"], ["Saudi Pro League", "%Al-Ahli%"], ["Saudi Pro League", "%Al-Ittihad%"], ["Saudi Pro League", "%Al-Nassr%"],
-    ["Super League grecque", "%Volos%"], ["Super League grecque", "%Olympiacos%"], ["Jupiler Pro League", "%Anderlecht%"], ["Jupiler Pro League", "%Genk%"],
+    ["Super League grecque", "%Volos%"], ["Super League grecque", "%Olympiacos%"], ["Jupiler Pro League", "%Anderlecht%"], ["Jupiler Pro League", "%Genk%"], ["Süper Lig", "%Beşiktaş%"], ["Süper Lig", "%Besiktas%"],
   ] as const;
   for (const [league, pattern] of rules) {
     await env.DB.prepare(
