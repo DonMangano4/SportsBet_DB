@@ -56,10 +56,9 @@ function statMarketLabel(marketType: string, direction?: string, line?: number) 
   if (/set/i.test(marketType) && formattedLine) return `${direction === "Moins de" ? "−" : "+"}${formattedLine} sets`;
   return marketType;
 }
-function teamFromSelection(selection: Selection) {
+function teamsFromSelection(selection: Selection) {
   const teams = selection.event_name.split(/\s+[–-]\s+/).map((team) => team.trim()).filter(Boolean);
-  if (teams.length === 1) return teams[0];
-  return teams.find((team) => selection.selection_label.toLocaleLowerCase("fr").includes(team.toLocaleLowerCase("fr"))) ?? null;
+  return teams.length ? teams : [selection.event_name];
 }
 function parseCsv(text: string): CalendarMatch[] {
   const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
@@ -79,6 +78,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const [date, setDate] = useState("2026-09-02");
   const [drafts, setDrafts] = useState<DraftSelection[]>([blankSelection()]);
   const [saving, setSaving] = useState(false);
+  const [statDimension, setStatDimension] = useState("Marché");
   const [statFilter, setStatFilter] = useState("Tous les paris");
 
   const loadTickets = async () => {
@@ -133,19 +133,6 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     return acc;
   }, {} as Record<string, { sport: string; market: string; played: number; won: number; odds: number }>)).sort((a, b) => b.played - a.played), [allMarkets]);
   const settledSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections).filter((selection) => selection.status === "won" || selection.status === "lost"), [tickets]);
-  const leagueStats = useMemo(() => Object.values(settledSelections.reduce((acc, selection) => {
-    const league = selection.league || "Ligue non renseignée";
-    acc[league] ??= { label: league, played: 0, won: 0 };
-    acc[league].played++; acc[league].won += selection.status === "won" ? 1 : 0;
-    return acc;
-  }, {} as Record<string, { label: string; played: number; won: number }>)).sort((a, b) => b.played - a.played || b.won - a.won), [settledSelections]);
-  const teamStats = useMemo(() => Object.values(settledSelections.reduce((acc, selection) => {
-    const team = teamFromSelection(selection);
-    if (!team) return acc;
-    acc[team] ??= { label: team, played: 0, won: 0 };
-    acc[team].played++; acc[team].won += selection.status === "won" ? 1 : 0;
-    return acc;
-  }, {} as Record<string, { label: string; played: number; won: number }>)).sort((a, b) => b.played - a.played || b.won - a.won), [settledSelections]);
   const bestMarket = [...marketStats].sort((a, b) => (b.won / b.played) - (a.won / a.played) || b.played - a.played)[0];
   const granularStats = useMemo(() => tickets.flatMap((ticket) => ticket.selections.flatMap((selection) => {
     const rows = selection.builder_components?.length
@@ -153,8 +140,11 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
       : [{ label: `${selection.sport} · ${statMarketLabel(selection.market_type, selection.direction, selection.line)}`, status: selection.status }];
     return rows.filter((row) => row.status === "won" || row.status === "lost");
   })), [tickets]);
-  const statOptions = useMemo(() => ["Tous les paris", ...Array.from(new Set(granularStats.map((row) => row.label))).sort((a, b) => a.localeCompare(b, "fr"))], [granularStats]);
-  const filteredStats = statFilter === "Tous les paris" ? granularStats : granularStats.filter((row) => row.label === statFilter);
+  const leagueRows = useMemo(() => settledSelections.map((selection) => ({ label: selection.league || "Ligue non renseignée", status: selection.status })), [settledSelections]);
+  const clubRows = useMemo(() => settledSelections.flatMap((selection) => teamsFromSelection(selection).map((club) => ({ label: club, status: selection.status }))), [settledSelections]);
+  const dimensionRows = statDimension === "Ligue" ? leagueRows : statDimension === "Club" ? clubRows : granularStats;
+  const statOptions = useMemo(() => ["Tous les paris", ...Array.from(new Set(dimensionRows.map((row) => row.label))).sort((a, b) => a.localeCompare(b, "fr"))], [dimensionRows]);
+  const filteredStats = statFilter === "Tous les paris" ? dimensionRows : dimensionRows.filter((row) => row.label === statFilter);
   const filteredWon = filteredStats.filter((row) => row.status === "won").length;
   const filteredLost = filteredStats.filter((row) => row.status === "lost").length;
   const filteredSuccess = filteredStats.length ? Math.round(filteredWon / filteredStats.length * 100) : 0;
@@ -265,14 +255,10 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
         {view === "stats" && <div className="content">
           <section className="kpi-grid stats-kpi"><article><span>Série actuelle</span><strong>{currentWinStreak}</strong><small>victoire{currentWinStreak > 1 ? "s" : ""} consécutive{currentWinStreak > 1 ? "s" : ""}</small></article><article><span>Record de victoires</span><strong>{visibleWinStreak}</strong><small>meilleure série historique</small></article><article className={currentLossStreak >= 2 ? "danger-kpi" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>{currentLossStreak >= 2 ? "Seuil atteint : pause obligatoire" : `Record : ${maxLossStreak} · limite : 2`}</small></article><article><span>Taux global</span><strong>{success}%</strong><small>{won} gagné{won > 1 ? "s" : ""} sur {settled.length}</small></article></section>
           <section className="glass-card success-chart-card">
-            <div className="chart-copy"><span className="eyebrow">TAUX PAR TYPE DE PARI</span><h2>Paris gagnants</h2><p>Choisis un marché précis pour afficher son rendement réel. Les paris en attente et exclus ne sont pas comptés.</p><label>Type de pari<select value={statFilter} onChange={(event) => setStatFilter(event.target.value)}>{statOptions.map((option) => <option key={option}>{option}</option>)}</select></label><div className="chart-legend"><span><i className="legend-won" />{filteredWon} gagné{filteredWon > 1 ? "s" : ""}</span><span><i className="legend-lost" />{filteredLost} perdu{filteredLost > 1 ? "s" : ""}</span></div></div>
+            <div className="chart-copy"><span className="eyebrow">TAUX DE RÉUSSITE</span><h2>Paris gagnants</h2><p>Choisis un marché, une ligue ou un club. Le camembert affiche uniquement les paris terminés correspondant au filtre.</p><div className="chart-filters"><label>Analyser par<select value={statDimension} onChange={(event) => { setStatDimension(event.target.value); setStatFilter("Tous les paris"); }}><option>Marché</option><option>Ligue</option><option>Club</option></select></label><label>{statDimension}<select value={statFilter} onChange={(event) => setStatFilter(event.target.value)}>{statOptions.map((option) => <option key={option}>{option}</option>)}</select></label></div><div className="chart-legend"><span><i className="legend-won" />{filteredWon} gagné{filteredWon > 1 ? "s" : ""}</span><span><i className="legend-lost" />{filteredLost} perdu{filteredLost > 1 ? "s" : ""}</span></div></div>
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
           </section>
           <section className="glass-card stats-card"><div className="section-head"><div><span className="eyebrow">PAR SPORT ET MARCHÉ</span><h2>Performance détaillée</h2></div></div><div className="stat-table"><div className="stat-row head"><span>Sport</span><span>Marché</span><span>Paris</span><span>Réussite</span><span>Cote moy.</span></div>{marketStats.map((m) => <div className="stat-row" key={`${m.sport}-${m.market}`}><strong>{m.sport}</strong><strong>{m.market}</strong><span>{m.played}</span><span><i style={{ width: `${Math.round(m.won / m.played * 100)}%` }} />{Math.round(m.won / m.played * 100)}%</span><span>{formatOdds(m.odds / m.played)}</span>{m.played < 10 && <small className="sample-warning">Échantillon limité</small>}</div>)}</div><p className="stat-note">Les composants d’un Bet Builder restent séparés pour analyser précisément chaque marché. Les paris en attente et exclus ne sont pas comptés.</p></section>
-          <section className="dimension-grid">
-            <article className="glass-card dimension-card"><div className="section-head"><div><span className="eyebrow">PAR LIGUE</span><h2>Championnats suivis</h2></div></div><div className="dimension-list">{leagueStats.map((item) => <div key={item.label}><strong>{item.label}</strong><span>{item.won}/{item.played} gagnés</span><b>{Math.round(item.won / item.played * 100)}%</b></div>)}</div></article>
-            <article className="glass-card dimension-card"><div className="section-head"><div><span className="eyebrow">PAR ÉQUIPE</span><h2>Équipes suivies</h2></div></div><div className="dimension-list">{teamStats.map((item) => <div key={item.label}><strong>{item.label}</strong><span>{item.won}/{item.played} gagnés</span><b>{Math.round(item.won / item.played * 100)}%</b></div>)}</div></article>
-          </section>
         </div>}
 
         {view === "lessons" && <div className="content lessons-page">
