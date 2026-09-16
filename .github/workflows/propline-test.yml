@@ -2,87 +2,77 @@ name: PropLine volleyball set handicap scan
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '10 7,15 * * *'
 
 jobs:
   volleyball-set-handicaps:
     runs-on: ubuntu-latest
     steps:
-      - name: Scan volleyball set handicap markets
+      - name: Scan today's volleyball set handicap markets
         env:
           PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
         run: |
           python - <<'PY'
           import json, os, urllib.request, urllib.parse, urllib.error
+          from datetime import datetime, timezone
+          from statistics import median
+          from zoneinfo import ZoneInfo
 
-          key = os.environ.get("PROPLINE_KEY", "")
-          if not key:
-              raise SystemExit("ERROR: PROPLINE_KEY secret is missing or empty")
-
-          BASE = "https://api.prop-line.com/v1"
-
-          def get(path, params=None):
-              url = BASE + path
-              if params:
-                  url += "?" + urllib.parse.urlencode(params)
-              req = urllib.request.Request(url, headers={"X-API-Key": key, "User-Agent": "SportsBet_DB/1.0"})
-              with urllib.request.urlopen(req, timeout=30) as r:
-                  print("HTTP", r.status, "| quota remaining:", r.headers.get("X-Daily-Remaining"), "|", path)
+          key=os.environ.get('PROPLINE_KEY','').strip()
+          if not key: raise SystemExit('ERROR: PROPLINE_KEY secret is missing or empty')
+          BASE='https://api.prop-line.com/v1'
+          def get(path,params=None):
+              url=BASE+path
+              if params:url+='?'+urllib.parse.urlencode(params)
+              req=urllib.request.Request(url,headers={'X-API-Key':key,'User-Agent':'SportsBet_DB/volley-2.0'})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  print('HTTP',r.status,'| quota remaining:',r.headers.get('X-Daily-Remaining'),'|',path)
                   return json.loads(r.read().decode())
-
-          events = get("/sports/volleyball/events")
-          print(f"VOLLEYBALL EVENTS: {len(events)}")
-
-          rows = []
-          market_keys_seen = set()
-
-          for ev in events:
-              eid = str(ev.get("id"))
-              home = ev.get("home_team")
-              away = ev.get("away_team")
+          def local_date(v):
               try:
-                  # Pull event odds unfiltered once, then retain ONLY set handicap/spread rows.
-                  odds = get(f"/sports/volleyball/events/{eid}/odds")
-              except urllib.error.HTTPError as e:
-                  print(f"SKIP {home} vs {away}: HTTP {e.code} {e.read().decode(errors='replace')[:500]}")
-                  continue
+                  d=datetime.fromisoformat(str(v).replace('Z','+00:00'))
+                  if d.tzinfo is None:d=d.replace(tzinfo=timezone.utc)
+                  return d.astimezone(ZoneInfo('Europe/Brussels')).date().isoformat()
+              except:return str(v)[:10]
+          def decimal_price(p):
+              try:p=float(p)
+              except:return None
+              return 1+p/100 if p>0 else 1+100/abs(p) if p<0 else None
 
-              for book in odds.get("bookmakers") or []:
-                  for market in book.get("markets") or []:
-                      mkey = str(market.get("key") or "")
-                      period = str(market.get("period") or "")
-                      market_keys_seen.add((mkey, period))
+          today=datetime.now(ZoneInfo('Europe/Brussels')).date().isoformat()
+          events=get('/sports/volleyball/events')
+          events=[e for e in events if local_date(e.get('commence_time') or e.get('start_time') or e.get('startTime'))==today]
+          print(f'VOLLEYBALL EVENTS TODAY {today}: {len(events)}')
+          rows=[];market_keys_seen=set();errors=0
+          for ev in events:
+              eid=str(ev.get('id'));home=ev.get('home_team');away=ev.get('away_team')
+              try:odds=get(f'/sports/volleyball/events/{eid}/odds')
+              except Exception as e:
+                  errors+=1;print(f'SKIP {home} vs {away}: {type(e).__name__} {str(e)[:250]}');continue
+              for book in odds.get('bookmakers') or []:
+                  bookname=book.get('title') or book.get('key') or 'unknown'
+                  for market in book.get('markets') or []:
+                      mkey=str(market.get('key') or '');period=str(market.get('period') or '')
+                      market_keys_seen.add((mkey,period))
+                      if 'spread' not in mkey.lower() and 'handicap' not in mkey.lower():continue
+                      # Exclude per-set point handicaps: target is full-match set handicap.
+                      if period.lower() in ('s1','s2','s3','s4','s5'):continue
+                      for out in market.get('outcomes') or []:
+                          point=out.get('point');price=decimal_price(out.get('price'))
+                          if point is None or price is None:continue
+                          rows.append({'event_id':eid,'match':f'{home} vs {away}','commence_time':ev.get('commence_time'),'bookmaker':bookname,'market':mkey,'period':period or None,'team':out.get('name'),'handicap_sets':float(point),'decimal':price})
 
-                      # PropLine documents s1..s5 as per-set periods. For our use we only
-                      # retain spread/handicap markets and ignore h2h/totals/points.
-                      is_spread = "spread" in mkey.lower() or "handicap" in mkey.lower()
-                      if not is_spread:
-                          continue
-
-                      for out in market.get("outcomes") or []:
-                          point = out.get("point")
-                          if point is None:
-                              continue
-                          rows.append({
-                              "event_id": eid,
-                              "match": f"{home} vs {away}",
-                              "commence_time": ev.get("commence_time"),
-                              "bookmaker": book.get("title") or book.get("key"),
-                              "market": mkey,
-                              "period": period or None,
-                              "team": out.get("name"),
-                              "handicap_sets": point,
-                              "price": out.get("price")
-                          })
-
-          print("\nMARKET KEYS/PERIODS SEEN:")
-          for x in sorted(market_keys_seen):
-              print(x)
-
-          print("\n=== VOLLEYBALL SET HANDICAP CANDIDATES ===")
-          if not rows:
-              print("NO SET HANDICAP ROWS FOUND")
-          else:
-              for row in rows:
-                  print(json.dumps(row, ensure_ascii=False))
-              print(f"TOTAL SET HANDICAP ROWS: {len(rows)}")
+          print('\n=== VOLLEYBALL SET HANDICAP MARKET SNAPSHOT ===')
+          groups={}
+          for r in rows:groups.setdefault((r['match'],r['team'],r['handicap_sets'],r['market'],r['period']),[]).append(r)
+          ranked=[]
+          for k,ps in groups.items():
+              prices=[x['decimal'] for x in ps];best=max(ps,key=lambda x:x['decimal']);ref=median(prices)
+              ranked.append((k,ref,best,len({x['bookmaker'] for x in ps})))
+          ranked.sort(key=lambda x:(x[0][0],x[0][1] or '',x[0][2]))
+          for (match,team,handicap,mkey,period),ref,best,nbooks in ranked:
+              print(f'VOLLEY MARKET | {match} | {team} {handicap:+g} sets | REF {ref:.2f} BEST {best["decimal"]:.2f} {best["bookmaker"]} | BOOKS {nbooks} | MARKET {mkey} | PERIOD {period or "match"} | MODEL PENDING')
+          print(f'=== VOLLEY SUMMARY | EVENTS {len(events)} | RAW ROWS {len(rows)} | CONSENSUS LINES {len(ranked)} | ERRORS {errors} ===')
+          print('MARKET KEYS/PERIODS SEEN:',sorted(market_keys_seen))
           PY
