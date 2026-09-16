@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 
 type SelectionInput = {
-  sport: string; eventName: string; marketType: string; direction?: string; line?: number | null;
+  sport: string; league?: string; eventName: string; marketType: string; direction?: string; line?: number | null;
   selectionLabel: string; odds: number; status?: string; score?: string; referee?: string; confidence?: number | null;
   valueScore?: number | null; rationale?: string;
   builderComponents?: Array<{ marketType: string; selectionLabel: string; direction?: string; line?: number | null }>;
@@ -146,9 +146,9 @@ async function insertTicket(owner: string, input: TicketInput) {
   ).bind(owner, input.externalId ?? null, input.ticketDate, input.ticketTime ?? null, input.title, input.sport ?? "Football", input.status ?? "pending", total, input.stake ?? null, input.source ?? "manual", input.note ?? null, new Date().toISOString()).first<{ id: number }>();
   if (!row?.id) return null;
   const statements = input.selections.map((s, index) => env.DB.prepare(
-    `INSERT INTO selections (ticket_id, sort_order, sport, event_name, market_type, direction, line, selection_label, odds, status, score, referee, confidence, value_score, rationale, builder_components)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(row.id, index, s.sport, s.eventName, s.marketType, s.direction ?? null, s.line ?? null, s.selectionLabel, s.odds, s.status ?? "pending", s.score ?? null, s.referee ?? null, s.confidence ?? null, s.valueScore ?? null, s.rationale ?? null, s.builderComponents ? JSON.stringify(s.builderComponents) : null));
+    `INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, referee, confidence, value_score, rationale, builder_components)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(row.id, index, s.sport, s.league ?? null, s.eventName, s.marketType, s.direction ?? null, s.line ?? null, s.selectionLabel, s.odds, s.status ?? "pending", s.score ?? null, s.referee ?? null, s.confidence ?? null, s.valueScore ?? null, s.rationale ?? null, s.builderComponents ? JSON.stringify(s.builderComponents) : null));
   if (statements.length) await env.DB.batch(statements);
   return row.id;
 }
@@ -350,6 +350,35 @@ async function enrichRefereeRatios(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function enrichHistoricalLeagues(owner: string) {
+  const importKey = "historical-leagues-v11";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+  const rules = [
+    ["Bundesliga", "%Bayern%"], ["Bundesliga", "%Dortmund%"], ["Bundesliga", "%Hamburger%"], ["Bundesliga", "%Hoffenheim%"],
+    ["Serie A", "%Milan%"], ["Serie A", "%Fiorentina%"], ["Serie A", "%Frosinone%"], ["Serie A", "%Lazio%"], ["Serie A", "%Genoa%"], ["Serie A", "%Torino%"], ["Serie A", "%Udinese%"], ["Serie A", "%Atalanta%"], ["Serie A", "%Bologna%"],
+    ["Premier League", "%Liverpool%"], ["Premier League", "%Manchester%"], ["Premier League", "%Crystal Palace%"], ["Premier League", "%Nottingham Forest%"], ["Premier League", "%Brighton%"], ["Premier League", "%Leeds%"],
+    ["Championship", "%Middlesbrough%"], ["Championship", "%Millwall%"],
+    ["La Liga", "%Barcelona%"], ["La Liga", "%Real Madrid%"], ["La Liga", "%Elche%"], ["La Liga", "%Valence%"],
+    ["Liga Portugal", "%Benfica%"], ["Liga Portugal", "%Arouca%"], ["Eredivisie", "%PSV%"], ["Eredivisie", "%Ajax%"], ["Eredivisie", "%AZ Alkmaar%"],
+    ["Ligue 1", "%Paris Saint-Germain%"], ["Saudi Pro League", "%Al-Hilal%"], ["Saudi Pro League", "%Al-Ahli%"], ["Saudi Pro League", "%Al-Ittihad%"], ["Saudi Pro League", "%Al-Nassr%"],
+    ["Super League grecque", "%Volos%"], ["Super League grecque", "%Olympiacos%"], ["Jupiler Pro League", "%Anderlecht%"], ["Jupiler Pro League", "%Genk%"],
+  ] as const;
+  for (const [league, pattern] of rules) {
+    await env.DB.prepare(
+      `UPDATE selections SET league = ? WHERE league IS NULL AND ticket_id IN (
+        SELECT id FROM tickets WHERE owner_email = ?
+      ) AND (event_name LIKE ? OR selection_label LIKE ?)`
+    ).bind(league, owner, pattern, pattern).run();
+  }
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -384,11 +413,9 @@ export async function GET() {
   await importRecentHistory(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
-  const admin = isAdmin(user.email);
-  const ticketSql = admin ? "SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC" : "SELECT * FROM tickets WHERE owner_email = ? AND status <> 'draft' ORDER BY ticket_date DESC, id DESC";
-  const selectionSql = admin ? "SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC" : "SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? AND t.status <> 'draft' ORDER BY s.ticket_id DESC, s.sort_order ASC";
-  const { results: ticketRows } = await env.DB.prepare(ticketSql).bind(owner).all();
-  const { results: selectionRows } = await env.DB.prepare(selectionSql).bind(owner).all();
+  await enrichHistoricalLeagues(owner);
+  const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
+  const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
 }
 
