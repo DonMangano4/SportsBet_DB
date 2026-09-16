@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MangaBet — SportsBet DB",
+  title: "MatchLens — Analyse sportive",
   description: "Tableau de bord personnel d'analyse et de suivi des paris sportifs.",
   icons: {
     icon: "/favicon.svg",
