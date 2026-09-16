@@ -2,6 +2,8 @@ name: PropLine today scanner
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 7,15 * * *'
 
 jobs:
   scan:
@@ -20,14 +22,14 @@ jobs:
           pk=os.environ.get('PROPLINE_KEY','').strip()
           if not pk: raise SystemExit('ERROR: PROPLINE_KEY missing')
           def fetch(url,headers=None):
-              req=urllib.request.Request(url,headers=headers or {'User-Agent':'SportsBet_DB/3.1'})
+              req=urllib.request.Request(url,headers=headers or {'User-Agent':'SportsBet_DB/3.2'})
               with urllib.request.urlopen(req,timeout=35) as r:return r.read()
-          def prop(path):return json.loads(fetch('https://api.prop-line.com/v1'+path,{'X-API-Key':pk,'User-Agent':'SportsBet_DB/3.1'}).decode())
+          def prop(path):return json.loads(fetch('https://api.prop-line.com/v1'+path,{'X-API-Key':pk,'User-Agent':'SportsBet_DB/3.2'}).decode())
           def norm(s):
               s=unicodedata.normalize('NFKD',str(s)).encode('ascii','ignore').decode().lower()
               s=re.sub(r'\b(fc|afc|cf|sc|club|calcio|football|zurich|tilburg|amsterdam)\b',' ',s)
               return re.sub(r'[^a-z0-9]','',s)
-          ALIASES={'vallecano':'rayovallecano','rayovallecano':'rayovallecano','willemii':'willemii','grasshopper':'grasshoppers','grasshoppers':'grasshoppers','sion':'sion','hearts':'hearts','heartofmidlothian':'hearts','lincolncity':'lincoln','ajax':'ajax','espanyol':'espanyol','espanyolbarcelona':'espanyol'}
+          ALIASES={'vallecano':'rayovallecano','rayovallecano':'rayovallecano','willemii':'willemii','grasshopper':'grasshoppers','grasshoppers':'grasshoppers','sion':'sion','hearts':'hearts','heartofmidlothian':'hearts','lincolncity':'lincoln','ajax':'ajax','espanyol':'espanyol','espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid'}
           def teamkey(s):return ALIASES.get(norm(s),norm(s))
           def ldate(v):
               try:
@@ -90,6 +92,20 @@ jobs:
                   try:obs=extract(prop(f'/sports/{sk}/events/{eid}/odds?markets=totals'))
                   except Exception:perr+=1;continue
                   if obs:matches.append({'league':league,'home':home,'away':away,'obs':obs})
+
+          # Always expose PropLine prices first. Statistical resolution must never hide a market.
+          print(f'\n=== PROPLINE ALL TEAM TOTALS | {today} ===')
+          raw_count=0
+          for m in matches:
+              for team in dict.fromkeys(x['team'] for x in m['obs']):
+                  for line in (.5,1.5,2.5):
+                      ps=list({x['book']:x for x in m['obs'] if teamkey(x['team'])==teamkey(team) and x['line']==line}.values())
+                      if not ps:continue
+                      med=median(x['over'] for x in ps);best=max(ps,key=lambda x:x['over']);fairs=[x['fair'] for x in ps if x['fair']];fair=median(fairs) if fairs else 1/med
+                      print(f"MARKET | {m['league']} | {m['home']} vs {m['away']} | {team} O{line:.1f} | REF {med:.2f} BEST {best['over']:.2f} {best['book']} | FAIR {fair*100:.1f}% | BOOKS {len(ps)} | MODEL PENDING")
+                      raw_count+=1
+          print(f'=== PROPLINE MARKET SNAPSHOT | {raw_count} team-total lines ===')
+
           leagues=list(dict.fromkeys(m['league'] for m in matches));print('TODAY LEAGUES:',', '.join(leagues));fd={league:load_fd(league) for league in leagues}
           def find_name(rows,name):
               target=teamkey(name);names=set()
@@ -113,13 +129,9 @@ jobs:
                       elif r.get('AwayTeam')==actual:item=(idx,int(float(r['FTAG'])),int(float(r['FTHG'])))
                   except:pass
                   if item is not None:(cur if r.get('_season')=='current' else prev).append(item)
-              # Current season dominates; only fill the sample to 10 with the latest prior-season games.
               cur=cur[-10:][::-1];need=max(0,10-len(cur));prev=prev[-need:][::-1] if need else [];vals=[(gf,ga,1.0) for _,gf,ga in cur]+[(gf,ga,.72) for _,gf,ga in prev]
               if len(vals)<5:print('FD INSUFFICIENT',name,'->',actual,'n=',len(vals));form_cache[key]=None;return None
-              # Recency decay plus 28% cross-season penalty.
-              weights=[]
-              for i,(_,_,season_w) in enumerate(vals):weights.append((.88**i)*season_w)
-              sw=sum(weights);gf=sum(w*x[0] for w,x in zip(weights,vals))/sw;ga=sum(w*x[1] for w,x in zip(weights,vals))/sw
+              weights=[(.88**i)*season_w for i,(_,_,season_w) in enumerate(vals)];sw=sum(weights);gf=sum(w*x[0] for w,x in zip(weights,vals))/sw;ga=sum(w*x[1] for w,x in zip(weights,vals))/sw
               res={'n':len(vals),'cur_n':len(cur),'prev_n':len(prev),'gf':gf,'ga':ga,'scored':sum(w*(x[0]>=1) for w,x in zip(weights,vals))/sw,'o15':sum(w*(x[0]>=2) for w,x in zip(weights,vals))/sw,'o25':sum(w*(x[0]>=3) for w,x in zip(weights,vals))/sw}
               print(f'FD FORM | {league} | {name} -> {actual} | n={res["n"]} current={res["cur_n"]} previous={res["prev_n"]} GFw={gf:.2f} GAw={ga:.2f}')
               form_cache[key]=res;return res
@@ -135,16 +147,15 @@ jobs:
                       if not ps:continue
                       med=median(x['over'] for x in ps);best=max(ps,key=lambda x:x['over']);fairs=[x['fair'] for x in ps if x['fair']];fair=median(fairs) if fairs else 1/med
                       empirical={.5:form['scored'],1.5:form['o15'],2.5:form['o25']}[line];model=.65*pois_over(lam,line)+.35*empirical;edge=model-fair;ev=model*best['over']-1
-                      # Penalize confidence if promoted/new team has no usable prior-season row in this league.
                       sample_factor=min(1.0,.70+.03*form['n']);adj_edge=edge*sample_factor
                       status='BET' if adj_edge>=.06 and ev>=.05 and len(ps)>=2 else ('WATCH' if adj_edge>=.025 and ev>=.01 and len(ps)>=2 else 'NO BET')
                       rows.append({'status':status,'league':league,'match':f'{home} vs {away}','team':team,'line':line,'ref':med,'best':best['over'],'book':best['book'],'market':fair,'model':model,'edge':edge,'adj_edge':adj_edge,'ev':ev,'lam':lam,'books':len(ps),'n':form['n'],'cur':form['cur_n'],'prev':form['prev_n']})
           eligible=[r for r in rows if 1.20<=r['ref']<=2.10 and r['books']>=2];eligible.sort(key=lambda r:({'BET':0,'WATCH':1,'NO BET':2}[r['status']],-r['adj_edge'],-r['ev']))
-          print(f'\n=== SPORTSBET MODEL V3.1 TWO-SEASON FOOTBALL-DATA + PROPLINE | {today} ===')
+          print(f'\n=== SPORTSBET MODEL V3.2 TWO-SEASON FOOTBALL-DATA + PROPLINE | {today} ===')
           for i,r in enumerate(eligible,1):print(f"{i:02d}. [{r['status']}] {r['league']} | {r['match']} | {r['team']} O{r['line']:.1f} | REF {r['ref']:.2f} BEST {r['best']:.2f} {r['book']} | MARKET {r['market']*100:.1f}% MODEL {r['model']*100:.1f}% EDGE {r['edge']*100:+.1f}pp ADJ {r['adj_edge']*100:+.1f}pp EV {r['ev']*100:+.1f}% | lambda {r['lam']:.2f} n={r['n']} ({r['cur']}+{r['prev']})")
           shortlist=[r for r in eligible if r['status'] in ('BET','WATCH')]
           print('\n=== PRODUCTION SHORTLIST ===')
           for r in shortlist[:8]:print(f"{r['status']} | {r['team']} O{r['line']:.1f} @ {r['best']:.2f} | MODEL {r['model']*100:.1f}% vs MARKET {r['market']*100:.1f}% | ADJ EDGE {r['adj_edge']*100:+.1f}pp | EV {r['ev']*100:+.1f}% | sample {r['cur']} current + {r['prev']} previous")
-          print(f'=== SUMMARY | MATCHES {len(matches)} | MODELED {len(rows)} | ELIGIBLE {len(eligible)} | BET/WATCH {len(shortlist)} | MISSING {len(missing)} | PROP ERRORS {perr} ===')
-          if missing:print('MISSING:',', '.join(sorted(missing)))
+          print(f'=== SUMMARY | MATCHES {len(matches)} | RAW LINES {raw_count} | MODELED {len(rows)} | ELIGIBLE {len(eligible)} | BET/WATCH {len(shortlist)} | MISSING {len(missing)} | PROP ERRORS {perr} ===')
+          if missing:print('NO_MODEL (odds still shown above):',', '.join(sorted(missing)))
           PY
