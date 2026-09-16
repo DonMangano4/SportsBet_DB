@@ -106,3 +106,10 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 .recent-selection>b{display:grid;justify-items:end;min-width:88px;font-size:20px}.recent-selection>b small{display:block;color:#e8f5fb;font:600 11px Arial,sans-serif;margin-top:3px;white-space:nowrap}.referee-inline{display:block!important;color:#9bdcff!important;margin-top:5px!important;white-space:normal!important}.player-caricature{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(155,220,255,.14);border:1px solid rgba(155,220,255,.42);font-size:19px;filter:grayscale(.15)}
 .recent-selection{grid-template-columns:36px 1fr auto}
 .selection-result{white-space:nowrap}
+
+/* Contenus totalement transparents */
+.dashboard .glass-card,.dashboard .current-ticket,.dashboard .recent-full-card,.tracking-banner,.stats-card,.success-chart-card,.create-card,.ticket-card,.lesson-card,.lesson-summary article,.story-hero,.storyline article,.faq-list details,.account-card{background:transparent!important;background-image:none!important;backdrop-filter:none!important;box-shadow:none!important}
+.selection-grid article,.draft-selection,.ticket-detail,.recent-selection,.compact-ticket{background:transparent!important}
+.tracking-banner{border-left:0;border-right:0}
+.recent-full-card{border-left:0;border-right:0}
+.glass-card{backdrop-filter:none}
