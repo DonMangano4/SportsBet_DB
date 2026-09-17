@@ -113,3 +113,38 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 .tracking-banner{border-left:0;border-right:0}
 .recent-full-card{border-left:0;border-right:0}
 .glass-card{backdrop-filter:none}
+
+/* Équilibre entre la fresque et la lisibilité des données */
+@media(min-width:1181px){
+  .content.dashboard{max-width:none;margin:0;padding-left:clamp(450px,34vw,690px);padding-right:42px}
+}
+.dashboard .tracking-banner{
+  background:linear-gradient(105deg,rgba(4,15,23,.76),rgba(9,38,54,.6))!important;
+  backdrop-filter:blur(10px)!important;
+  box-shadow:0 18px 46px rgba(0,0,0,.2)!important;
+  border:1px solid rgba(155,220,255,.23);
+  border-left:3px solid rgba(155,220,255,.72);
+  border-radius:16px;
+}
+.dashboard .current-ticket,.dashboard .recent-full-card,.ticket-card,.stats-card,.success-chart-card,.create-card{
+  background:rgba(4,14,21,.7)!important;
+  backdrop-filter:blur(10px)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.23)!important;
+  border:1px solid rgba(155,220,255,.2);
+}
+.dashboard .selection-grid article,.dashboard .recent-selection,.ticket-detail,.draft-selection{
+  background:rgba(2,11,17,.38)!important;
+}
+.dashboard .recent-full-card:hover{background:rgba(7,27,39,.8)!important}
+
+@media(max-width:1180px){
+  .dashboard .tracking-banner,.dashboard .current-ticket,.dashboard .recent-full-card{
+    background:rgba(4,14,21,.76)!important;
+  }
+}
+@media(max-width:760px){
+  .dashboard .tracking-banner,.dashboard .current-ticket,.dashboard .recent-full-card,.ticket-card{
+    background:rgba(4,14,21,.82)!important;
+    backdrop-filter:blur(8px)!important;
+  }
+}
