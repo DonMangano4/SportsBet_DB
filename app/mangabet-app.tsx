@@ -27,6 +27,82 @@ const footballMarkets = ["Buts équipe", "Buts match", "Résultat du match", "Ca
 const basketballMarkets = ["Vainqueur du match", "Handicap points", "Total de points", "Points équipe", "Quart-temps", "Marché joueur"];
 const volleyMarkets = ["Handicap sets", "Total de sets", "Vainqueur du match", "Score exact en sets", "Points équipe", "Total de points"];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
+const footballLogoSource = "football-logos.cc";
+const teamLogos: Record<string, string> = {
+  "1. FC Köln":"https://assets.football-logos.cc/logos/germany/700x700/koln.455c33da.png",
+  "TSG 1899 Hoffenheim":"https://assets.football-logos.cc/logos/germany/700x700/hoffenheim.b7d2b115.png",
+  "AC Fiorentina":"https://assets.football-logos.cc/logos/italy/700x700/fiorentina.a4632b82.png",
+  "Frosinone":"https://assets.football-logos.cc/logos/italy/700x700/frosinone.c62d1243.png",
+  "AC Milan":"https://assets.football-logos.cc/logos/italy/700x700/milan.23ad6174.png",
+  "Venezia FC":"https://assets.football-logos.cc/logos/italy/700x700/venezia.3fe6664e.png",
+  "AS Monaco":"https://assets.football-logos.cc/logos/france/700x700/as-monaco.b63e9cff.png",
+  "Olympique Marseille":"https://assets.football-logos.cc/logos/france/700x700/marseille.1a8c6990.png",
+  "AZ Alkmaar":"https://assets.football-logos.cc/logos/netherlands/700x700/az-alkmaar.68b9dc18.png",
+  "Al-Ahli":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-ahli.9c18364c.png",
+  "Al-Ahli SFC":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-ahli.9c18364c.png",
+  "Al-Qadsiah FC":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-qadsiah.e7233df3.png",
+  "Al-Hilal SFC":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-hilal.8048d91c.png",
+  "Al-Ittihad":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-ittihad.31cfeda9.png",
+  "Al-Nassr":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-nassr.364981c5.png",
+  "Atalanta":"https://assets.football-logos.cc/logos/italy/700x700/atalanta.55d9b635.png",
+  "Bologna FC":"https://assets.football-logos.cc/logos/italy/700x700/bologna.577e3847.png",
+  "Beşiktaş":"https://assets.football-logos.cc/logos/turkey/700x700/besiktas.c60ea853.png",
+  "Borussia Dortmund":"https://assets.football-logos.cc/logos/germany/700x700/borussia-dortmund.c2e456ab.png",
+  "Hamburger SV":"https://assets.football-logos.cc/logos/germany/700x700/hamburger-sv.761202ca.png",
+  "Brighton":"https://assets.football-logos.cc/logos/england/700x700/brighton.0b088155.png",
+  "Leeds United":"https://assets.football-logos.cc/logos/england/700x700/leeds-united.38e6a1e3.png",
+  "Cagliari Calcio":"https://assets.football-logos.cc/logos/italy/700x700/cagliari.36b537b2.png",
+  "Inter Milan":"https://assets.football-logos.cc/logos/italy/700x700/inter.305ef900.png",
+  "Crystal Palace FC":"https://assets.football-logos.cc/logos/england/700x700/crystal-palace.85debfe9.png",
+  "Manchester City":"https://assets.football-logos.cc/logos/england/700x700/manchester-city.73ad38e1.png",
+  "Elche CF":"https://assets.football-logos.cc/logos/spain/700x700/elche.991f1992.png",
+  "Real Madrid":"https://assets.football-logos.cc/logos/spain/700x700/real-madrid.81d3d699.png",
+  "FC Arouca":"https://assets.football-logos.cc/logos/portugal/700x700/arouca.06d468a7.png",
+  "FC Barcelona":"https://assets.football-logos.cc/logos/spain/700x700/barcelona.470254ee.png",
+  "FC Bayern München":"https://assets.football-logos.cc/logos/germany/700x700/bayern-munchen.90b9d770.png",
+  "VfB Stuttgart":"https://assets.football-logos.cc/logos/germany/700x700/vfb-stuttgart.384702b0.png",
+  "FC Copenhagen":"https://assets.football-logos.cc/logos/denmark/700x700/copenhagen.3bf78938.png",
+  "Sonderjyske":"https://assets.football-logos.cc/logos/denmark/700x700/sonderjyske.7ae0f76f.png",
+  "FC Famalicão":"https://assets.football-logos.cc/logos/portugal/700x700/famalicao.7f6f8d77.png",
+  "Gil Vicente FC":"https://assets.football-logos.cc/logos/portugal/700x700/gil-vicente.11411b19.png",
+  "FC Utrecht":"https://assets.football-logos.cc/logos/netherlands/700x700/fc-utrecht.bc329b1a.png",
+  "PSV Eindhoven":"https://assets.football-logos.cc/logos/netherlands/700x700/psv.c5b68aa1.png",
+  "FC Zurich":"https://assets.football-logos.cc/logos/switzerland/700x700/zurich.6793741b.png",
+  "BSC Young Boys":"https://assets.football-logos.cc/logos/switzerland/700x700/young-boys.66617fc6.png",
+  "Falkirk":"https://assets.football-logos.cc/logos/scotland/700x700/falkirk.212448ba.png",
+  "Rangers FC":"https://assets.football-logos.cc/logos/scotland/700x700/rangers.d9d63b89.png",
+  "Galatasaray":"https://assets.football-logos.cc/logos/turkey/700x700/galatasaray.090f837e.png",
+  "Konyaspor":"https://assets.football-logos.cc/logos/turkey/700x700/konyaspor.fab7f89c.png",
+  "Grasshoppers":"https://assets.football-logos.cc/logos/switzerland/700x700/grasshoppers.3a5297cf.png",
+  "FC St. Gallen":"https://assets.football-logos.cc/logos/switzerland/700x700/st-gallen.a8315cc8.png",
+  "Ipswich Town":"https://assets.football-logos.cc/logos/england/700x700/ipswich.b79854fa.png",
+  "Liverpool FC":"https://assets.football-logos.cc/logos/england/700x700/liverpool.868c28cb.png",
+  "Nottingham Forest":"https://assets.football-logos.cc/logos/england/700x700/nottingham-forest.0594f24a.png",
+  "Manchester United":"https://assets.football-logos.cc/logos/england/700x700/manchester-united.7e7044cd.png",
+  "Marítimo":"https://assets.football-logos.cc/logos/portugal/700x700/maritimo.9143b3fc.png",
+  "SL Benfica":"https://assets.football-logos.cc/logos/portugal/700x700/benfica.373a95ac.png",
+  "Middlesbrough FC":"https://assets.football-logos.cc/logos/england/700x700/middlesbrough.8e803a82.png",
+  "Millwall FC":"https://assets.football-logos.cc/logos/england/700x700/millwall.b51d7c25.png",
+  "Paris Saint-Germain":"https://assets.football-logos.cc/logos/france/700x700/paris-saint-germain.a1c91d55.png",
+  "RSC Anderlecht":"https://assets.football-logos.cc/logos/belgium/700x700/anderlecht.6c79b99b.png",
+  "KRC Genk":"https://assets.football-logos.cc/logos/belgium/700x700/genk.c1ec310d.png",
+  "KV Kortrijk":"https://assets.football-logos.cc/logos/belgium/700x700/kortrijk.4bdae7b4.png",
+  "SC Heerenveen":"https://assets.football-logos.cc/logos/netherlands/700x700/sc-heerenveen.744b5e07.png",
+  "SC Telstar":"https://assets.football-logos.cc/logos/netherlands/700x700/telstar.e0e3c673.png",
+  "AFC Ajax":"https://assets.football-logos.cc/logos/netherlands/700x700/ajax.c59b8b0d.png",
+  "GD Estoril Praia":"https://assets.football-logos.cc/logos/portugal/700x700/estoril.a2b7ee22.png",
+  "SS Lazio":"https://assets.football-logos.cc/logos/italy/700x700/lazio.0926bd10.png",
+  "Lazio":"https://assets.football-logos.cc/logos/italy/700x700/lazio.0926bd10.png",
+  "Genoa CFC":"https://assets.football-logos.cc/logos/italy/700x700/genoa.e9e4cc28.png",
+  "Torino FC":"https://assets.football-logos.cc/logos/italy/700x700/torino.ce70f82c.png",
+  "AS Roma":"https://assets.football-logos.cc/logos/italy/700x700/roma.00288a7d.png",
+  "US Sassuolo Calcio":"https://assets.football-logos.cc/logos/italy/700x700/sassuolo.9531e689.png",
+  "Udinese Calcio":"https://assets.football-logos.cc/logos/italy/700x700/udinese.dc92d43c.png",
+  "Udinese":"https://assets.football-logos.cc/logos/italy/700x700/udinese.dc92d43c.png",
+  "Valence CF":"https://assets.football-logos.cc/logos/spain/700x700/valencia.b55bb96d.png",
+  "Volos NFC":"https://assets.football-logos.cc/logos/greece/700x700/volos.7e3d3c2a.png",
+  "Olympiacos":"https://assets.football-logos.cc/logos/greece/700x700/olympiacos.1cb90996.png",
+};
 const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", referee: "", refereeRate: "", rationale: "" });
 const isCardMarket = (market: string) => /carton/i.test(market);
 
@@ -93,6 +169,14 @@ function isPlayerSelection(selection: Selection) {
 function teamsFromSelection(selection: Selection) {
   const teams = selection.event_name.split(/\s+[–-]\s+/).map((team) => team.trim()).filter(Boolean);
   return teams.length ? teams : [selection.event_name];
+}
+function TeamLogos({ selection, compact = false }: { selection: Selection; compact?: boolean }) {
+  if (selection.sport === "Volley" || selection.sport === "Volleyball") return <span className="sport-icon"><Volleyball size={compact ? 17 : 18} /></span>;
+  const logos = teamsFromSelection(selection).map((team) => ({ team, url: teamLogos[team] })).filter((item) => item.url).slice(0, 2);
+  if (!logos.length) return <span className="sport-icon" aria-label="Football">⚽</span>;
+  return <span className={`team-logos ${logos.length > 1 ? "paired" : ""}`} aria-label={`Logo ${logos.map((item) => item.team).join(" et ")} · source ${footballLogoSource}`}>
+    {logos.map((item) => <img key={item.team} src={item.url} alt={`Logo ${item.team}`} loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} />)}
+  </span>;
 }
 function parseCsv(text: string): CalendarMatch[] {
   const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
@@ -231,9 +315,9 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> COMBINÉ DU JOUR</span><h3>{displayTicketTitle(current.title)}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
-            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}>{isPlayerSelection(s) ? <div className="player-caricature" aria-label="Marché joueur">👤</div> : <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div>}<div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b>{formatOdds(s.odds)}</b></article>)}</div>
+            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}>{isPlayerSelection(s) ? <div className="player-caricature" aria-label="Marché joueur">👤</div> : <TeamLogos selection={s} />}<div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b>{formatOdds(s.odds)}</b></article>)}</div>
           </section>}
-          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3>{displayTicketTitle(ticket.title)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}>{isPlayerSelection(s) ? <span className="player-caricature" aria-label="Marché joueur">👤</span> : <span className="recent-sport">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={17} /> : "⚽"}</span>}<div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}<small>{selectionOutcome(s)}</small></b></div>)}</div></article>)}</div>
+          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3>{displayTicketTitle(ticket.title)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}>{isPlayerSelection(s) ? <span className="player-caricature" aria-label="Marché joueur">👤</span> : <TeamLogos selection={s} compact />}<div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}<small>{selectionOutcome(s)}</small></b></div>)}</div></article>)}</div>
           </section>
         </div>}
 
@@ -268,7 +352,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
               <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong>{displayTicketTitle(ticket.title)}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
             </button>{isAdmin && <button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button>}</div>
             {expanded === ticket.id && <div className="ticket-detail">{ticket.selections.map((s) => <div className="history-selection" key={s.id}>
-              <div className="sport-icon">{s.sport === "Volley" || s.sport === "Volleyball" ? <Volleyball size={18} /> : "⚽"}</div><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
+              <TeamLogos selection={s} /><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
               {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"} {selectionOutcome(s)}</span>}
             </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
           </article>)}</div>}
