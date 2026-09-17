@@ -116,7 +116,7 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 
 /* Équilibre entre la fresque et la lisibilité des données */
 @media(min-width:1181px){
-  .content.dashboard{max-width:none;margin:0;padding-left:clamp(450px,34vw,690px);padding-right:42px}
+  .content.dashboard{max-width:1540px;margin:0 auto;padding:26px 42px 64px}
 }
 .dashboard .tracking-banner{
   background:linear-gradient(105deg,rgba(4,15,23,.76),rgba(9,38,54,.6))!important;
