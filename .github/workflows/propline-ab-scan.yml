@@ -1,0 +1,126 @@
+name: PropLine A-B complete daily scan
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 8,9 * * *'
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+    steps:
+      - name: Scan PropLine markets and build A-B table
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone
+          from statistics import median
+          from zoneinfo import ZoneInfo
+
+          TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
+          manual='${{ github.event_name }}'=='workflow_dispatch'
+          if not manual and now.hour!=10: raise SystemExit(0)
+          KEY=os.environ['PROPLINE_KEY'].strip(); HOOK=os.environ.get('DISCORD_WEBHOOK','').strip()
+          BASE='https://api.prop-line.com/v1'
+          def get(path):
+              req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.0'})
+              with urllib.request.urlopen(req,timeout=35) as r:return json.loads(r.read())
+          def dec(x):
+              try:x=float(x)
+              except:return None
+              return 1+x/100 if x>0 else 1+100/abs(x) if x<0 else None
+          def localday(v):
+              try:return datetime.fromisoformat(str(v).replace('Z','+00:00')).astimezone(TZ).date().isoformat()
+              except:return str(v)[:10]
+          def post(text):
+              print(text)
+              if not HOOK:return
+              for i in range(0,len(text),1900):
+                  data=json.dumps({'content':text[i:i+1900]}).encode()
+                  req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.0'})
+                  urllib.request.urlopen(req,timeout=30).read()
+          def market_rows(payload,wanted):
+              rows=[]
+              for b in payload.get('bookmakers') or []:
+                  book=b.get('title') or b.get('key') or '?'
+                  for m in b.get('markets') or []:
+                      mk=m.get('key','')
+                      if mk not in wanted:continue
+                      team=m.get('team')
+                      for o in m.get('outcomes') or []:
+                          price=dec(o.get('price'))
+                          if not price:continue
+                          rows.append({'market':mk,'team':team,'side':o.get('name'),'line':o.get('point'),'odds':price,'book':book})
+              return rows
+          def summarize(rows):
+              groups={}
+              for r in rows:
+                  k=(r['market'],r['team'],r['side'],r['line']);groups.setdefault(k,[]).append(r)
+              out=[]
+              for k,v in groups.items():
+                  prices=[x['odds'] for x in v]; out.append({'market':k[0],'team':k[1],'side':k[2],'line':k[3],'books':len(v),'ref':median(prices),'best':max(prices)})
+              return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['line']),str(x['side'])))
+
+          today=now.date().isoformat(); football=[]; volley=[]; errors=[]
+          sports=get('/sports')
+          for s in sports:
+              sk=str(s.get('key','')); title=s.get('title') or sk
+              isfoot=sk.startswith('soccer_'); isvolley='volleyball' in sk
+              if not (isfoot or isvolley):continue
+              try:events=get(f'/sports/{sk}/events')
+              except Exception as e:errors.append(f'{sk}:events:{e}');continue
+              for e in events:
+                  if localday(e.get('commence_time') or e.get('start_time'))!=today:continue
+                  eid=e.get('id'); home=e.get('home_team'); away=e.get('away_team')
+                  try:
+                      # Ask market discovery first: PropLine is source of truth for available keys.
+                      avail=get(f'/sports/{sk}/events/{eid}/markets')
+                      keys=[]
+                      if isinstance(avail,dict):
+                          raw=avail.get('markets') or avail.get('data') or []
+                      else: raw=avail
+                      for x in raw or []:
+                          keys.append(x.get('key') if isinstance(x,dict) else str(x))
+                      keys=[x for x in keys if x]
+                      if isfoot:
+                          # Agreed families only. Exact keys are discovered, never guessed as available.
+                          wanted=[k for k in keys if k in ('totals','btts','both_teams_to_score','total_cards','team_total_cards','team_cards')]
+                      else:
+                          wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
+                      if not wanted:continue
+                      odds=get(f'/sports/{sk}/events/{eid}/odds?markets={",".join(wanted)}')
+                      item={'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':summarize(market_rows(odds,set(wanted)))}
+                      (football if isfoot else volley).append(item)
+                  except Exception as ex:errors.append(f'{sk}:{eid}:{ex}')
+
+          os.makedirs('scan-output',exist_ok=True)
+          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','football':football,'volleyball':volley,'errors':errors}
+          with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
+
+          lines=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} matchs | Volley: {len(volley)} matchs','**B = cotes PropLine uniquement.** A = analyse statistique/contextuelle à croiser avant sélection.','']
+          for label,items in [('⚽ FOOT',football),('🏐 VOLLEY',volley)]:
+              lines.append(f'**{label}**')
+              for x in items:
+                  lines.append(f"• {x['home']} – {x['away']}")
+                  # Keep useful Over/Under/handicap rows; output remains candidate table, not a bet recommendation.
+                  shown=0
+                  for r in x['rows']:
+                      side=str(r['side']).lower()
+                      if side not in ('over','under') and r['line'] is None:continue
+                      who=f" {r['team']}" if r['team'] else ''
+                      lines.append(f"  B | {r['market']}{who} {r['side']} {r['line']} | ref {r['ref']:.2f} | best {r['best']:.2f} | {r['books']} book(s)")
+                      shown+=1
+                      if shown>=12:break
+              lines.append('')
+          lines += ['**Règles de sélection J1**','A/B obligatoire; lieu/pays hôte obligatoire en volley; arbitre obligatoire avant pari cartons; pas de remplissage; 2–3 jambes seulement; cible combinée 2.00–3.00; si qualité insuffisante = NO BET.']
+          post('\n'.join(lines))
+          PY
+      - name: Upload complete A-B JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: propline-ab-${{ github.run_id }}
+          path: scan-output/propline-ab-latest.json
+          retention-days: 14
