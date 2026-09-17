@@ -26,7 +26,7 @@ const seedTickets: TicketInput[] = [
     { sport: "Football", eventName: "AC Fiorentina – Frosinone", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.25, status: "won", score: "0-3" },
     { sport: "Football", eventName: "Borussia Dortmund – Hamburger SV", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Borussia Dortmund +1,5 but", odds: 1.40, status: "won", score: "2-0" },
     { sport: "Football", eventName: "Liverpool FC – Nottingham Forest", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Liverpool FC +1,5 but", odds: 1.47, status: "won", score: "2-2" },
-    { sport: "Football", eventName: "1. FC Köln – TSG 1899 Hoffenheim", marketType: "Cartons équipe", direction: "Plus de", line: 0.5, selectionLabel: "1. FC Köln +0,5 point de carte", odds: 1.20, status: "lost", score: "3-2", rationale: "Arbitre non analysé" },
+    { sport: "Football", eventName: "1. FC Köln – TSG 1899 Hoffenheim", marketType: "Cartons équipe", direction: "Plus de", line: 0.5, selectionLabel: "1. FC Köln +0,5 point de carte", odds: 1.20, status: "lost", score: "3-2 · Köln 0 carton", referee: "Florian Badstübner · 3,40 cartons/match", rationale: "✕ Perdu : Cologne n’a reçu aucun carton" },
   ] },
   { externalId: "capture-2026-08-30-a", ticketDate: "2026-08-30", title: "Combiné offensif du 30/08", status: "won", totalOdds: 2.42, source: "capture", selections: [
     { sport: "Football", eventName: "FC Utrecht – PSV Eindhoven", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "PSV Eindhoven +1,5 but", odds: 1.30, status: "won", score: "1-6" },
@@ -52,10 +52,10 @@ const seedTickets: TicketInput[] = [
     { sport: "Football", eventName: "FC Zurich – BSC Young Boys", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "BSC Young Boys +1,5 but", odds: 1.40, status: "won", score: "2-4" },
     { sport: "Volley", eventName: "Belgique (F) – Allemagne (F)", marketType: "Handicap sets", direction: "Plus de", line: 1.5, selectionLabel: "Allemagne (F) +1,5 set", odds: 1.28, status: "won", score: "2-3" },
   ] },
-  { externalId: "current-2026-09-02", ticketDate: "2026-09-02", title: "Combiné en cours", status: "pending", totalOdds: 3.05, source: "capture", selections: [
-    { sport: "Football", eventName: "US Sassuolo Calcio – Frosinone", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "US Sassuolo Calcio +1,5 but", odds: 1.78, status: "pending" },
-    { sport: "Football", eventName: "Grasshoppers – FC St. Gallen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC St. Gallen +1,5 but", odds: 1.53, status: "pending" },
-    { sport: "Football", eventName: "Falkirk – Rangers FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Rangers FC +0,5 but", odds: 1.12, status: "pending" },
+  { externalId: "current-2026-09-02", ticketDate: "2026-09-02", title: "Combiné en cours", status: "lost", totalOdds: 3.05, source: "capture", selections: [
+    { sport: "Football", eventName: "US Sassuolo Calcio – Frosinone", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "US Sassuolo Calcio +1,5 but", odds: 1.78, status: "lost", score: "1-1", rationale: "✕ Perdu : Sassuolo n’a inscrit qu’un but (objectif : 2+)" },
+    { sport: "Football", eventName: "Grasshoppers – FC St. Gallen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC St. Gallen +1,5 but", odds: 1.53, status: "lost", score: "2-0", rationale: "✕ Perdu : Saint-Gall n’a pas marqué (objectif : 2+)" },
+    { sport: "Football", eventName: "Falkirk – Rangers FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Rangers FC +0,5 but", odds: 1.12, status: "won", score: "1-2", rationale: "✓ Réussi : les Rangers ont inscrit 2 buts et remporté la rencontre" },
   ] },
 ];
 
@@ -70,18 +70,18 @@ const septemberHistoryImport: TicketInput[] = [
   ] },
   { externalId: "daily-2026-09-05", ticketDate: "2026-09-05", title: "Ticket série J2", status: "won", totalOdds: 2.24, source: "capture", note: "Benfica 2+ / Leeds 2+ cartons / Volos 2+ cartons · importé depuis 20260905.PNG", selections: [
     { sport: "Football", eventName: "Marítimo – SL Benfica", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.31, status: "won", score: "0-3", rationale: "✓ Réussi : Benfica a inscrit 3 buts (objectif : 2+)\n• Supériorité offensive confirmée" },
-    { sport: "Football", eventName: "Brighton – Leeds United", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Leeds United +1,5 carton", odds: 1.38, status: "won", score: "1-1", referee: "Stuart Attwell", rationale: "✓ Réussi : Leeds a reçu 3 cartons (objectif : 2+)\n• Match engagé, scénario disciplinaire confirmé" },
-    { sport: "Football", eventName: "Volos NFC – Olympiacos", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Volos NFC +1,5 carton", odds: 1.24, status: "won", score: "1-1", referee: "Athanassios Tzilos", rationale: "✓ Réussi : Volos a reçu 6 cartons (objectif : 2+)\n• Marge très confortable sur la ligne" },
+    { sport: "Football", eventName: "Brighton – Leeds United", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Leeds United +1,5 carton", odds: 1.38, status: "won", score: "1-1 · Leeds 3 cartons", referee: "Stuart Attwell", rationale: "✓ Réussi : Leeds a reçu 3 cartons (objectif : 2+)\n• Match engagé, scénario disciplinaire confirmé" },
+    { sport: "Football", eventName: "Volos NFC – Olympiacos", marketType: "Cartons équipe", direction: "Plus de", line: 1.5, selectionLabel: "Volos NFC +1,5 carton", odds: 1.24, status: "won", score: "1-1 · Volos 6 cartons", referee: "Athanassios Tzilos", rationale: "✓ Réussi : Volos a reçu 6 cartons (objectif : 2+)\n• Marge très confortable sur la ligne" },
   ] },
   { externalId: "daily-2026-09-06", ticketDate: "2026-09-06", title: "Ticket série J3", status: "won", totalOdds: 2.29, source: "capture", note: "Importé depuis 20260906.PNG", selections: [
     { sport: "Football", eventName: "SC Heerenveen – AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.53, status: "won", score: "2-3", rationale: "✓ Réussi : AZ Alkmaar a inscrit 3 buts (objectif : 2+)\n• Pari validé malgré un match disputé" },
     { sport: "Football", eventName: "Valence CF – FC Barcelona", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Barcelona +1,5 but", odds: 1.27, status: "won", score: "0-5", rationale: "✓ Réussi : Barcelone a inscrit 5 buts (objectif : 2+)\n• Supériorité offensive nettement confirmée" },
     { sport: "Football", eventName: "RSC Anderlecht – KRC Genk", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.18, status: "won", score: "0-0", referee: "Jan Boterberg", rationale: "✓ Réussi : le 3e carton est arrivé à la 88e minute\n• Pari validé tardivement : marge de sécurité faible" },
   ] },
-  { externalId: "daily-2026-09-07", ticketDate: "2026-09-07", title: "Ticket série J4", status: "pending", totalOdds: 2.05, source: "capture", note: "Importé depuis 20260907.PNG", selections: [
-    { sport: "Football", eventName: "Al-Hilal SFC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Hilal SFC +1,5 but", odds: 1.23, status: "pending", rationale: "• En attente : analyse pré-match favorable aux 2+ buts d’Al-Hilal" },
-    { sport: "Football", eventName: "FC Arouca", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "FC Arouca +0,5 but", odds: 1.32, status: "pending", rationale: "• En attente : une réalisation d’Arouca est nécessaire" },
-    { sport: "Football", eventName: "Udinese – Lazio", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "pending", referee: "Paride Tremolada", rationale: "• En attente : objectif de 4 cartons ou plus\n• Tendance disciplinaire de l’affiche favorable" },
+  { externalId: "daily-2026-09-07", ticketDate: "2026-09-07", title: "Ticket série J4", status: "lost", totalOdds: 2.05, source: "capture", note: "Importé depuis 20260907.PNG", selections: [
+    { sport: "Football", eventName: "Al-Hilal SFC – NEOM SC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Hilal SFC +1,5 but", odds: 1.23, status: "lost", score: "0-2", rationale: "✕ Perdu : Al-Hilal n’a pas marqué (objectif : 2+)" },
+    { sport: "Football", eventName: "Estoril Praia – FC Arouca", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "FC Arouca +0,5 but", odds: 1.32, status: "lost", score: "0-0", rationale: "✕ Perdu : Arouca n’a pas marqué" },
+    { sport: "Football", eventName: "Udinese – Lazio", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "won", score: "1-2 · 6 cartons", referee: "Paride Tremolada · 5,01 cartons/match", rationale: "✓ Réussi : 6 cartons dans le match (objectif : 4+)" },
   ] },
 ];
 
@@ -111,25 +111,25 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "Real Madrid", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Real Madrid moins de 4,5 buts d’équipe", odds: 1.25, status: "won", rationale: "✓ Réussi : Real Madrid est resté sous 4,5 buts d’équipe" },
   ] },
   { externalId: "daily-2026-09-13", ticketDate: "2026-09-13", title: "Combiné H1", status: "won", totalOdds: 2.33, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260913 H1.PNG", selections: [
-    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovénie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Slovénie -1,5 set", odds: 1.28, status: "won", score: "3-0", rationale: "✓ Réussi : la Slovénie a gagné 3-0 et couvert le handicap" },
-    { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Bayern moins de 4,5 buts équipe", odds: 1.40, status: "won", score: "2 buts", rationale: "✓ Réussi : le Bayern est resté sous 4,5 buts avec 2 réalisations" },
-    { sport: "Football", eventName: "PSV Eindhoven", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "PSV moins de 4,5 buts équipe", odds: 1.30, status: "won", score: "4 buts", rationale: "✓ Réussi : le PSV est resté sous 4,5 buts avec 4 réalisations" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovénie – Suède", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Slovénie -1,5 set", odds: 1.28, status: "won", score: "3-0", rationale: "✓ Réussi : la Slovénie a battu la Suède 3-0 et couvert le handicap" },
+    { sport: "Football", eventName: "SV Elversberg – FC Bayern München", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "Bayern moins de 4,5 buts équipe", odds: 1.40, status: "won", score: "1-2", rationale: "✓ Réussi : le Bayern a inscrit 2 buts lors de sa victoire 2-1 et est resté sous 4,5 buts d’équipe" },
+    { sport: "Football", eventName: "PSV Eindhoven – Sparta Rotterdam", marketType: "Buts équipe", direction: "Moins de", line: 4.5, selectionLabel: "PSV moins de 4,5 buts équipe", odds: 1.30, status: "won", score: "4-1", rationale: "✓ Réussi : le PSV a inscrit 4 buts et est resté juste sous la limite de 4,5 buts d’équipe" },
   ] },
   { externalId: "daily-2026-09-14", ticketDate: "2026-09-14", title: "Combiné H2", status: "lost", totalOdds: 2.26, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260914 H2.PNG · seule la sélection Belgique est gagnante", selections: [
-    { sport: "Football", eventName: "Torino FC – AS Roma", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.28, status: "lost", referee: "Fabio Maresca · 5,02 cartons/match", rationale: "✕ Perdu : le match n’a pas atteint 3 cartons\n• Le scénario disciplinaire attendu ne s’est pas confirmé" },
+    { sport: "Football", eventName: "Torino FC – AS Roma", marketType: "Cartons équipe", direction: "Plus de", line: 2.5, selectionLabel: "AS Roma +2,5 cartons", odds: 1.28, status: "lost", score: "0-2 · AS Roma 2 cartons", referee: "Fabio Maresca · 5,02 cartons/match", rationale: "✕ Perdu : l’AS Roma n’a reçu que 2 cartons alors qu’il en fallait au moins 3" },
     { sport: "Football", eventName: "Inter Milan – Udinese Calcio", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Inter Milan moins de 3,5 buts d’équipe", odds: 1.36, status: "lost", score: "5-3", rationale: "✕ Perdu : l’Inter a inscrit 5 buts (maximum attendu : 3)\n• Le plafond offensif a été largement dépassé" },
     { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Estonie – Belgique", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Belgique -1,5 set", odds: 1.30, status: "won", score: "1-3", rationale: "✓ Réussi : la Belgique s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
   ] },
   { externalId: "daily-2026-09-15", ticketDate: "2026-09-15", title: "Combiné I1", status: "won", totalOdds: 2.58, source: "capture", note: "Importé depuis 20260915 I1.PNG · deux sélections gagnantes", selections: [
     { sport: "Football", eventName: "Elche CF – Real Madrid", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Elche CF +0,5 but", odds: 1.67, status: "won", score: "2-3", rationale: "✓ Réussi : Elche a inscrit 2 buts (objectif : 1+)\n• La sélection a été validée malgré la défaite d’Elche" },
-    { sport: "Football", eventName: "Middlesbrough FC – Millwall FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Millwall FC +0,5 but", odds: 1.55, status: "won", score: "0-1", rationale: "✓ Réussi : Millwall a inscrit le but nécessaire et remporté la rencontre" },
+    { sport: "Football", eventName: "Middlesbrough FC – Millwall FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Millwall FC +0,5 but", odds: 1.55, status: "won", score: "2-2", rationale: "✓ Réussi : Millwall a inscrit 2 buts lors du match nul 2-2" },
   ] },
 ];
 
 const latestDailyTickets: TicketInput[] = [
   { externalId: "daily-2026-09-16", ticketDate: "2026-09-16", title: "Combiné I2", status: "lost", totalOdds: 2.59, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260916.PNG · deux sélections perdues", selections: [
-    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Pologne – Bulgarie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Pologne -1,5 set", odds: 1.65, status: "lost", rationale: "✕ Perdu : la Pologne n’a pas couvert le handicap de -1,5 set" },
-    { sport: "Football", eventName: "AC Milan – SL Benfica", marketType: "Les deux équipes marquent", selectionLabel: "Oui — les deux équipes marquent", odds: 1.57, status: "lost", rationale: "✕ Perdu : les deux équipes n’ont pas marqué" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Pologne – Bulgarie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Pologne -1,5 set", odds: 1.65, status: "lost", score: "2-3", rationale: "✕ Perdu : la Pologne s’est inclinée 2-3 et n’a pas couvert le handicap de -1,5 set" },
+    { sport: "Football", eventName: "AC Milan – SL Benfica", marketType: "Les deux équipes marquent", selectionLabel: "Oui — les deux équipes marquent", odds: 1.57, status: "lost", score: "0-2", rationale: "✕ Perdu : Benfica s’est imposé 2-0 et l’AC Milan n’a pas marqué" },
   ] },
   { externalId: "daily-2026-09-17", ticketDate: "2026-09-17", title: "Combiné J1", status: "pending", totalOdds: 2.46, source: "capture", sport: "Multi-sports", note: "Combiné du jour · importé depuis 20260917 J1.PNG", selections: [
     { sport: "Football", eventName: "Juventus FC – NEC Nijmegen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Juventus FC +1,5 but", odds: 1.24, status: "pending", rationale: "• En attente : la Juventus doit inscrire au moins 2 buts" },
@@ -195,6 +195,7 @@ async function enrichSeptemberHistory(owner: string) {
   if (existing) return;
 
   const updates = [
+    ["capture-2026-08-29", "1. FC Köln +0,5 point de carte", "1. FC Köln – TSG 1899 Hoffenheim", "Cartons équipe", "1. FC Köln +0,5 point de carte", "3-2 · Köln 0 carton", "✕ Perdu : Cologne n’a reçu aucun carton"],
     ["daily-2026-09-05", "SL Benfica +1,5 but", "won", "0-3", null, "✓ Réussi : Benfica a inscrit 3 buts (objectif : 2+)\n• Supériorité offensive confirmée"],
     ["daily-2026-09-05", "Leeds United +1,5 carton", "won", "1-1", "Stuart Attwell", "✓ Réussi : Leeds a reçu 3 cartons (objectif : 2+)\n• Match engagé, scénario disciplinaire confirmé"],
     ["daily-2026-09-05", "Volos NFC +1,5 carton", "won", "1-1", "Athanassios Tzilos", "✓ Réussi : Volos a reçu 6 cartons (objectif : 2+)\n• Marge très confortable sur la ligne"],
@@ -315,6 +316,69 @@ async function importLatestDailyTickets(owner: string) {
   ).bind(owner, importKey).first();
   if (existing) return;
   for (const ticket of latestDailyTickets) await insertTicket(owner, ticket);
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
+async function correctVerifiedResults(owner: string) {
+  const importKey = "verified-results-2026-08-28-to-09-17-v15";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  const updates = [
+    ["current-2026-09-02", "US Sassuolo Calcio +1,5 but", "US Sassuolo Calcio – Frosinone", "Buts équipe", "US Sassuolo Calcio +1,5 but", "1-1", "✕ Perdu : Sassuolo n’a inscrit qu’un but (objectif : 2+)"],
+    ["current-2026-09-02", "FC St. Gallen +1,5 but", "Grasshoppers – FC St. Gallen", "Buts équipe", "FC St. Gallen +1,5 but", "2-0", "✕ Perdu : Saint-Gall n’a pas marqué (objectif : 2+)"],
+    ["current-2026-09-02", "Rangers FC +0,5 but", "Falkirk – Rangers FC", "Buts équipe", "Rangers FC +0,5 but", "1-2", "✓ Réussi : les Rangers ont inscrit 2 buts et remporté la rencontre"],
+    ["daily-2026-09-07", "Al-Hilal SFC +1,5 but", "Al-Hilal SFC – NEOM SC", "Buts équipe", "Al-Hilal SFC +1,5 but", "0-2", "✕ Perdu : Al-Hilal n’a pas marqué (objectif : 2+)"],
+    ["daily-2026-09-07", "FC Arouca +0,5 but", "Estoril Praia – FC Arouca", "Buts équipe", "FC Arouca +0,5 but", "0-0", "✕ Perdu : Arouca n’a pas marqué"],
+    ["daily-2026-09-07", "Plus de 3,5 cartons", "Udinese – Lazio", "Cartons match", "Plus de 3,5 cartons", "1-2 · 6 cartons", "✓ Réussi : 6 cartons dans le match (objectif : 4+)"],
+    ["daily-2026-09-05", "Leeds United +1,5 carton", "Brighton – Leeds United", "Cartons équipe", "Leeds United +1,5 carton", "1-1 · Leeds 3 cartons", "✓ Réussi : Leeds a reçu 3 cartons (objectif : 2+)\n• Match engagé, scénario disciplinaire confirmé"],
+    ["daily-2026-09-05", "Volos NFC +1,5 carton", "Volos NFC – Olympiacos", "Cartons équipe", "Volos NFC +1,5 carton", "1-1 · Volos 6 cartons", "✓ Réussi : Volos a reçu 6 cartons (objectif : 2+)\n• Marge très confortable sur la ligne"],
+    ["daily-2026-09-15", "Millwall FC +0,5 but", "Middlesbrough FC – Millwall FC", "Buts équipe", "Millwall FC +0,5 but", "2-2", "✓ Réussi : Millwall a inscrit 2 buts lors du match nul 2-2"],
+    ["daily-2026-09-16", "Pologne -1,5 set", "Pologne – Bulgarie", "Handicap sets", "Pologne -1,5 set", "2-3", "✕ Perdu : la Pologne s’est inclinée 2-3 et n’a pas couvert le handicap de -1,5 set"],
+    ["daily-2026-09-16", "Oui — les deux équipes marquent", "AC Milan – SL Benfica", "Les deux équipes marquent", "Oui — les deux équipes marquent", "0-2", "✕ Perdu : Benfica s’est imposé 2-0 et l’AC Milan n’a pas marqué"],
+    ["daily-2026-09-13", "Slovénie -1,5 set", "Slovénie – Suède", "Handicap sets", "Slovénie -1,5 set", "3-0", "✓ Réussi : la Slovénie a battu la Suède 3-0 et couvert le handicap"],
+    ["daily-2026-09-13", "Bayern moins de 4,5 buts équipe", "SV Elversberg – FC Bayern München", "Buts équipe", "Bayern moins de 4,5 buts équipe", "1-2", "✓ Réussi : le Bayern a inscrit 2 buts lors de sa victoire 2-1 et est resté sous 4,5 buts d’équipe"],
+    ["daily-2026-09-13", "PSV moins de 4,5 buts équipe", "PSV Eindhoven – Sparta Rotterdam", "Buts équipe", "PSV moins de 4,5 buts équipe", "4-1", "✓ Réussi : le PSV a inscrit 4 buts et est resté juste sous la limite de 4,5 buts d’équipe"],
+    ["daily-2026-09-14", "Plus de 2,5 cartons", "Torino FC – AS Roma", "Cartons équipe", "AS Roma +2,5 cartons", "0-2 · AS Roma 2 cartons", "✕ Perdu : l’AS Roma n’a reçu que 2 cartons alors qu’il en fallait au moins 3"],
+  ] as const;
+  for (const [externalId, oldLabel, eventName, marketType, newLabel, score, rationale] of updates) {
+    await env.DB.prepare(
+      `UPDATE selections SET event_name = ?, market_type = ?, selection_label = ?, score = ?, rationale = ?
+       WHERE selection_label = ? AND ticket_id = (
+         SELECT id FROM tickets WHERE owner_email = ? AND external_id = ?
+       )`
+    ).bind(eventName, marketType, newLabel, score, rationale, oldLabel, owner, externalId).run();
+  }
+  await env.DB.prepare(
+    `UPDATE selections SET status = CASE selection_label
+       WHEN 'Rangers FC +0,5 but' THEN 'won'
+       WHEN 'Plus de 3,5 cartons' THEN 'won'
+       ELSE 'lost' END
+     WHERE ticket_id IN (
+       SELECT id FROM tickets WHERE owner_email = ? AND external_id IN ('current-2026-09-02', 'daily-2026-09-07')
+     )`
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `UPDATE selections SET referee = 'Paride Tremolada · 5,01 cartons/match'
+     WHERE selection_label = 'Plus de 3,5 cartons' AND ticket_id = (
+       SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-07'
+     )`
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `UPDATE selections SET referee = 'Florian Badstübner · 3,40 cartons/match'
+     WHERE selection_label = '1. FC Köln +0,5 point de carte' AND ticket_id = (
+       SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'capture-2026-08-29'
+     )`
+  ).bind(owner).run();
+  await env.DB.prepare(
+    `UPDATE tickets SET status = 'lost' WHERE owner_email = ?
+     AND external_id IN ('current-2026-09-02', 'daily-2026-09-07')`
+  ).bind(owner).run();
   await env.DB.prepare(
     `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
      ON CONFLICT(owner_email, import_key) DO NOTHING`
@@ -445,6 +509,7 @@ export async function GET() {
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
+  await correctVerifiedResults(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
