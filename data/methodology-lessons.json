@@ -1,0 +1,50 @@
+{
+  "updated_at": "2026-09-17",
+  "objective": "5 winning combined tickets in a row",
+  "lessons": [
+    {
+      "ticket": "I2",
+      "date": "2026-09-16",
+      "sport": "Volleyball",
+      "event": "Bulgaria - Poland",
+      "selection": "Poland -1.5 sets",
+      "result": "Bulgaria 3-2 Poland",
+      "error": "The price/strength signal was treated too independently from venue and tournament context.",
+      "context": "Match played in Sofia, Bulgaria, at Arena 8888 in front of 13,186 spectators. Bulgaria were the host nation in Pool B.",
+      "rule": "For national-team volleyball, venue is a mandatory pre-bet variable. If the underdog is the host nation or plays at home in a major tournament, apply a HOME_HOST_RISK flag. Never validate a -1.5 or -2.5 set handicap on the away favourite from odds consensus alone. Require an independent statistical edge plus recent set-level form; otherwise downgrade to NO_BET or a safer market.",
+      "checks_required": [
+        "venue_city_country",
+        "host_nation",
+        "expected_home_crowd",
+        "recent_set_level_form",
+        "opponent_set_resistance",
+        "independent_probability_not_only_market_consensus"
+      ]
+    },
+    {
+      "ticket": "I2",
+      "date": "2026-09-16",
+      "sport": "Football",
+      "event": "AC Milan - Benfica",
+      "selection": "BTTS Yes",
+      "result": "AC Milan 0-2 Benfica",
+      "error": "BTTS was accepted without a sufficiently strong independent model/context validation for both teams to score.",
+      "context": "Milan had territorial volume but failed to score: about 61% possession, 17 shots and 4 on target. Benfica goalkeeper Trubin made 4 saves. Benfica won 2-0.",
+      "rule": "BTTS requires two separate scoring validations, one for each team. Do not infer BTTS value from one team's historical BTTS trend or from a generally open-match narrative. Require current attacking availability/line-up, opponent defensive strength, recent scoring probability for BOTH teams and an independent model probability above the de-vig market probability. If either side's scoring case is weak or unresolved, BTTS = NO_BET.",
+      "checks_required": [
+        "home_team_scoring_probability",
+        "away_team_scoring_probability",
+        "both_defensive_profiles",
+        "starting_attackers_and_absences",
+        "competition_context",
+        "independent_btts_probability",
+        "devig_market_probability"
+      ]
+    }
+  ],
+  "hard_filters": {
+    "volleyball_away_favourite_set_handicap": "Do not select -1.5/-2.5 sets when opponent is host nation unless independent set model confirms sufficient edge after host adjustment.",
+    "football_btts": "Both teams must independently pass the scoring threshold; unresolved team data automatically means NO_BET.",
+    "odds_consensus": "Market consensus is a reference, never sufficient evidence by itself."
+  }
+}
