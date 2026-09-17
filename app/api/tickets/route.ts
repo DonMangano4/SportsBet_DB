@@ -126,6 +126,18 @@ const recentHistoryImport: TicketInput[] = [
   ] },
 ];
 
+const latestDailyTickets: TicketInput[] = [
+  { externalId: "daily-2026-09-16", ticketDate: "2026-09-16", title: "Combiné I2", status: "lost", totalOdds: 2.59, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260916.PNG · deux sélections perdues", selections: [
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Pologne – Bulgarie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Pologne -1,5 set", odds: 1.65, status: "lost", rationale: "✕ Perdu : la Pologne n’a pas couvert le handicap de -1,5 set" },
+    { sport: "Football", eventName: "AC Milan – SL Benfica", marketType: "Les deux équipes marquent", selectionLabel: "Oui — les deux équipes marquent", odds: 1.57, status: "lost", rationale: "✕ Perdu : les deux équipes n’ont pas marqué" },
+  ] },
+  { externalId: "daily-2026-09-17", ticketDate: "2026-09-17", title: "Combiné J1", status: "pending", totalOdds: 2.46, source: "capture", sport: "Multi-sports", note: "Combiné du jour · importé depuis 20260917 J1.PNG", selections: [
+    { sport: "Football", eventName: "Juventus FC – NEC Nijmegen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Juventus FC +1,5 but", odds: 1.24, status: "pending", rationale: "• En attente : la Juventus doit inscrire au moins 2 buts" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovaquie – Grèce", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Grèce -1,5 set", odds: 1.45, status: "pending", rationale: "• En attente : la Grèce doit couvrir le handicap de -1,5 set" },
+    { sport: "Football", league: "La Liga", eventName: "Real Betis Balompié – Getafe CF", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.37, status: "pending", rationale: "• En attente : le match doit produire au moins 2 buts" },
+  ] },
+];
+
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
@@ -296,6 +308,19 @@ async function importRecentHistory(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function importLatestDailyTickets(owner: string) {
+  const importKey = "daily-tickets-2026-09-16-to-17-v13";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+  for (const ticket of latestDailyTickets) await insertTicket(owner, ticket);
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 async function completeG1(owner: string) {
   const importKey = "complete-g1-real-madrid-v7";
   const existing = await env.DB.prepare(
@@ -416,6 +441,7 @@ export async function GET() {
   await correctSeriesResults(owner);
   await renameHistoricalSeries(owner);
   await importRecentHistory(owner);
+  await importLatestDailyTickets(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
