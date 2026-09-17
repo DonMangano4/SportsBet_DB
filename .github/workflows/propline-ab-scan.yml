@@ -15,7 +15,7 @@ jobs:
       - name: Scan PropLine markets and build A-B table
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error, time
+          import json, os, urllib.request, urllib.error
           from datetime import datetime
           from statistics import median
           from zoneinfo import ZoneInfo
@@ -26,7 +26,7 @@ jobs:
           KEY=os.environ['PROPLINE_KEY'].strip(); HOOK=os.environ.get('DISCORD_WEBHOOK','').strip()
           BASE='https://api.prop-line.com/v1'
           def get(path):
-              req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.1'})
+              req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.2'})
               with urllib.request.urlopen(req,timeout=35) as r:return json.loads(r.read())
           def dec(x):
               try:x=float(x)
@@ -39,10 +39,9 @@ jobs:
               print(text)
               if not HOOK:return
               data=json.dumps({'content':text[:1900]}).encode()
-              req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.1'})
+              req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.2'})
               try: urllib.request.urlopen(req,timeout=30).read()
-              except urllib.error.HTTPError as e:
-                  print(f'Discord non-fatal HTTP {e.code}; scan/artifact remain valid')
+              except urllib.error.HTTPError as e: print(f'Discord non-fatal HTTP {e.code}')
           def market_rows(payload,wanted):
               rows=[]
               for b in payload.get('bookmakers') or []:
@@ -50,21 +49,41 @@ jobs:
                   for m in b.get('markets') or []:
                       mk=m.get('key','')
                       if mk not in wanted:continue
-                      team=m.get('team')
+                      team=m.get('team'); mdesc=m.get('description')
                       for o in m.get('outcomes') or []:
                           price=dec(o.get('price'))
                           if not price:continue
-                          rows.append({'market':mk,'team':team,'side':o.get('name'),'description':o.get('description'),'line':o.get('point'),'odds':price,'book':book})
+                          rows.append({'market':mk,'team':team,'market_description':mdesc,'side':o.get('name'),'description':o.get('description'),'line':o.get('point'),'odds':price,'book':book})
               return rows
           def summarize(rows):
               groups={}
               for r in rows:
-                  k=(r['market'],r['team'],r['side'],r['description'],r['line']);groups.setdefault(k,[]).append(r)
+                  k=(r['market'],r['team'],r['market_description'],r['side'],r['description'],r['line']);groups.setdefault(k,[]).append(r)
               out=[]
               for k,v in groups.items():
                   prices=[x['odds'] for x in v]
-                  out.append({'market':k[0],'team':k[1],'side':k[2],'description':k[3],'line':k[4],'books':len(v),'ref':median(prices),'best':max(prices)})
+                  out.append({'market':k[0],'team':k[1],'market_description':k[2],'side':k[3],'description':k[4],'line':k[5],'books':len(v),'ref':median(prices),'best':max(prices)})
               return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['description']),str(x['line']),str(x['side'])))
+          def family(r,sport):
+              if sport=='volleyball': return 'set_handicap'
+              if r['market']=='totals': return 'team_goals' if r.get('team') else 'match_goals'
+              if r['market']=='total_cards': return 'match_cards'
+              if r['market'] in ('team_cards','team_total_cards'): return 'team_cards'
+              return None
+          def implied(o): return 1/o if o else None
+          def pair_devig(rows):
+              # Pair opposite sides at same market/team/line. This gives B fair probability; it is NOT independent A.
+              idx={}
+              for r in rows:
+                  k=(r['market'],r.get('team'),r.get('description'),r.get('line'))
+                  idx.setdefault(k,[]).append(r)
+              for vals in idx.values():
+                  for r in vals:
+                      opp=[x for x in vals if str(x['side']).lower()!=str(r['side']).lower()]
+                      if opp:
+                          q=implied(r['ref']); qo=implied(opp[0]['ref']); r['market_prob_devig']=q/(q+qo) if q and qo else None
+                      else:r['market_prob_devig']=None
+              return rows
 
           today=now.date().isoformat(); football=[]; volley=[]; errors=[]
           sports=get('/sports')
@@ -80,22 +99,46 @@ jobs:
                   try:
                       avail=get(f'/sports/{sk}/events/{eid}/markets')
                       raw=(avail.get('markets') or avail.get('data') or []) if isinstance(avail,dict) else avail
-                      keys=[x.get('key') if isinstance(x,dict) else str(x) for x in (raw or [])]
-                      keys=[x for x in keys if x]
-                      if isfoot:wanted=[k for k in keys if k in ('totals','btts','both_teams_to_score','total_cards','team_total_cards','team_cards')]
+                      keys=[x.get('key') if isinstance(x,dict) else str(x) for x in (raw or [])]; keys=[x for x in keys if x]
+                      # Production scope: football goals match/team + cards match/team. No BTTS. Volley set handicap only.
+                      if isfoot:wanted=[k for k in keys if k in ('totals','total_cards','team_total_cards','team_cards')]
                       else:wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
                       if not wanted:continue
                       odds=get(f'/sports/{sk}/events/{eid}/odds?markets={",".join(wanted)}')
-                      item={'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':summarize(market_rows(odds,set(wanted)))}
+                      rows=pair_devig(summarize(market_rows(odds,set(wanted))))
+                      for r in rows:r['family']=family(r,'volleyball' if isvolley else 'football')
+                      item={'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':rows}
                       (football if isfoot else volley).append(item)
                   except Exception as ex:errors.append(f'{sk}:{eid}:{ex}')
 
+          # Selection policy is persisted with every scan so downstream model/admin cannot silently revert to first-found-market logic.
+          policy={
+            'football_market_families':['match_goals','team_goals','match_cards','team_cards'],
+            'volleyball_market_families':['set_handicap'],
+            'compare_markets_within_match':True,
+            'rule':'Never select a market merely because it was detected first. For every football match compare all available goal O/U (match and both teams) against all available card O/U (match and both teams). Independent A probability must be compared with de-vig PropLine B probability, price and variance. Retain the best risk/value trade-off for that match before global ranking.',
+            'required_for_value':['model_probability','market_prob_devig','edge','ev','context_confidence'],
+            'cards_require_referee':True,
+            'volleyball_requires_venue_host_context':True,
+            'missing_independent_A':'NO_BET',
+            'daily_top_n':10,
+            'top10_rule':'Rank the ten strongest validated values across football and volleyball only after within-match market comparison. Different market families compete directly; do not reserve slots by sport or market.',
+            'ticket_rule':'Choose 2 or max 3 strongest genuine values from Top 10; target combined odds 2.00-3.00; never add filler.'
+          }
+          # Current scanner supplies B. A fields are explicit null until independent model/context module fills them; null A can never become BET.
+          candidates=[]
+          for sport,items in [('football',football),('volleyball',volley)]:
+              for x in items:
+                  for r in x['rows']:
+                      if not r.get('family'):continue
+                      c={'sport':sport,'league':x['league'],'event_id':x['event_id'],'match':f"{x['home']} - {x['away']}",**r,
+                         'model_probability':None,'edge':None,'ev':None,'context_confidence':None,'status':'NO_BET_A_REQUIRED'}
+                      candidates.append(c)
+          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':[],'errors':errors,
+                  'note':'top10 remains empty until independent A probabilities/context are populated; PropLine odds alone are never labelled value.'}
           os.makedirs('scan-output',exist_ok=True)
-          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','football':football,'volleyball':volley,'errors':errors}
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
-
-          # Discord receives only a compact operational summary. Full A/B rows stay in the artifact.
-          summary=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} matchs | Volley: {len(volley)} matchs',f'Erreurs API: {len(errors)}','B = PropLine. Tableau complet sauvegardé en artifact.','A = stats/contexte; arbitre obligatoire pour cartons; lieu obligatoire volley.','Sélection finale: 2–3 jambes, cote 2.00–3.00, NO BET si qualité insuffisante.']
+          summary=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)}',f'Candidats marchés: {len(candidates)}',f'Erreurs API: {len(errors)}','FOOT: buts match + buts équipe + cartons match + cartons équipe.','Chaque match: marchés mis en concurrence avant Top 10 global.','A indépendant absent = NO BET. Aucun classement par les cotes seules.']
           post_summary('\n'.join(summary))
           PY
       - name: Upload complete A-B JSON
