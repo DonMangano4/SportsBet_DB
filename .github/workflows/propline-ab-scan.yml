@@ -15,8 +15,8 @@ jobs:
       - name: Scan PropLine markets and build A-B table
         run: |
           python - <<'PY'
-          import json, os, urllib.request
-          from datetime import datetime, timezone
+          import json, os, urllib.request, urllib.error, time
+          from datetime import datetime
           from statistics import median
           from zoneinfo import ZoneInfo
 
@@ -26,7 +26,7 @@ jobs:
           KEY=os.environ['PROPLINE_KEY'].strip(); HOOK=os.environ.get('DISCORD_WEBHOOK','').strip()
           BASE='https://api.prop-line.com/v1'
           def get(path):
-              req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.0'})
+              req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.1'})
               with urllib.request.urlopen(req,timeout=35) as r:return json.loads(r.read())
           def dec(x):
               try:x=float(x)
@@ -35,13 +35,14 @@ jobs:
           def localday(v):
               try:return datetime.fromisoformat(str(v).replace('Z','+00:00')).astimezone(TZ).date().isoformat()
               except:return str(v)[:10]
-          def post(text):
+          def post_summary(text):
               print(text)
               if not HOOK:return
-              for i in range(0,len(text),1900):
-                  data=json.dumps({'content':text[i:i+1900]}).encode()
-                  req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.0'})
-                  urllib.request.urlopen(req,timeout=30).read()
+              data=json.dumps({'content':text[:1900]}).encode()
+              req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.1'})
+              try: urllib.request.urlopen(req,timeout=30).read()
+              except urllib.error.HTTPError as e:
+                  print(f'Discord non-fatal HTTP {e.code}; scan/artifact remain valid')
           def market_rows(payload,wanted):
               rows=[]
               for b in payload.get('bookmakers') or []:
@@ -53,16 +54,17 @@ jobs:
                       for o in m.get('outcomes') or []:
                           price=dec(o.get('price'))
                           if not price:continue
-                          rows.append({'market':mk,'team':team,'side':o.get('name'),'line':o.get('point'),'odds':price,'book':book})
+                          rows.append({'market':mk,'team':team,'side':o.get('name'),'description':o.get('description'),'line':o.get('point'),'odds':price,'book':book})
               return rows
           def summarize(rows):
               groups={}
               for r in rows:
-                  k=(r['market'],r['team'],r['side'],r['line']);groups.setdefault(k,[]).append(r)
+                  k=(r['market'],r['team'],r['side'],r['description'],r['line']);groups.setdefault(k,[]).append(r)
               out=[]
               for k,v in groups.items():
-                  prices=[x['odds'] for x in v]; out.append({'market':k[0],'team':k[1],'side':k[2],'line':k[3],'books':len(v),'ref':median(prices),'best':max(prices)})
-              return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['line']),str(x['side'])))
+                  prices=[x['odds'] for x in v]
+                  out.append({'market':k[0],'team':k[1],'side':k[2],'description':k[3],'line':k[4],'books':len(v),'ref':median(prices),'best':max(prices)})
+              return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['description']),str(x['line']),str(x['side'])))
 
           today=now.date().isoformat(); football=[]; volley=[]; errors=[]
           sports=get('/sports')
@@ -76,20 +78,12 @@ jobs:
                   if localday(e.get('commence_time') or e.get('start_time'))!=today:continue
                   eid=e.get('id'); home=e.get('home_team'); away=e.get('away_team')
                   try:
-                      # Ask market discovery first: PropLine is source of truth for available keys.
                       avail=get(f'/sports/{sk}/events/{eid}/markets')
-                      keys=[]
-                      if isinstance(avail,dict):
-                          raw=avail.get('markets') or avail.get('data') or []
-                      else: raw=avail
-                      for x in raw or []:
-                          keys.append(x.get('key') if isinstance(x,dict) else str(x))
+                      raw=(avail.get('markets') or avail.get('data') or []) if isinstance(avail,dict) else avail
+                      keys=[x.get('key') if isinstance(x,dict) else str(x) for x in (raw or [])]
                       keys=[x for x in keys if x]
-                      if isfoot:
-                          # Agreed families only. Exact keys are discovered, never guessed as available.
-                          wanted=[k for k in keys if k in ('totals','btts','both_teams_to_score','total_cards','team_total_cards','team_cards')]
-                      else:
-                          wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
+                      if isfoot:wanted=[k for k in keys if k in ('totals','btts','both_teams_to_score','total_cards','team_total_cards','team_cards')]
+                      else:wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
                       if not wanted:continue
                       odds=get(f'/sports/{sk}/events/{eid}/odds?markets={",".join(wanted)}')
                       item={'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':summarize(market_rows(odds,set(wanted)))}
@@ -100,27 +94,15 @@ jobs:
           result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','football':football,'volleyball':volley,'errors':errors}
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
 
-          lines=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} matchs | Volley: {len(volley)} matchs','**B = cotes PropLine uniquement.** A = analyse statistique/contextuelle à croiser avant sélection.','']
-          for label,items in [('⚽ FOOT',football),('🏐 VOLLEY',volley)]:
-              lines.append(f'**{label}**')
-              for x in items:
-                  lines.append(f"• {x['home']} – {x['away']}")
-                  # Keep useful Over/Under/handicap rows; output remains candidate table, not a bet recommendation.
-                  shown=0
-                  for r in x['rows']:
-                      side=str(r['side']).lower()
-                      if side not in ('over','under') and r['line'] is None:continue
-                      who=f" {r['team']}" if r['team'] else ''
-                      lines.append(f"  B | {r['market']}{who} {r['side']} {r['line']} | ref {r['ref']:.2f} | best {r['best']:.2f} | {r['books']} book(s)")
-                      shown+=1
-                      if shown>=12:break
-              lines.append('')
-          lines += ['**Règles de sélection J1**','A/B obligatoire; lieu/pays hôte obligatoire en volley; arbitre obligatoire avant pari cartons; pas de remplissage; 2–3 jambes seulement; cible combinée 2.00–3.00; si qualité insuffisante = NO BET.']
-          post('\n'.join(lines))
+          # Discord receives only a compact operational summary. Full A/B rows stay in the artifact.
+          summary=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} matchs | Volley: {len(volley)} matchs',f'Erreurs API: {len(errors)}','B = PropLine. Tableau complet sauvegardé en artifact.','A = stats/contexte; arbitre obligatoire pour cartons; lieu obligatoire volley.','Sélection finale: 2–3 jambes, cote 2.00–3.00, NO BET si qualité insuffisante.']
+          post_summary('\n'.join(summary))
           PY
       - name: Upload complete A-B JSON
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: propline-ab-${{ github.run_id }}
           path: scan-output/propline-ab-latest.json
+          if-no-files-found: warn
           retention-days: 14
