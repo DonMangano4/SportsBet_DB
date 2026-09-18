@@ -131,10 +131,10 @@ const latestDailyTickets: TicketInput[] = [
     { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Pologne – Bulgarie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Pologne -1,5 set", odds: 1.65, status: "lost", score: "2-3", rationale: "✕ Perdu : la Pologne s’est inclinée 2-3 et n’a pas couvert le handicap de -1,5 set" },
     { sport: "Football", eventName: "AC Milan – SL Benfica", marketType: "Les deux équipes marquent", selectionLabel: "Oui — les deux équipes marquent", odds: 1.57, status: "lost", score: "0-2", rationale: "✕ Perdu : Benfica s’est imposé 2-0 et l’AC Milan n’a pas marqué" },
   ] },
-  { externalId: "daily-2026-09-17", ticketDate: "2026-09-17", title: "Combiné J1", status: "pending", totalOdds: 2.46, source: "capture", sport: "Multi-sports", note: "Combiné du jour · importé depuis 20260917 J1.PNG", selections: [
-    { sport: "Football", eventName: "Juventus FC – NEC Nijmegen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Juventus FC +1,5 but", odds: 1.24, status: "pending", rationale: "• En attente : la Juventus doit inscrire au moins 2 buts" },
-    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovaquie – Grèce", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Grèce -1,5 set", odds: 1.45, status: "pending", rationale: "• En attente : la Grèce doit couvrir le handicap de -1,5 set" },
-    { sport: "Football", league: "La Liga", eventName: "Real Betis Balompié – Getafe CF", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.37, status: "pending", rationale: "• En attente : le match doit produire au moins 2 buts" },
+  { externalId: "daily-2026-09-17", ticketDate: "2026-09-17", title: "Combiné J1", status: "won", totalOdds: 2.27, source: "capture", sport: "Multi-sports", note: "Combiné J1 gagnant · résultats vérifiés le 18/09/2026", selections: [
+    { sport: "Football", eventName: "Juventus FC – NEC Nijmegen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Juventus FC +1,5 but", odds: 1.24, status: "won", score: "5-0", rationale: "✓ Réussi : la Juventus a inscrit 5 buts (objectif : 2+)" },
+    { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovaquie – Grèce", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Grèce -1,5 set", odds: 1.45, status: "won", score: "1-3", rationale: "✓ Réussi : la Grèce s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
+    { sport: "Football", league: "La Liga", eventName: "Real Betis Balompié – Getafe CF", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "won", score: "1-0 · 7 cartons", referee: "José María Sánchez Martínez · 5,33 cartons/match", rationale: "✓ Réussi : 7 cartons dans le match (objectif : 4+)" },
   ] },
 ];
 
@@ -385,6 +385,39 @@ async function correctVerifiedResults(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function completeWinningJ1(owner: string) {
+  const importKey = "complete-winning-j1-2026-09-17-v16";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  await env.DB.prepare(
+    `UPDATE tickets SET status = 'won', total_odds = 2.27,
+       note = 'Combiné J1 gagnant · résultats vérifiés le 18/09/2026'
+     WHERE owner_email = ? AND external_id = 'daily-2026-09-17'`
+  ).bind(owner).run();
+
+  const updates = [
+    ["Juventus FC +1,5 but", "Football", null, "Juventus FC – NEC Nijmegen", "Buts équipe", "Plus de", 1.5, "Juventus FC +1,5 but", 1.24, "5-0", null, "✓ Réussi : la Juventus a inscrit 5 buts (objectif : 2+)"],
+    ["Grèce -1,5 set", "Volleyball", "Championnat d’Europe", "Slovaquie – Grèce", "Handicap sets", "Pour", -1.5, "Grèce -1,5 set", 1.45, "1-3", null, "✓ Réussi : la Grèce s’est imposée 3-1 et a couvert le handicap de -1,5 set"],
+    ["Plus de 1,5 but", "Football", "La Liga", "Real Betis Balompié – Getafe CF", "Cartons match", "Plus de", 3.5, "Plus de 3,5 cartons", 1.26, "1-0 · 7 cartons", "José María Sánchez Martínez · 5,33 cartons/match", "✓ Réussi : 7 cartons dans le match (objectif : 4+)"],
+  ] as const;
+  for (const [oldLabel, sport, league, eventName, marketType, direction, line, newLabel, odds, score, referee, rationale] of updates) {
+    await env.DB.prepare(
+      `UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?,
+         selection_label = ?, odds = ?, status = 'won', score = ?, referee = ?, rationale = ?
+       WHERE selection_label = ? AND ticket_id = (
+         SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-17'
+       )`
+    ).bind(sport, league, eventName, marketType, direction, line, newLabel, odds, score, referee, rationale, oldLabel, owner).run();
+  }
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 async function completeG1(owner: string) {
   const importKey = "complete-g1-real-madrid-v7";
   const existing = await env.DB.prepare(
@@ -510,6 +543,7 @@ export async function GET() {
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
   await correctVerifiedResults(owner);
+  await completeWinningJ1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
