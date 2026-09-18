@@ -169,3 +169,19 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
     backdrop-filter:blur(8px)!important;
   }
 }
+
+/* Lecture renforcée sur les pages éditoriales, sans masquer entièrement la fresque */
+.lessons-page .lesson-summary article,
+.lessons-page .lesson-card,
+.story-page .story-hero,
+.story-page .storyline article,
+.faq-page .faq-list details{
+  background:linear-gradient(112deg,rgba(3,13,20,.91),rgba(5,24,34,.84))!important;
+  backdrop-filter:blur(12px)!important;
+  box-shadow:0 18px 46px rgba(0,0,0,.3)!important;
+  border:1px solid rgba(155,220,255,.22)!important;
+}
+.lessons-page .lesson-card{background:linear-gradient(105deg,rgba(4,16,24,.94),rgba(5,27,38,.86))!important}
+.story-page .story-hero{background:linear-gradient(108deg,rgba(3,13,20,.94),rgba(7,34,47,.82))!important}
+.lessons-page p,.lessons-page small,.story-page p,.faq-page .faq-list details p{color:#d7e3e8}
+.faq-page .faq-list summary{color:#f1f7f9}
