@@ -18,6 +18,7 @@ jobs:
           import json, os, urllib.request, urllib.error
           from datetime import datetime
           from statistics import median
+          import csv, io, math, re, unicodedata
           from zoneinfo import ZoneInfo
 
           TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
@@ -71,6 +72,60 @@ jobs:
               if r['market'] in ('team_cards','team_total_cards'): return 'team_cards'
               return None
           def implied(o): return 1/o if o else None
+          def norm(s):
+              s=unicodedata.normalize('NFKD',str(s or '')).encode('ascii','ignore').decode().lower()
+              s=re.sub(r'\\b(fc|afc|cf|sc|club|calcio|football)\\b',' ',s)
+              return re.sub(r'[^a-z0-9]','',s)
+          ALIASES={'espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid','heartofmidlothian':'hearts','spvgggreutherfurth':'greutherfurth','1fcmagdeburg':'magdeburg'}
+          def tkey(s): return ALIASES.get(norm(s),norm(s))
+          FD_CODES=['E0','E1','E2','E3','SC0','D1','D2','I1','I2','SP1','SP2','F1','F2','N1','B1','P1','T1']
+          def load_fd():
+              allrows=[]
+              for code in FD_CODES:
+                  for folder,sw in [('2627',1.0),('2526',0.72)]:
+                      try:
+                          req=urllib.request.Request(f'https://www.football-data.co.uk/mmz4281/{folder}/{code}.csv',headers={'User-Agent':'SportsBet_DB/A-1.0'})
+                          with urllib.request.urlopen(req,timeout=20) as rr: raw=rr.read().decode('utf-8-sig',errors='replace')
+                          for x in csv.DictReader(io.StringIO(raw)):
+                              if x.get('HomeTeam') and x.get('AwayTeam') and x.get('FTHG') not in ('',None) and x.get('FTAG') not in ('',None):
+                                  x['_season_weight']=sw; allrows.append(x)
+                      except Exception as ex: print('FD non-fatal',code,folder,ex)
+              return allrows
+          def team_form(name,allrows):
+              target=tkey(name); vals=[]
+              for i,x in enumerate(reversed(allrows)):
+                  try:
+                      if tkey(x['HomeTeam'])==target: gf,ga=int(float(x['FTHG'])),int(float(x['FTAG']))
+                      elif tkey(x['AwayTeam'])==target: gf,ga=int(float(x['FTAG'])),int(float(x['FTHG']))
+                      else: continue
+                      vals.append((gf,ga,float(x['_season_weight'])))
+                      if len(vals)>=12: break
+                  except: pass
+              if len(vals)<5:return None
+              ws=[(.88**i)*v[2] for i,v in enumerate(vals)]; sw=sum(ws)
+              return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw}
+          def pois_over(lam,line):
+              k=int(float(line)+.5)
+              return 1-sum(math.exp(-lam)*lam**i/math.factorial(i) for i in range(k))
+          def model_goal_probability(r,hf,af):
+              if not hf or not af or r.get('line') is None:return None
+              side=str(r.get('side','')).lower(); line=float(r['line'])
+              if side not in ('over','under'):return None
+              if r['family']=='match_goals':
+                  lam=max(.2,min(6.0,.5*(hf['gf']+af['ga'])+.5*(af['gf']+hf['ga'])))
+              elif r['family']=='team_goals':
+                  desc=' '.join(str(r.get(x) or '') for x in ('team','market_description','description'))
+                  if tkey(r.get('team'))==tkey('') and not desc:return None
+                  ishome=tkey(hf.get('_name','')) in tkey(desc) if hf.get('_name') else False
+                  isaway=tkey(af.get('_name','')) in tkey(desc) if af.get('_name') else False
+                  if tkey(r.get('team'))==tkey(hf.get('_name','')): ishome=True
+                  if tkey(r.get('team'))==tkey(af.get('_name','')): isaway=True
+                  if ishome: lam=max(.15,min(4.5,.62*hf['gf']+.38*af['ga']))
+                  elif isaway: lam=max(.15,min(4.5,.62*af['gf']+.38*hf['ga']))
+                  else:return None
+              else:return None
+              p=pois_over(lam,line)
+              return p if side=='over' else 1-p
           def pair_devig(rows):
               # Pair opposite sides at same market/team/line. This gives B fair probability; it is NOT independent A.
               idx={}
@@ -86,6 +141,7 @@ jobs:
               return rows
 
           today=now.date().isoformat(); football=[]; volley=[]; errors=[]
+          fdrows=load_fd()
           sports=get('/sports')
           for s in sports:
               sk=str(s.get('key','')); title=s.get('title') or sk
@@ -125,20 +181,48 @@ jobs:
             'top10_rule':'Rank the ten strongest validated values across football and volleyball only after within-match market comparison. Different market families compete directly; do not reserve slots by sport or market.',
             'ticket_rule':'Choose 2 or max 3 strongest genuine values from Top 10; target combined odds 2.00-3.00; never add filler.'
           }
-          # Current scanner supplies B. A fields are explicit null until independent model/context module fills them; null A can never become BET.
+          # A v1: independent Football-Data model for football goal markets. Cards and volleyball remain hard NO_BET until their required context modules exist.
           candidates=[]
           for sport,items in [('football',football),('volleyball',volley)]:
               for x in items:
+                  hf=team_form(x['home'],fdrows) if sport=='football' else None
+                  af=team_form(x['away'],fdrows) if sport=='football' else None
+                  if hf:hf['_name']=x['home']
+                  if af:af['_name']=x['away']
                   for r in x['rows']:
                       if not r.get('family'):continue
+                      mp=model_goal_probability(r,hf,af) if sport=='football' and r['family'] in ('match_goals','team_goals') else None
+                      bp=r.get('market_prob_devig')
+                      edge=(mp-bp) if mp is not None and bp is not None else None
+                      ev=(mp*r['best']-1) if mp is not None and r.get('best') else None
+                      n=min(hf['n'],af['n']) if hf and af else 0
+                      conf=min(1.0,.55+.04*n) if mp is not None else None
+                      if mp is None:
+                          reason='REFEREE_A_REQUIRED' if r['family'] in ('match_cards','team_cards') else ('VENUE_SET_A_REQUIRED' if sport=='volleyball' else 'INDEPENDENT_A_REQUIRED')
+                          status='NO_BET_'+reason
+                      elif bp is None:
+                          reason='DEVIG_PAIR_REQUIRED'; status='NO_BET_'+reason
+                      elif edge>=.06 and ev>=.05 and conf>=.75:
+                          reason='A_B_VALUE'; status='BET'
+                      elif edge>=.025 and ev>=.01:
+                          reason='MARGINAL_VALUE'; status='WATCH'
+                      else:
+                          reason='EDGE_OR_EV_INSUFFICIENT'; status='NO_BET'
                       c={'sport':sport,'league':x['league'],'event_id':x['event_id'],'match':f"{x['home']} - {x['away']}",**r,
-                         'model_probability':None,'edge':None,'ev':None,'context_confidence':None,'status':'NO_BET_A_REQUIRED'}
+                         'model_probability':mp,'edge':edge,'ev':ev,'context_confidence':conf,'status':status,'reason':reason}
                       candidates.append(c)
-          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':[],'errors':errors,
-                  'note':'top10 remains empty until independent A probabilities/context are populated; PropLine odds alone are never labelled value.'}
+          # One best validated market per match first, then global ranking. This prevents first-found-market anchoring.
+          eligible=[z for z in candidates if z['status']=='BET']
+          best_by_match={}
+          for z in eligible:
+              score=(z.get('ev') or -9)+(z.get('edge') or -9)*.5
+              if z['match'] not in best_by_match or score>best_by_match[z['match']][0]:best_by_match[z['match']]=(score,z)
+          top10=[v[1] for v in sorted(best_by_match.values(),key=lambda q:q[0],reverse=True)[:10]]
+          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'errors':errors,
+                  'note':'A v1 is active for football goal markets. Card markets require referee/team-card A and volleyball requires venue/set-form A, so those remain NO_BET until implemented.'}
           os.makedirs('scan-output',exist_ok=True)
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
-          summary=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)}',f'Candidats marchés: {len(candidates)}',f'Erreurs API: {len(errors)}','FOOT: buts match + buts équipe + cartons match + cartons équipe.','Chaque match: marchés mis en concurrence avant Top 10 global.','A indépendant absent = NO BET. Aucun classement par les cotes seules.']
+          summary=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)}',f'Candidats marchés: {len(candidates)}',f'Top 10 A/B validé: {len(top10)}',f'Erreurs API: {len(errors)}','FOOT: buts match + buts équipe + cartons match + cartons équipe.','Chaque match: marchés mis en concurrence avant Top 10 global.','A football buts actif; cartes/volley restent NO BET si contexte A requis absent.','Aucun classement par les cotes seules.']
           post_summary('\n'.join(summary))
           PY
       - name: Upload complete A-B JSON
