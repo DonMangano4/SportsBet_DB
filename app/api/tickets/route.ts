@@ -34,8 +34,8 @@ const seedTickets: TicketInput[] = [
     { sport: "Football", eventName: "Manchester United – Ipswich Town", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Manchester United +1,5 but", odds: 1.40, status: "won", score: "5-2" },
   ] },
   { externalId: "capture-2026-08-30-b", ticketDate: "2026-08-30", title: "Combiné mixte du 30/08", status: "lost", totalOdds: 2.63, source: "capture", selections: [
-    { sport: "Football", eventName: "AS Monaco – Olympique Marseille", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.21, status: "won", score: "2-0" },
-    { sport: "Football", eventName: "FC Famalicão – Gil Vicente FC", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.44, status: "lost", score: "0-0", rationale: "✕ Perdu : le match s’est terminé 0-0\n• Erreur d’analyse : la ligne basse de +1,5 a été considérée comme suffisamment sûre sans preuve offensive assez forte des deux équipes\n• Leçon : ne pas jouer un over uniquement parce que le seuil paraît accessible ; exiger des occasions et une dynamique de buts concordantes" },
+    { sport: "Football", league: "Ligue 1", eventName: "AS Monaco – Olympique Marseille", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.21, status: "won", score: "2-0" },
+    { sport: "Football", league: "Liga Portugal", eventName: "FC Famalicão – Gil Vicente FC", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.44, status: "lost", score: "0-0", rationale: "✕ Perdu : le match s’est terminé 0-0\n• Erreur d’analyse : la ligne basse de +1,5 a été considérée comme suffisamment sûre sans preuve offensive assez forte des deux équipes\n• Leçon : ne pas jouer un over uniquement parce que le seuil paraît accessible ; exiger des occasions et une dynamique de buts concordantes" },
     { sport: "Football", eventName: "SS Lazio – Genoa CFC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "SS Lazio +0,5 but", odds: 1.36, status: "won", score: "1-0" },
     { sport: "Football", eventName: "Cagliari Calcio – Inter Milan", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Inter Milan +0,5 but", odds: 1.11, status: "won", score: "0-1" },
   ] },
@@ -45,27 +45,27 @@ const seedTickets: TicketInput[] = [
       { marketType: "Buts équipe", selectionLabel: "SL Benfica +1,5 but", direction: "Plus de", line: 1.5 },
       { marketType: "Buts match", selectionLabel: "Moins de 6,5 buts", direction: "Moins de", line: 6.5 },
     ] },
-    { sport: "Football", eventName: "FC Copenhagen – Sonderjyske", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Copenhagen +1,5 but", odds: 1.35, status: "won", score: "3-1", confidence: 8, valueScore: 7 },
+    { sport: "Football", league: "Superliga", eventName: "FC Copenhagen – Sonderjyske", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Copenhagen +1,5 but", odds: 1.35, status: "won", score: "3-1", confidence: 8, valueScore: 7 },
   ] },
   { externalId: "20001414051", ticketDate: "2026-09-01", ticketTime: "11:50", title: "Combiné football & volley du 01/09", status: "won", totalOdds: 2.63, source: "capture", sport: "Multi-sports", selections: [
     { sport: "Football", eventName: "Al-Hilal SFC – Al-Ahli SFC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Hilal SFC +1,5 but", odds: 1.47, status: "won", score: "3-0" },
-    { sport: "Football", eventName: "FC Zurich – BSC Young Boys", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "BSC Young Boys +1,5 but", odds: 1.40, status: "won", score: "2-4" },
+    { sport: "Football", league: "Super League", eventName: "FC Zurich – BSC Young Boys", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "BSC Young Boys +1,5 but", odds: 1.40, status: "won", score: "2-4" },
     { sport: "Volley", eventName: "Belgique (F) – Allemagne (F)", marketType: "Handicap sets", direction: "Plus de", line: 1.5, selectionLabel: "Allemagne (F) +1,5 set", odds: 1.28, status: "won", score: "2-3" },
   ] },
   { externalId: "current-2026-09-02", ticketDate: "2026-09-02", title: "Combiné en cours", status: "lost", totalOdds: 3.05, source: "capture", selections: [
-    { sport: "Football", eventName: "US Sassuolo Calcio – Frosinone", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "US Sassuolo Calcio +1,5 but", odds: 1.78, status: "lost", score: "1-1", rationale: "✕ Perdu : Sassuolo n’a inscrit qu’un but (objectif : 2+)\n• Erreur d’analyse : la cote élevée signalait déjà une vraie incertitude sur la capacité de Sassuolo à marquer deux fois\n• Leçon : pour une équipe irrégulière, préférer +0,5 but ou écarter le match plutôt que forcer un objectif de 2+" },
-    { sport: "Football", eventName: "Grasshoppers – FC St. Gallen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC St. Gallen +1,5 but", odds: 1.53, status: "lost", score: "2-0", rationale: "✕ Perdu : Saint-Gall n’a pas marqué (objectif : 2+)\n• Erreur d’analyse : demander deux buts à l’équipe visiteuse concentrait tout le risque sur son efficacité offensive hors de ses bases\n• Leçon : vérifier séparément la production à l’extérieur ; sans avantage net, choisir une ligne plus basse ou ne pas jouer" },
-    { sport: "Football", eventName: "Falkirk – Rangers FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Rangers FC +0,5 but", odds: 1.12, status: "won", score: "1-2", rationale: "✓ Réussi : les Rangers ont inscrit 2 buts et remporté la rencontre" },
+    { sport: "Football", league: "Coppa Italia", eventName: "US Sassuolo Calcio – Frosinone", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "US Sassuolo Calcio +1,5 but", odds: 1.78, status: "lost", score: "1-1", rationale: "✕ Perdu : Sassuolo n’a inscrit qu’un but (objectif : 2+)\n• Erreur d’analyse : la cote élevée signalait déjà une vraie incertitude sur la capacité de Sassuolo à marquer deux fois\n• Leçon : pour une équipe irrégulière, préférer +0,5 but ou écarter le match plutôt que forcer un objectif de 2+" },
+    { sport: "Football", league: "Super League", eventName: "Grasshoppers – FC St. Gallen", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC St. Gallen +1,5 but", odds: 1.53, status: "lost", score: "2-0", rationale: "✕ Perdu : Saint-Gall n’a pas marqué (objectif : 2+)\n• Erreur d’analyse : demander deux buts à l’équipe visiteuse concentrait tout le risque sur son efficacité offensive hors de ses bases\n• Leçon : vérifier séparément la production à l’extérieur ; sans avantage net, choisir une ligne plus basse ou ne pas jouer" },
+    { sport: "Football", league: "Premiership", eventName: "Falkirk – Rangers FC", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Rangers FC +0,5 but", odds: 1.12, status: "won", score: "1-2", rationale: "✓ Réussi : les Rangers ont inscrit 2 buts et remporté la rencontre" },
   ] },
 ];
 
 const septemberHistoryImport: TicketInput[] = [
   { externalId: "daily-2026-09-03", ticketDate: "2026-09-03", title: "Double du 03/09", status: "lost", totalOdds: 2.13, source: "capture", note: "Importé depuis 20260903.PNG", selections: [
     { sport: "Football", eventName: "RSC Anderlecht – KV Kortrijk", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "RSC Anderlecht +1,5 but", odds: 1.47, status: "lost", score: "1-0", rationale: "✕ Perdu : Anderlecht a gagné 1-0 mais n’a inscrit qu’un but\n• Erreur d’analyse : la supériorité attendue a été confondue avec une garantie de volume offensif\n• Leçon : une victoire probable ne justifie pas automatiquement 2+ buts ; comparer le marché victoire/double chance au marché buts équipe" },
-    { sport: "Football", eventName: "Al-Diriyah – Al-Qadsiah FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Qadsiah FC +1,5 but", odds: 1.45, status: "won", score: "0-2" },
+    { sport: "Football", league: "Saudi Pro League", eventName: "Al-Diriyah – Al-Qadsiah FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Qadsiah FC +1,5 but", odds: 1.45, status: "won", score: "0-2" },
   ] },
   { externalId: "daily-2026-09-04", ticketDate: "2026-09-04", title: "Double du 04/09", status: "lost", totalOdds: 2.06, source: "capture", note: "Importé depuis 20260904.PNG", selections: [
-    { sport: "Football", eventName: "Galatasaray – Konyaspor", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Galatasaray +1,5 but", odds: 1.47, status: "lost", score: "1-0" },
+    { sport: "Football", league: "Süper Lig", eventName: "Başakşehir – Galatasaray", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Galatasaray +1,5 but", odds: 1.47, status: "won", score: "2-3", rationale: "✓ Réussi : Galatasaray a inscrit 3 buts à Başakşehir (objectif : 2+)" },
     { sport: "Football", eventName: "Ipswich Town – Liverpool FC", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Liverpool FC +1,5 but", odds: 1.40, status: "won", score: "0-2" },
   ] },
   { externalId: "daily-2026-09-05", ticketDate: "2026-09-05", title: "Ticket série J2", status: "won", totalOdds: 2.24, source: "capture", note: "Benfica 2+ / Leeds 2+ cartons / Volos 2+ cartons · importé depuis 20260905.PNG", selections: [
@@ -87,8 +87,8 @@ const septemberHistoryImport: TicketInput[] = [
 
 const recentHistoryImport: TicketInput[] = [
   { externalId: "daily-2026-09-08", ticketDate: "2026-09-08", title: "Combiné F1", status: "won", totalOdds: 2.14, source: "capture", note: "Importé depuis 20260908 F1.PNG", selections: [
-    { sport: "Football", eventName: "Al-Ittihad", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ittihad +1,5 but", odds: 1.36, status: "won", rationale: "✓ Réussi : Al-Ittihad a inscrit au moins 2 buts" },
-    { sport: "Football", eventName: "Borussia Dortmund", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Borussia Dortmund +1,5 but", odds: 1.57, status: "won", score: "3-2", rationale: "✓ Réussi : Dortmund a inscrit 3 buts (objectif : 2+)" },
+    { sport: "Football", league: "Saudi Pro League", eventName: "Al-Ittihad FC – Al-Fayha", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ittihad +1,5 but", odds: 1.36, status: "won", score: "2-1", rationale: "✓ Réussi : Al-Ittihad a inscrit 2 buts contre Al-Fayha (objectif : 2+)" },
+    { sport: "Football", league: "Ligue des champions", eventName: "Borussia Dortmund – Villarreal", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Borussia Dortmund +1,5 but", odds: 1.57, status: "won", score: "3-2", rationale: "✓ Réussi : Dortmund a inscrit 3 buts contre Villarreal (objectif : 2+)" },
   ] },
   { externalId: "daily-2026-09-09", ticketDate: "2026-09-09", title: "Combiné F2", status: "won", totalOdds: 2.59, source: "capture", note: "Le visuel indique A2, renommé F2 selon la chronologie de la série · importé depuis 20260909 F2.PNG", selections: [
     { sport: "Football", eventName: "FC Barcelona", marketType: "Buts équipe", direction: "Plus de", line: 2.5, selectionLabel: "FC Barcelona +2,5 buts", odds: 1.29, status: "won", score: "5 buts", rationale: "✓ Réussi : Barcelone a inscrit 5 buts (objectif : 3+)" },
@@ -101,9 +101,9 @@ const recentHistoryImport: TicketInput[] = [
     { sport: "Football", eventName: "FC Bayern München", marketType: "Buts équipe", direction: "Plus de", line: 2.5, selectionLabel: "Bayern +2,5 buts", odds: 1.27, status: "won", score: "5 buts", rationale: "✓ Réussi : le Bayern a largement dépassé l’objectif avec 5 buts" },
   ] },
   { externalId: "daily-2026-09-11", ticketDate: "2026-09-11", title: "Combiné F4", status: "lost", totalOdds: 2.02, source: "capture", note: "Importé depuis 20260911 F4.PNG", selections: [
-    { sport: "Football", league: "Süper Lig", eventName: "Beşiktaş", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Beşiktaş +1,5 but", odds: 1.33, status: "won", rationale: "✓ Réussi : Beşiktaş a inscrit au moins 2 buts" },
-    { sport: "Football", eventName: "Al-Ahli", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ahli +1,5 but", odds: 1.31, status: "won", rationale: "✓ Réussi : Al-Ahli a inscrit au moins 2 buts" },
-    { sport: "Football", eventName: "AZ Alkmaar", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.16, status: "lost", score: "1-1", rationale: "✕ Perdu : AZ Alkmaar n’a inscrit qu’un but (objectif : 2+)\n• Erreur d’analyse : la cote de 1,16 a été assimilée à de la sécurité alors que le pari exigeait toujours deux buts\n• Leçon : éliminer les petites cotes sans marge statistique ; elles augmentent peu le combiné mais peuvent le faire perdre entièrement" },
+    { sport: "Football", league: "Süper Lig", eventName: "Beşiktaş – Erzurumspor", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Beşiktaş +1,5 but", odds: 1.33, status: "won", score: "3-0", rationale: "✓ Réussi : Beşiktaş a inscrit 3 buts contre Erzurumspor (objectif : 2+)" },
+    { sport: "Football", league: "Saudi Pro League", eventName: "Al-Ahli – Al-Hazem", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Ahli +1,5 but", odds: 1.31, status: "won", score: "3-1", rationale: "✓ Réussi : Al-Ahli a inscrit 3 buts contre Al-Hazem (objectif : 2+)" },
+    { sport: "Football", league: "Eredivisie", eventName: "AZ Alkmaar – Willem II", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "AZ Alkmaar +1,5 but", odds: 1.16, status: "lost", score: "1-1", rationale: "✕ Perdu : AZ Alkmaar n’a inscrit qu’un but contre Willem II (objectif : 2+)\n• Erreur d’analyse : la cote de 1,16 a été assimilée à de la sécurité alors que le pari exigeait toujours deux buts\n• Leçon : éliminer les petites cotes sans marge statistique ; elles augmentent peu le combiné mais peuvent le faire perdre entièrement" },
   ] },
   { externalId: "daily-2026-09-12", ticketDate: "2026-09-12", title: "Combiné G1", status: "lost", totalOdds: 2.19, source: "capture", note: "Importé depuis 20260912 G1.PNG · troisième sélection complétée manuellement", selections: [
     { sport: "Football", eventName: "Borussia Dortmund", marketType: "Buts équipe", direction: "Moins de", line: 3.5, selectionLabel: "Borussia Dortmund -3,5 buts", odds: 1.39, status: "won", score: "3 buts", rationale: "✓ Réussi : Dortmund est resté sous 3,5 buts" },
@@ -482,6 +482,43 @@ async function deepenLostTicketLessons(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function correctLeaguesFixturesAndScores(owner: string) {
+  const importKey = "leagues-fixtures-scores-v19";
+  const existing = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, importKey).first();
+  if (existing) return;
+
+  const updates = [
+    ["capture-2026-08-30-b", "Plus de 1,5 but", "AS Monaco – Olympique Marseille", "AS Monaco – Olympique Marseille", "Ligue 1", "2-0", null],
+    ["capture-2026-08-30-b", "Plus de 1,5 but", "FC Famalicão – Gil Vicente FC", "FC Famalicão – Gil Vicente FC", "Liga Portugal", "0-0", null],
+    ["200014020893", "FC Copenhagen +1,5 but", "FC Copenhagen – Sonderjyske", "FC Copenhagen – Sonderjyske", "Superliga", "3-1", null],
+    ["20001414051", "BSC Young Boys +1,5 but", "FC Zurich – BSC Young Boys", "FC Zurich – BSC Young Boys", "Super League", "2-4", null],
+    ["current-2026-09-02", "US Sassuolo Calcio +1,5 but", "US Sassuolo Calcio – Frosinone", "US Sassuolo Calcio – Frosinone", "Coppa Italia", "1-1", null],
+    ["current-2026-09-02", "FC St. Gallen +1,5 but", "Grasshoppers – FC St. Gallen", "Grasshoppers – FC St. Gallen", "Super League", "2-0", null],
+    ["current-2026-09-02", "Rangers FC +0,5 but", "Falkirk – Rangers FC", "Falkirk – Rangers FC", "Premiership", "1-2", null],
+    ["daily-2026-09-03", "Al-Qadsiah FC +1,5 but", "Al-Diriyah – Al-Qadsiah FC", "Al-Diriyah – Al-Qadsiah FC", "Saudi Pro League", "0-2", null],
+    ["daily-2026-09-04", "Galatasaray +1,5 but", "Galatasaray", "Başakşehir – Galatasaray", "Süper Lig", "2-3", "✓ Réussi : Galatasaray a inscrit 3 buts à Başakşehir (objectif : 2+)"],
+    ["daily-2026-09-08", "Al-Ittihad +1,5 but", "Al-Ittihad", "Al-Ittihad FC – Al-Fayha", "Saudi Pro League", "2-1", "✓ Réussi : Al-Ittihad a inscrit 2 buts contre Al-Fayha (objectif : 2+)"],
+    ["daily-2026-09-08", "Borussia Dortmund +1,5 but", "Borussia Dortmund", "Borussia Dortmund – Villarreal", "Ligue des champions", "3-2", "✓ Réussi : Dortmund a inscrit 3 buts contre Villarreal (objectif : 2+)"],
+    ["daily-2026-09-11", "Beşiktaş +1,5 but", "Beşiktaş", "Beşiktaş – Erzurumspor", "Süper Lig", "3-0", "✓ Réussi : Beşiktaş a inscrit 3 buts contre Erzurumspor (objectif : 2+)"],
+    ["daily-2026-09-11", "Al-Ahli +1,5 but", "Al-Ahli", "Al-Ahli – Al-Hazem", "Saudi Pro League", "3-1", "✓ Réussi : Al-Ahli a inscrit 3 buts contre Al-Hazem (objectif : 2+)"],
+    ["daily-2026-09-11", "AZ Alkmaar +1,5 but", "AZ Alkmaar", "AZ Alkmaar – Willem II", "Eredivisie", "1-1", "✕ Perdu : AZ Alkmaar n’a inscrit qu’un but contre Willem II (objectif : 2+)\n• Erreur d’analyse : la cote de 1,16 a été assimilée à de la sécurité alors que le pari exigeait toujours deux buts\n• Leçon : éliminer les petites cotes sans marge statistique ; elles augmentent peu le combiné mais peuvent le faire perdre entièrement"],
+  ] as const;
+  for (const [externalId, label, oldEventName, eventName, league, score, rationale] of updates) {
+    await env.DB.prepare(
+      `UPDATE selections SET event_name = ?, league = ?, score = ?, rationale = COALESCE(?, rationale)
+       WHERE selection_label = ? AND ticket_id = (
+         SELECT id FROM tickets WHERE owner_email = ? AND external_id = ?
+       ) AND event_name = ?`
+    ).bind(eventName, league, score, rationale, label, owner, externalId, oldEventName).run();
+  }
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 async function completeG1(owner: string) {
   const importKey = "complete-g1-real-madrid-v7";
   const existing = await env.DB.prepare(
@@ -610,6 +647,7 @@ export async function GET() {
   await completeWinningJ1(owner);
   await refineEuropeanCompetitionsAndPolandAnalysis(owner);
   await deepenLostTicketLessons(owner);
+  await correctLeaguesFixturesAndScores(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
