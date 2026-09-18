@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-09-17",
+  "updated_at": "2026-09-18",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -13,7 +13,16 @@
       "result": "LOSS - the three goal legs won, Koln card leg failed",
       "error": "A low-priced card leg was treated as a safety leg without enough independent disciplinary validation.",
       "rule": "Cards are never a filler or safety market. Validate BOTH teams' card profiles, the referee and cards-per-match profile, match context, line and price. Compare the card bet against goal alternatives from the same match before selection.",
-      "checks_required": ["both_team_card_profiles","referee","referee_cards_per_match","competition_context","line_price","independent_probability","devig_market_probability","same_match_goal_alternatives"]
+      "checks_required": [
+        "both_team_card_profiles",
+        "referee",
+        "referee_cards_per_match",
+        "competition_context",
+        "line_price",
+        "independent_probability",
+        "devig_market_probability",
+        "same_match_goal_alternatives"
+      ]
     },
     {
       "period": "early_methodology",
@@ -23,7 +32,14 @@
       "result": "Methodology error identified in post-mortem",
       "error": "The engine focused on attractive overs/extra legs and did not compare safer scenario-covering unders such as team U4.5.",
       "rule": "For every goal candidate compare relevant overs and protective unders. Prefer the market that covers more realistic score scenarios when its price still contributes genuine value. Never add a fragile leg merely to raise combined odds.",
-      "checks_required": ["team_over_lines","team_under_lines","match_over_under_lines","scenario_coverage","price_vs_probability","no_filler"]
+      "checks_required": [
+        "team_over_lines",
+        "team_under_lines",
+        "match_over_under_lines",
+        "scenario_coverage",
+        "price_vs_probability",
+        "no_filler"
+      ]
     },
     {
       "ticket": "H2",
@@ -35,7 +51,16 @@
       "error": "Referee signal was overweighted relative to the current disciplinary profiles of the teams.",
       "context": "Referee Fabio Maresca was tracked around 5.02 cards per match, but referee average alone did not justify the line.",
       "rule": "A high-card referee is a context feature, not proof of value. Team card rates, opponent interaction, competition/game state, line, price and independent probability must all support the selection.",
-      "checks_required": ["referee","referee_cards_per_match","home_card_rate","away_card_rate","recent_card_form","game_context","independent_probability","devig_market_probability"]
+      "checks_required": [
+        "referee",
+        "referee_cards_per_match",
+        "home_card_rate",
+        "away_card_rate",
+        "recent_card_form",
+        "game_context",
+        "independent_probability",
+        "devig_market_probability"
+      ]
     },
     {
       "ticket": "H2",
@@ -46,7 +71,15 @@
       "result": "LOSS - Inter scored 5",
       "error": "A protective-looking under was selected without sufficiently penalising elite attacking ceiling and game-state/comeback volatility.",
       "rule": "Protective unders are not automatically safe. Before a team U3.5/U4.5, model attacking ceiling, opponent defensive weakness, expected game state and tail probability of a high-scoring outcome. Compare directly with available overs and other markets.",
-      "checks_required": ["attacking_ceiling","opponent_defence","recent_goal_distribution","game_state_risk","high_score_tail_probability","over_under_comparison","price_vs_probability"]
+      "checks_required": [
+        "attacking_ceiling",
+        "opponent_defence",
+        "recent_goal_distribution",
+        "game_state_risk",
+        "high_score_tail_probability",
+        "over_under_comparison",
+        "price_vs_probability"
+      ]
     },
     {
       "ticket": "I2",
@@ -58,7 +91,16 @@
       "error": "The price/strength signal was treated too independently from venue and tournament context.",
       "context": "Match played in Sofia, Bulgaria. Bulgaria were the host nation.",
       "rule": "For national-team volleyball, exact venue and host nation are mandatory pre-bet variables. If the opponent is the host nation, apply HOME_HOST_RISK. Never validate an away favourite -1.5/-2.5 from odds consensus alone; require independent set-level edge after host adjustment.",
-      "checks_required": ["venue_city_country","host_nation","home_crowd_context","recent_set_level_form","opponent_set_resistance","opponent_quality","independent_probability","devig_market_probability"]
+      "checks_required": [
+        "venue_city_country",
+        "host_nation",
+        "home_crowd_context",
+        "recent_set_level_form",
+        "opponent_set_resistance",
+        "opponent_quality",
+        "independent_probability",
+        "devig_market_probability"
+      ]
     },
     {
       "ticket": "I2",
@@ -69,7 +111,15 @@
       "result": "LOSS - AC Milan 0-2 Benfica",
       "error": "BTTS was accepted without sufficiently strong independent validation for BOTH teams to score.",
       "rule": "Historical lesson retained even though BTTS is no longer in production scope: any two-sided scoring market requires separate scoring validation for each team. Market consensus alone is insufficient.",
-      "checks_required": ["home_team_scoring_probability","away_team_scoring_probability","both_defensive_profiles","attacking_availability","competition_context","independent_probability","devig_market_probability"]
+      "checks_required": [
+        "home_team_scoring_probability",
+        "away_team_scoring_probability",
+        "both_defensive_profiles",
+        "attacking_availability",
+        "competition_context",
+        "independent_probability",
+        "devig_market_probability"
+      ]
     },
     {
       "date": "2026-09-17",
@@ -79,13 +129,33 @@
       "result": "Process lesson before settlement",
       "error": "The scanner could anchor on the first attractive market instead of asking whether another market on the same match offers a better probability/price/variance trade-off.",
       "rule": "Every football match must compare match goal O/U, both team goal O/U, match card O/U and both team card O/U. Markets from the same match compete. Select the best validated risk/value trade-off before the global Top 10; the user should not need to point out the alternative.",
-      "checks_required": ["all_goal_markets","all_team_goal_markets","all_card_markets","all_team_card_markets","independent_probability","devig_market_probability","edge","ev","variance","same_match_market_ranking"]
+      "checks_required": [
+        "all_goal_markets",
+        "all_team_goal_markets",
+        "all_card_markets",
+        "all_team_card_markets",
+        "independent_probability",
+        "devig_market_probability",
+        "edge",
+        "ev",
+        "variance",
+        "same_match_market_ranking"
+      ]
     }
   ],
   "hard_filters": {
     "full_scan_first": "Do not build the ticket before all today's football and volleyball fixtures and agreed markets have been scanned.",
-    "football_scope": ["match_goals_over_under","home_team_goals_over_under","away_team_goals_over_under","match_cards_over_under","home_team_cards_over_under","away_team_cards_over_under"],
-    "volleyball_scope": ["set_handicap"],
+    "football_scope": [
+      "match_goals_over_under",
+      "home_team_goals_over_under",
+      "away_team_goals_over_under",
+      "match_cards_over_under",
+      "home_team_cards_over_under",
+      "away_team_cards_over_under"
+    ],
+    "volleyball_scope": [
+      "set_handicap"
+    ],
     "cards": "No BET without both team card profiles plus referee/context validation and independent probability.",
     "volleyball_venue": "Exact venue/host context mandatory. Host-opponent risk must adjust aggressive favourite handicaps.",
     "odds_consensus": "PropLine B is a market reference, never sufficient evidence of value by itself.",
@@ -100,7 +170,58 @@
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
     "large_edges": "Very large calculated edges are a warning signal requiring data/model sanity checks, not automatic BETs.",
     "no_bet_storage": "Persist rejected candidates and reasons so rejection quality can be audited later.",
-    "performance": ["ROI_yield","hit_rate_by_market_and_league","calibration","Brier_or_log_loss","CLV_when_available"]
+    "performance": [
+      "ROI_yield",
+      "hit_rate_by_market_and_league",
+      "calibration",
+      "Brier_or_log_loss",
+      "CLV_when_available"
+    ]
   },
-  "daily_pipeline": ["PropLine full scan","complete per-match table","independent A context/model","A-vs-B de-vig comparison","within-match market competition","global Top 10 values","2-3 leg final proposal","Betano availability/price validation","official ticket","post-settlement audit"]
+  "daily_pipeline": [
+    "PropLine full scan",
+    "complete per-match table",
+    "independent A context/model",
+    "A-vs-B de-vig comparison",
+    "within-match market competition",
+    "global Top 10 values",
+    "2-3 leg final proposal",
+    "Betano availability/price validation",
+    "official ticket",
+    "post-settlement audit"
+  ],
+  "current_series": {
+    "series": "J",
+    "objective": "5 consecutive wins",
+    "progress": "1/5",
+    "j1": {
+      "date": "2026-09-17",
+      "status": "WON",
+      "note": "User kept Betis-Getafe over 3.5 cards instead of the alternative over 1.5 goals; J1 passed."
+    },
+    "j2": {
+      "date": "2026-09-18",
+      "status": "POSTED",
+      "legs": [
+        {
+          "event": "Brentford FC - Chelsea FC",
+          "selection": "Over 2.5 match goals",
+          "betano_odds": 1.47
+        },
+        {
+          "event": "SpVgg Greuther Furth - 1. FC Magdeburg",
+          "selection": "Over 2.5 match goals",
+          "betano_odds": 1.5
+        }
+      ],
+      "combined_odds": 2.2
+    }
+  },
+  "engine_state": {
+    "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
+    "B_definition": "PropLine market odds transformed to implied/de-vig probability.",
+    "ab_rule": "Only label BET when independent A exists, paired/de-vig B exists, edge/EV thresholds pass and confidence is sufficient. Missing required A context remains NO_BET.",
+    "within_match": "Markets compete within each match before global Top 10.",
+    "betano": "Final availability/price validation only; not the primary discovery source."
+  }
 }
