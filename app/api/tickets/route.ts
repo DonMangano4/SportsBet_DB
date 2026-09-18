@@ -136,6 +136,10 @@ const latestDailyTickets: TicketInput[] = [
     { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Slovaquie – Grèce", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Grèce -1,5 set", odds: 1.45, status: "won", score: "1-3", rationale: "✓ Réussi : la Grèce s’est imposée 3-1 et a couvert le handicap de -1,5 set" },
     { sport: "Football", league: "La Liga", eventName: "Real Betis Balompié – Getafe CF", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.26, status: "won", score: "1-0 · 7 cartons", referee: "José María Sánchez Martínez · 5,33 cartons/match", rationale: "✓ Réussi : 7 cartons dans le match (objectif : 4+)" },
   ] },
+  { externalId: "daily-2026-09-18", ticketDate: "2026-09-18", title: "Combiné J2", status: "pending", totalOdds: 2.20, source: "capture", note: "Combiné du jour · importé depuis 20260918 J2(1).PNG", selections: [
+    { sport: "Football", league: "Premier League", eventName: "Brentford FC – Chelsea FC", marketType: "Buts match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 buts", odds: 1.47, status: "pending", rationale: "• En attente : le match doit produire au moins 3 buts" },
+    { sport: "Football", league: "2. Bundesliga", eventName: "SpVgg Greuther Fürth – 1. FC Magdeburg", marketType: "Buts match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 buts", odds: 1.50, status: "pending", rationale: "• En attente : le match doit produire au moins 3 buts" },
+  ] },
 ];
 
 function json(data: unknown, status = 200) {
@@ -320,6 +324,18 @@ async function importLatestDailyTickets(owner: string) {
     `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
      ON CONFLICT(owner_email, import_key) DO NOTHING`
   ).bind(owner, importKey, new Date().toISOString()).run();
+}
+
+async function importJ2AndNormalizeVolleyball(owner: string) {
+  const importKey = "daily-ticket-2026-09-18-j2-and-volleyball-v20";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  const ticket = latestDailyTickets.find((item) => item.externalId === "daily-2026-09-18");
+  if (ticket) await insertTicket(owner, ticket);
+  await env.DB.prepare(`UPDATE selections SET sport = 'Volleyball' WHERE sport = 'Volley' AND ticket_id IN (SELECT id FROM tickets WHERE owner_email = ?)`)
+    .bind(owner).run();
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`)
+    .bind(owner, importKey, new Date().toISOString()).run();
 }
 
 async function correctVerifiedResults(owner: string) {
@@ -643,6 +659,7 @@ export async function GET() {
   await renameHistoricalSeries(owner);
   await importRecentHistory(owner);
   await importLatestDailyTickets(owner);
+  await importJ2AndNormalizeVolleyball(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
