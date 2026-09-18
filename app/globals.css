@@ -102,17 +102,31 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 .glass-card,.hero-card,.kpi-grid article,.current-ticket,.recent-full-card,.stats-card,.create-card{background:rgba(5,16,24,.26);backdrop-filter:blur(3px);box-shadow:0 12px 32px rgba(0,0,0,.1)}
 .tracking-banner{background:linear-gradient(100deg,rgba(5,18,27,.38),rgba(12,48,66,.28),rgba(6,17,24,.24));backdrop-filter:blur(3px)}
 .sidebar{background:rgba(5,16,23,.42)}
-.topbar{background:rgba(5,15,22,.14)}
+.topbar{background:transparent;backdrop-filter:none;border-bottom-color:transparent}
+.topbar h1{display:inline-flex;padding:9px 14px;border:1px solid rgba(155,220,255,.2);border-radius:11px;background:rgba(4,16,24,.62);backdrop-filter:blur(8px);box-shadow:0 9px 28px rgba(0,0,0,.18)}
+.ticket-name{display:flex!important;align-items:center;gap:8px}.ticket-name svg{flex:0 0 auto;color:#9bdcff}
 .recent-selection>b{display:grid;justify-items:end;min-width:88px;font-size:20px}.recent-selection>b small{display:block;color:#e8f5fb;font:600 11px Arial,sans-serif;margin-top:3px;white-space:nowrap}.referee-inline{display:block!important;color:#9bdcff!important;margin-top:5px!important;white-space:normal!important}.player-caricature{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(155,220,255,.14);border:1px solid rgba(155,220,255,.42);font-size:19px;filter:grayscale(.15)}
-.recent-selection{grid-template-columns:36px 1fr auto}
+.recent-selection{grid-template-columns:auto 1fr auto}
 .selection-result{white-space:nowrap}
-.team-logos{position:relative;flex:0 0 42px;width:42px;height:38px;display:flex;align-items:center;justify-content:center}
+.team-logos{flex:0 0 auto;width:auto;min-width:38px;height:38px;display:flex;gap:6px;align-items:center;justify-content:flex-start}
 .team-logos img{width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 3px 7px rgba(0,0,0,.45))}
-.team-logos.paired img{position:absolute;width:30px;height:30px}
-.team-logos.paired img:first-child{left:0;top:1px;z-index:2}
-.team-logos.paired img:last-child{right:0;bottom:0;z-index:1}
-.recent-selection>.team-logos{width:36px;flex-basis:36px;height:34px}
+.team-logos.paired{width:70px;flex-basis:70px}
+.team-logos.paired img{width:30px;height:30px}
+.recent-selection>.team-logos{width:auto;min-width:32px;flex-basis:auto;height:34px}
+.recent-selection>.team-logos.paired{width:62px;flex-basis:62px}
 .recent-selection>.team-logos img{width:29px;height:29px}
+.history-selection{grid-template-columns:76px 1fr 58px 46px 116px}
+
+/* Leçons : lecture guidée du résultat vers la règle à retenir */
+.lesson-list{grid-template-columns:1fr;gap:16px}
+.lesson-card{display:grid;grid-template-columns:118px 1fr;padding:0;overflow:hidden;border:1px solid rgba(155,220,255,.19);background:linear-gradient(105deg,rgba(5,18,27,.78),rgba(4,14,21,.58))!important;backdrop-filter:blur(9px)!important}
+.lesson-number{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:100%;padding:24px 16px;color:#ff8589;background:linear-gradient(180deg,rgba(218,71,78,.17),rgba(68,25,31,.08));border-right:1px solid rgba(255,255,255,.08)}
+.lesson-number span{font-size:10px;font-weight:800;letter-spacing:.13em}
+.lesson-body{padding:22px 26px}.lesson-body>h3{margin-top:10px}.lesson-points{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}
+.lesson-point{padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.lesson-point>span{display:block;margin-bottom:7px;color:#9bdcff;font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.lesson-point p{margin:0;color:#d5cdbf;line-height:1.55}.lesson-point-0{border-top-color:rgba(223,98,104,.72)}.lesson-point-1{border-top-color:rgba(239,167,90,.72)}.lesson-point-2{border-top-color:rgba(88,201,137,.72)}
+@media(max-width:760px){.history-selection{grid-template-columns:64px 1fr 45px}.lesson-card{grid-template-columns:1fr}.lesson-number{min-height:auto;flex-direction:row;justify-content:flex-start;padding:14px 18px;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}.lesson-points{grid-template-columns:1fr}.lesson-body{padding:19px}}
 
 /* Contenus totalement transparents */
 .dashboard .glass-card,.dashboard .current-ticket,.dashboard .recent-full-card,.tracking-banner,.stats-card,.success-chart-card,.create-card,.ticket-card,.lesson-card,.lesson-summary article,.story-hero,.storyline article,.faq-list details,.account-card{background:transparent!important;background-image:none!important;backdrop-filter:none!important;box-shadow:none!important}
