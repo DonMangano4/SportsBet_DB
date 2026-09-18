@@ -142,19 +142,21 @@ function statMarketLabel(marketType: string, direction?: string, line?: number) 
 }
 function normalizedSport(sport: string) { return /^(?:Volley|Volleyball)$/i.test(sport) ? "Volleyball" : sport; }
 const seriesNames: Record<string, string> = { A:"Agüero", B:"Best", C:"Cannavaro", D:"Drogba", E:"Eto’o", F:"Figo", G:"Gattuso", H:"Henry", I:"Ibrahimović", J:"Jorginho", K:"Kaká", L:"Lewandowski", M:"Maldini", N:"Nedvěd", O:"Özil", P:"Pirlo", Q:"Quaresma", R:"Ronaldo", S:"Shevchenko", T:"Totti", U:"Umtiti", V:"Vieri", W:"Weah", X:"Xavi", Y:"Yashin", Z:"Zidane" };
-const monthlySeriesNames: Record<string, string[]> = {
-  "2026-08": ["Adriano", "Bebeto", "Cafu", "Dida", "Edmílson", "Falcão", "Garrincha", "Hulk", "Jairzinho", "Kaká", "Lúcio", "Marcelo", "Neymar", "Oscar", "Pelé", "Raphinha", "Rivaldo", "Romário", "Sócrates", "Thiago Silva", "Vini Jr", "Willian", "Zico"],
-  "2026-09": ["Adriano", "Bebeto", "Cafu", "Dida", "Edmílson", "Falcão", "Garrincha", "Hulk", "Jairzinho", "Kaká", "Lúcio", "Marcelo", "Neymar", "Oscar", "Pelé", "Raphinha", "Rivaldo", "Romário", "Sócrates", "Thiago Silva", "Vini Jr", "Willian", "Zico"],
-  "2026-10": ["Anelka", "Benzema", "Cantona", "Desailly", "Evra", "Fontaine", "Griezmann", "Henry", "Kanté", "Lizarazu", "Mbappé", "Nasri", "Papin", "Platini", "Ribéry", "Thuram", "Trezeguet", "Umtiti", "Varane", "Vieira", "Zidane"],
-  "2026-11": ["Baggio", "Baresi", "Buffon", "Cannavaro", "Del Piero", "Gattuso", "Inzaghi", "Maldini", "Nesta", "Pirlo", "Riva", "Rossi", "Tardelli", "Totti", "Vieri", "Zambrotta", "Zoff"],
+const brazilSeriesNames: Record<string, string> = { A:"Adriano", B:"Bebeto", C:"Cafu", D:"Dida", E:"Edmílson", F:"Falcão", G:"Garrincha", H:"Hulk", I:"Ismaily", J:"Jairzinho", K:"Kaká", L:"Lúcio", M:"Marcelo", N:"Neymar", O:"Oscar", P:"Pelé", R:"Rivaldo", S:"Sócrates", T:"Thiago Silva", V:"Vini Jr", W:"Willian", Z:"Zico" };
+const frenchSeriesNames: Record<string, string> = { A:"Anelka", B:"Benzema", C:"Cantona", D:"Desailly", E:"Evra", F:"Fontaine", G:"Griezmann", H:"Henry", I:"Ikoné", J:"Jallet", K:"Kanté", L:"Lizarazu", M:"Mbappé", N:"Nasri", O:"Olise", P:"Papin", R:"Ribéry", S:"Saliba", T:"Thuram", U:"Umtiti", V:"Varane", W:"Wahi", Y:"Yoro", Z:"Zidane" };
+const italianSeriesNames: Record<string, string> = { A:"Albertini", B:"Baggio", C:"Cannavaro", D:"Del Piero", E:"Esposito", F:"Fagioli", G:"Gattuso", I:"Inzaghi", J:"Jorginho", K:"Kean", L:"Locatelli", M:"Maldini", N:"Nesta", O:"Orsolini", P:"Pirlo", Q:"Quagliarella", R:"Rossi", S:"Scirea", T:"Totti", U:"Udogie", V:"Vieri", Z:"Zoff" };
+const monthlySeriesNames: Record<string, Record<string, string>> = {
+  "2026-08": brazilSeriesNames,
+  "2026-09": brazilSeriesNames,
+  "2026-10": frenchSeriesNames,
+  "2026-11": italianSeriesNames,
 };
 function displayTicketTitle(title: string, ticketDate?: string) {
   const match = title.match(/^(?:Combiné|Ticket série|Ticket)\s+([A-Z]+)(\d+)$/i);
   if (!match) return title;
   const letter = match[1].toUpperCase();
   const theme = ticketDate ? monthlySeriesNames[ticketDate.slice(0, 7)] : undefined;
-  const alphabetIndex = Math.max(0, letter.charCodeAt(0) - 65);
-  return `${theme?.[alphabetIndex % theme.length] || seriesNames[letter] || letter} ${match[2]}`;
+  return `${theme?.[letter] || seriesNames[letter] || letter} ${match[2]}`;
 }
 function leagueFlag(league?: string) {
   if (!league) return "🌐";
