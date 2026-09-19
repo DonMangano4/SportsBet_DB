@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-09-18",
+  "updated_at": "2026-09-19",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -141,6 +141,25 @@
         "variance",
         "same_match_market_ranking"
       ]
+    },
+    {
+      "ticket": "J2",
+      "date": "2026-09-18",
+      "sport": "Football",
+      "event": "Brentford-Chelsea + Greuther Furth-Magdeburg",
+      "selection": "Brentford-Chelsea over 2.5 @1.47 + Greuther Furth-Magdeburg over 2.5 @1.50",
+      "result": "LOSS - Brentford-Chelsea 3-0 won; Greuther Furth-Magdeburg 1-1 lost; combined 2.20 lost",
+      "error": "The ticket moved away from the project's historically simpler football baseline by requiring three goals in both legs. Furth-Magdeburg produced two goals, which would have validated over 1.5 but not over 2.5.",
+      "rule": "Return to simple production fundamentals. Football goal bets are capped at over 1.5 match goals; do not escalate to over 2.5 merely to obtain a larger individual price. Cards remain eligible only with referee + both-team disciplinary validation. Volleyball remains set handicap only with venue/host + set-form validation. Reach target combined odds through multiple independently strong simple legs, never by increasing a goal threshold.",
+      "checks_required": [
+        "football_goal_line_max_over_1_5",
+        "no_threshold_escalation_for_price",
+        "cards_referee_and_team_profiles",
+        "volleyball_venue_host_set_form",
+        "independent_A",
+        "devig_B",
+        "no_filler"
+      ]
     }
   ],
   "hard_filters": {
@@ -164,7 +183,9 @@
     "top10": "Rank the 10 strongest validated values across football and volleyball after within-match comparison; no quotas by sport or market.",
     "ticket": "Choose 2 or maximum 3 genuine values; target combined odds 2.00-3.00; no filler.",
     "loss_streak": "After two consecutive losing tickets stop and reassess before posting another ticket.",
-    "postmortem": "Every losing ticket must be reviewed. Generalisable failure modes must be added to this file and converted into engine checks."
+    "postmortem": "Every losing ticket must be reviewed. Generalisable failure modes must be added to this file and converted into engine checks.",
+    "football_goal_ceiling": "Production football goal selections may use Over 0.5 team goals or Over 1.5 match goals; never Over 2.5+ match goals for the final ticket unless this rule is explicitly revised after backtesting.",
+    "fundamentals": "Prioritise simple high-coverage markets: match Over 1.5 goals maximum, validated cards, and volleyball set handicaps. Do not chase price by raising thresholds."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -191,31 +212,16 @@
     "post-settlement audit"
   ],
   "current_series": {
-    "series": "J",
+    "series": "K",
     "objective": "5 consecutive wins",
-    "progress": "1/5",
-    "j1": {
-      "date": "2026-09-17",
-      "status": "WON",
-      "note": "User kept Betis-Getafe over 3.5 cards instead of the alternative over 1.5 goals; J1 passed."
+    "progress": "0/5",
+    "previous": {
+      "series": "J",
+      "j1": "WON",
+      "j2": "LOST",
+      "ended": "2026-09-18"
     },
-    "j2": {
-      "date": "2026-09-18",
-      "status": "POSTED",
-      "legs": [
-        {
-          "event": "Brentford FC - Chelsea FC",
-          "selection": "Over 2.5 match goals",
-          "betano_odds": 1.47
-        },
-        {
-          "event": "SpVgg Greuther Furth - 1. FC Magdeburg",
-          "selection": "Over 2.5 match goals",
-          "betano_odds": 1.5
-        }
-      ],
-      "combined_odds": 2.2
-    }
+    "next_ticket": "K1"
   },
   "engine_state": {
     "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
