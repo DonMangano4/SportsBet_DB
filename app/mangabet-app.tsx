@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, BookOpen, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
+import { AlertTriangle, BarChart3, BookOpen, CalendarDays, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
@@ -217,6 +217,8 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const [saving, setSaving] = useState(false);
   const [statDimension, setStatDimension] = useState("Marché");
   const [statFilter, setStatFilter] = useState("Tous les paris");
+  const [historyMonth, setHistoryMonth] = useState("2026-09");
+  const [historyDate, setHistoryDate] = useState<string | null>(null);
 
   const loadTickets = async () => {
     setLoading(true);
@@ -289,6 +291,14 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const incompleteCardDetails = drafts.some((draft) => isCardMarket(draft.marketType) && (!draft.referee.trim() || !draft.refereeRate.trim()));
   const dayMatches = useMemo(() => matches.filter((m) => m.date === date), [matches, date]);
   const lostSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections.filter((selection) => selection.status === "lost").map((selection) => ({ ...selection, ticketTitle: ticket.title, ticketDate: ticket.ticket_date }))), [tickets]);
+  const historyMonths = useMemo(() => Array.from(new Set(tickets.map((ticket) => ticket.ticket_date.slice(0, 7)))).sort().reverse(), [tickets]);
+  const visibleHistoryTickets = useMemo(() => tickets.filter((ticket) => ticket.ticket_date.startsWith(historyMonth) && (!historyDate || ticket.ticket_date === historyDate)), [tickets, historyMonth, historyDate]);
+  const historyCalendar = useMemo(() => {
+    const [year, month] = historyMonth.split("-").map(Number);
+    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const leading = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+    return [...Array(leading).fill(null), ...Array.from({ length: days }, (_, index) => `${historyMonth}-${String(index + 1).padStart(2, "0")}`)];
+  }, [historyMonth]);
 
   const updateDraft = (index: number, key: keyof DraftSelection, value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, [key]: value, ...(key === "sport" ? { marketType: value === "Volleyball" ? "Handicap sets" : value === "Basketball" ? "Vainqueur du match" : "Buts équipe", league: "Toutes", eventName: "" } : {}) } : item));
   const submitTicket = async () => {
@@ -366,7 +376,8 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
 
         {view === "history" && <div className="content">
           <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div>{isAdmin && <button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Publier</button>}</div>
-          {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : <div className="history-list">{tickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
+          {!loading && <section className="glass-card history-calendar"><div className="calendar-toolbar"><div><CalendarDays size={19} /><strong>Choisir une date</strong></div><select aria-label="Mois de l’historique" value={historyMonth} onChange={(event) => { setHistoryMonth(event.target.value); setHistoryDate(null); }}>{historyMonths.map((month) => <option key={month} value={month}>{new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`))}</option>)}</select>{historyDate && <button onClick={() => setHistoryDate(null)}>Tout le mois</button>}</div><div className="calendar-weekdays">{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => <span key={day}>{day}</span>)}</div><div className="calendar-grid">{historyCalendar.map((day, index) => day ? <button key={day} className={`${historyDate === day ? "active" : ""} ${tickets.some((ticket) => ticket.ticket_date === day) ? "has-ticket" : ""}`} onClick={() => setHistoryDate(historyDate === day ? null : day)}><span>{Number(day.slice(-2))}</span>{tickets.filter((ticket) => ticket.ticket_date === day).slice(0, 3).map((ticket) => <i key={ticket.id} className={statusMeta[ticket.status]?.cls} />)}</button> : <span key={`empty-${index}`} />)}</div></section>}
+          {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : visibleHistoryTickets.length ? <div className="history-list">{visibleHistoryTickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
             <div className="ticket-summary-row"><button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
               <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong className="ticket-name"><FileText size={17} />{displayTicketTitle(ticket.title, ticket.ticket_date)}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
             </button>{isAdmin && <button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button>}</div>
@@ -374,7 +385,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
               <TeamLogos selection={s} /><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
               {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"} {selectionOutcome(s)}</span>}
             </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
-          </article>)}</div>}
+          </article>)}</div> : <div className="glass-card empty">Aucun combiné pour cette date.</div>}
         </div>}
 
         {view === "stats" && <div className="content">
