@@ -149,17 +149,22 @@
       "event": "Brentford-Chelsea + Greuther Furth-Magdeburg",
       "selection": "Brentford-Chelsea over 2.5 @1.47 + Greuther Furth-Magdeburg over 2.5 @1.50",
       "result": "LOSS - Brentford-Chelsea 3-0 won; Greuther Furth-Magdeburg 1-1 lost; combined 2.20 lost",
-      "error": "The ticket moved away from the project's historically simpler football baseline by requiring three goals in both legs. Furth-Magdeburg produced two goals, which would have validated over 1.5 but not over 2.5.",
-      "rule": "Return to simple production fundamentals. Football goal bets are capped at over 1.5 match goals; do not escalate to over 2.5 merely to obtain a larger individual price. Cards remain eligible only with referee + both-team disciplinary validation. Volleyball remains set handicap only with venue/host + set-form validation. Reach target combined odds through multiple independently strong simple legs, never by increasing a goal threshold.",
+      "error": "The engine over-weighted high-scoring history and the apparent goal-friendly profile, while under-weighting price, tactical intent and attacking availability. Requiring three goals in both legs amplified the error.",
+      "rule": "Do not reduce this lesson to 'play Over 1.5 next time'. For every goal candidate validate in order: current statistical form and goal distribution; lineups/attacking absences; tactical intent and likely game state; opponent defensive profile; independent A probability; de-vig B probability; execution price. Historical high-scoring matches are supporting evidence only and must never override current context. Keep the production ceiling at match Over 1.5, but reject even O1.5 when the contextual checks do not support the price.",
       "checks_required": [
-        "football_goal_line_max_over_1_5",
-        "no_threshold_escalation_for_price",
-        "cards_referee_and_team_profiles",
-        "volleyball_venue_host_set_form",
+        "current_goal_distribution",
+        "lineups_and_attacking_absences",
+        "tactical_intent",
+        "likely_game_state",
+        "opponent_defensive_profile",
+        "historical_h2h_context_not_anchor",
         "independent_A",
         "devig_B",
-        "no_filler"
-      ]
+        "execution_price",
+        "football_goal_line_max_over_1_5",
+        "no_threshold_escalation_for_price"
+      ],
+      "context": "Greuther Furth-Magdeburg finished 1-1 after reaching 1-1 by the 22nd minute. The match still generated chances, but finishing/goalkeeper variance prevented a third goal. More importantly, pre-match validation should have checked whether prior spectacular H2H scores were still representative, current tactical intent, and relevant attacking absences instead of treating historical goal volume as sufficient confirmation."
     }
   ],
   "hard_filters": {
@@ -185,7 +190,8 @@
     "loss_streak": "After two consecutive losing tickets stop and reassess before posting another ticket.",
     "postmortem": "Every losing ticket must be reviewed. Generalisable failure modes must be added to this file and converted into engine checks.",
     "football_goal_ceiling": "Production football goal selections may use Over 0.5 team goals or Over 1.5 match goals; never Over 2.5+ match goals for the final ticket unless this rule is explicitly revised after backtesting.",
-    "fundamentals": "Prioritise simple high-coverage markets: match Over 1.5 goals maximum, validated cards, and volleyball set handicaps. Do not chase price by raising thresholds."
+    "fundamentals": "Prioritise simple high-coverage markets: match Over 1.5 goals maximum, validated cards, and volleyball set handicaps. Do not chase price by raising thresholds.",
+    "goal_context_validation": "Before any football goal BET, validate current form/distribution, lineups and attacking absences, tactical intent/game-state expectation, opponent defensive profile, independent A, de-vig B and execution price. Historical high-scoring H2H is supporting evidence only, never a primary trigger."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
