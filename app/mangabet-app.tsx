@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BarChart3, BookOpen, CalendarDays, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
 type Selection = { id: number; sport: string; league?: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[] };
@@ -269,6 +269,15 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const startingCapital = 150;
   const fixedStake = 50;
   const projectedCapital = startingCapital + ticketUnits * fixedStake;
+  const theoreticalProfit = projectedCapital - startingCapital;
+  const capitalEvolution = useMemo(() => {
+    let capital = startingCapital;
+    const chronological = tickets.filter((ticket) => ticket.status === "won" || ticket.status === "lost").slice().sort((a, b) => a.ticket_date.localeCompare(b.ticket_date) || a.id - b.id);
+    return [{ label: "Départ", ticket: "Départ", date: "28/08", capital }].concat(chronological.map((ticket) => {
+      capital += ticket.status === "won" ? (Number(ticket.total_odds) - 1) * fixedStake : -fixedStake;
+      return { label: displayTicketTitle(ticket.title, ticket.ticket_date), ticket: displayTicketTitle(ticket.title, ticket.ticket_date), date: ticket.ticket_date.slice(5).split("-").reverse().join("/"), capital: Number(capital.toFixed(2)) };
+    }));
+  }, [tickets]);
   const recentSettled = settled.slice(0, 10);
   const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
@@ -348,7 +357,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
 
         {view === "dashboard" && <div className="content dashboard">
           <section className="tracking-banner">
-            <div className="tracking-capital"><span className="eyebrow">SUIVI DEPUIS AOÛT 2026</span><h2><em>{formatMoney(startingCapital)}</em> au départ</h2><p>Trois réserves de 50 €, avec une mise fixe de 50 € par combiné.</p><strong>{formatMoney(projectedCapital)} <small>capital théorique actuel</small></strong><small className="disclaimer">Projection fondée sur les résultats enregistrés. Les performances passées ne garantissent pas les résultats futurs.</small></div>
+            <div className="tracking-capital"><span className="eyebrow">SUIVI DEPUIS AOÛT 2026</span><h2><em>{formatMoney(startingCapital)}</em> au départ</h2><p>Trois réserves de 50 €, avec une mise fixe de 50 € par combiné.</p><div className="capital-balance"><strong>{formatMoney(projectedCapital)} <small>capital théorique actuel</small></strong><strong className={theoreticalProfit >= 0 ? "positive" : "negative"}>{theoreticalProfit >= 0 ? "+" : ""}{formatMoney(theoreticalProfit)} <small>bénéfice théorique actuel</small></strong></div><small className="disclaimer">Projection fondée sur les résultats enregistrés. Les performances passées ne garantissent pas les résultats futurs.</small></div>
             <div className="tracking-metrics"><article><span>Série gagnante</span><strong>{currentWinStreak}</strong><small>record {visibleWinStreak}</small></article><article><span>Forme · 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} terminés</small></article><article className={currentLossStreak >= 2 ? "alert" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>maximum {maxLossStreak}</small></article></div>
           </section>
           {current && <section className="glass-card current-ticket">
@@ -385,6 +394,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
 
         {view === "history" && <div className="content">
           <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div>{isAdmin && <button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Publier</button>}</div>
+          {!loading && <section className="glass-card capital-chart-card"><div className="capital-chart-head"><div><span className="eyebrow">MISE FIXE · {formatMoney(fixedStake)}</span><h3>Évolution du capital par combiné</h3><p>Chaque victoire ajoute le bénéfice net de la cote ; chaque défaite retire la mise de 50 €.</p></div><div className="capital-chart-total"><span>Capital actuel</span><strong>{formatMoney(projectedCapital)}</strong><small className={theoreticalProfit >= 0 ? "positive" : "negative"}>{theoreticalProfit >= 0 ? "+" : ""}{formatMoney(theoreticalProfit)} depuis le départ</small></div></div><div className="capital-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={capitalEvolution} margin={{ top: 12, right: 12, left: 4, bottom: 8 }}><defs><linearGradient id="capitalFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#78c8ed" stopOpacity={0.42} /><stop offset="100%" stopColor="#78c8ed" stopOpacity={0.03} /></linearGradient></defs><CartesianGrid stroke="rgba(155,220,255,.09)" vertical={false} /><XAxis dataKey="ticket" tick={{ fill: "#9fb3bc", fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" /><YAxis tickFormatter={(value) => `${value} €`} tick={{ fill: "#9fb3bc", fontSize: 10 }} axisLine={false} tickLine={false} width={58} domain={["auto", "auto"]} /><Tooltip formatter={(value) => [formatMoney(Number(value)), "Capital"]} labelFormatter={(_, payload) => payload?.[0]?.payload ? `${payload[0].payload.label} · ${payload[0].payload.date}` : ""} contentStyle={{ background: "#06131b", border: "1px solid rgba(155,220,255,.25)", borderRadius: 10 }} /><Area type="monotone" dataKey="capital" stroke="#78c8ed" strokeWidth={3} fill="url(#capitalFill)" activeDot={{ r: 5, fill: "#eaf8ff", stroke: "#78c8ed", strokeWidth: 2 }} /></AreaChart></ResponsiveContainer></div></section>}
           {!loading && <section className="glass-card history-calendar"><div className="calendar-toolbar"><div><CalendarDays size={19} /><strong>Choisir une date</strong></div><select aria-label="Mois de l’historique" value={historyMonth} onChange={(event) => { setHistoryMonth(event.target.value); setHistoryDate(null); }}>{historyMonths.map((month) => <option key={month} value={month}>{new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`))}</option>)}</select>{historyDate && <button onClick={() => setHistoryDate(null)}>Tout le mois</button>}</div><div className="calendar-weekdays">{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => <span key={day}>{day}</span>)}</div><div className="calendar-grid">{historyCalendar.map((day, index) => day ? <button key={day} className={`${historyDate === day ? "active" : ""} ${tickets.some((ticket) => ticket.ticket_date === day) ? "has-ticket" : ""}`} onClick={() => setHistoryDate(historyDate === day ? null : day)}><span>{Number(day.slice(-2))}</span>{tickets.filter((ticket) => ticket.ticket_date === day).slice(0, 3).map((ticket) => <i key={ticket.id} className={statusMeta[ticket.status]?.cls} />)}</button> : <span key={`empty-${index}`} />)}</div></section>}
           {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : visibleHistoryTickets.length ? <div className="history-list">{visibleHistoryTickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
             <div className="ticket-summary-row"><button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
