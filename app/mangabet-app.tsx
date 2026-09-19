@@ -26,6 +26,15 @@ const nav = [
 const footballMarkets = ["Buts équipe", "Buts match", "Résultat du match", "Cartons équipe", "Cartons match", "Corners", "Tirs cadrés", "Fautes", "Bet Builder"];
 const basketballMarkets = ["Vainqueur du match", "Handicap points", "Total de points", "Points équipe", "Quart-temps", "Marché joueur"];
 const volleyMarkets = ["Handicap sets", "Total de sets", "Vainqueur du match", "Score exact en sets", "Points équipe", "Total de points"];
+const goalValidationSteps = [
+  "Forme actuelle et distribution réelle des buts",
+  "Compositions probables et absences offensives",
+  "Intention tactique et scénario de match attendu",
+  "Profil défensif de l’adversaire",
+  "Probabilité indépendante A",
+  "Probabilité du marché B après retrait de la marge",
+  "Comparaison avec la cote réellement disponible",
+];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
 const footballLogoSource = "football-logos.cc";
 const teamLogos: Record<string, string> = {
@@ -400,6 +409,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
         {view === "lessons" && <div className="content lessons-page">
           <div className="history-title"><div><span className="eyebrow">RETOUR D’EXPÉRIENCE</span><h2>Leçons des tickets perdus</h2></div><span className={`decision-badge ${currentLossStreak >= 2 ? "stop" : "ready"}`}>{currentLossStreak >= 2 ? "STOP — PAUSE" : "MÉTHODE ACTIVE"}</span></div>
           <section className="lesson-summary"><article className="glass-card"><AlertTriangle size={24} /><div><span>Pertes à ne pas dépasser</span><strong>2 consécutives</strong><small>Au deuxième échec, on interrompt la série et on réévalue.</small></div></article><article className="glass-card"><BookOpen size={24} /><div><span>Erreurs documentées</span><strong>{lostSelections.length}</strong><small>Chaque sélection perdue nourrit la prochaine analyse.</small></div></article></section>
+          <section className="glass-card methodology-rule"><div className="methodology-rule-head"><span className="methodology-icon"><ShieldCheck size={22} /></span><div><span className="eyebrow">PROTOCOLE BUTS · LEÇON J2</span><h3>Un seuil plus bas ne suffit pas à créer une value</h3><p>Avant toute sélection sur les buts, le moteur doit valider ces contrôles dans l’ordre.</p></div></div><ol>{goalValidationSteps.map((step, index) => <li key={step}><span>{String(index + 1).padStart(2, "0")}</span><strong>{step}</strong></li>)}</ol><aside><AlertTriangle size={18} /><p>Les anciens face-à-face très prolifiques sont seulement un indice secondaire. Ils ne doivent jamais déclencher le pari ni remplacer l’analyse du contexte actuel. Même un +1,5 but est rejeté si la cote n’est pas justifiée.</p></aside></section>
           <section className="lesson-list">{lostSelections.length ? lostSelections.map((selection, lessonIndex) => <article className="glass-card lesson-card" key={`${selection.ticketTitle}-${selection.id}`}><div className="lesson-number"><AlertTriangle size={17} /><span>LEÇON {String(lessonIndex + 1).padStart(2, "0")}</span></div><div className="lesson-body"><div className="lesson-meta"><span>{normalizedSport(selection.sport)} · {selection.league || "Ligue non renseignée"}</span><time>{formatDate(selection.ticketDate)}</time></div><h3>{selection.selection_label}</h3><p>{selection.event_name} · {selection.market_type} · cote {formatOdds(selection.odds)}</p>{selection.referee && <small>Arbitre : {selection.referee}</small>}<div className="lesson-points">{(selection.rationale || "Résultat non conforme au scénario prévu.").split("\n").map((point, index) => <div className={`lesson-point lesson-point-${Math.min(index, 2)}`} key={index}><span>{index === 0 ? "Résultat" : index === 1 ? "Erreur" : "À retenir"}</span><p>{point.replace(/^[•✓✕]\s*/, "")}</p></div>)}</div><button onClick={() => { const ticket = tickets.find((item) => item.title === selection.ticketTitle); if (ticket) { setExpanded(ticket.id); setView("history"); } }}>Ouvrir {displayTicketTitle(selection.ticketTitle, selection.ticketDate)}</button></div></article>) : <div className="glass-card empty">Aucune sélection perdue à analyser.</div>}</section>
         </div>}
 
