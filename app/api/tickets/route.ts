@@ -140,6 +140,10 @@ const latestDailyTickets: TicketInput[] = [
     { sport: "Football", league: "Premier League", eventName: "Brentford FC – Chelsea FC", marketType: "Buts match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 buts", odds: 1.47, status: "pending", rationale: "• En attente : le match doit produire au moins 3 buts" },
     { sport: "Football", league: "2. Bundesliga", eventName: "SpVgg Greuther Fürth – 1. FC Magdeburg", marketType: "Buts match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 buts", odds: 1.50, status: "pending", rationale: "• En attente : le match doit produire au moins 3 buts" },
   ] },
+  { externalId: "daily-2026-09-19", ticketDate: "2026-09-19", title: "Combiné K1", status: "pending", totalOdds: 2.18, source: "capture", note: "Combiné du jour · importé depuis 20260919 K1.PNG", selections: [
+    { sport: "Football", league: "Scottish Championship", eventName: "St Johnstone – Falkirk", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.32, status: "pending", rationale: "• En attente : le match doit produire au moins 2 buts\n• Sélection conservée dans la méthode simple du ticket K1" },
+    { sport: "Football", league: "Championship", eventName: "Stoke City – Sheffield United", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.65, status: "pending", referee: "Arbitre non communiqué · ratio indisponible", rationale: "• En attente : le match doit produire au moins 4 cartons\n• Le nom de l’arbitre et son ratio seront complétés dès leur publication officielle" },
+  ] },
 ];
 
 function json(data: unknown, status = 200) {
@@ -336,6 +340,18 @@ async function importJ2AndNormalizeVolleyball(owner: string) {
     .bind(owner).run();
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`)
     .bind(owner, importKey, new Date().toISOString()).run();
+}
+
+async function settleJ2AndImportK1(owner: string) {
+  const importKey = "settle-j2-and-import-k1-2026-09-19-v22";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  await env.DB.prepare(`UPDATE tickets SET status = 'lost', note = 'J2 clôturé : une sélection perdue et une gagnée' WHERE owner_email = ? AND external_id = 'daily-2026-09-18'`).bind(owner).run();
+  await env.DB.prepare(`UPDATE selections SET status = 'lost', score = '1-1', rationale = '✕ Perdu : seulement 2 buts dans le match (objectif : 3+)\n• La rencontre est restée sous la ligne malgré un but de chaque équipe' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 0`).bind(owner).run();
+  await env.DB.prepare(`UPDATE selections SET status = 'won', score = '3-0', rationale = '✓ Réussi : 3 buts dans le match, seuil de plus de 2,5 atteint' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 1`).bind(owner).run();
+  const ticket = latestDailyTickets.find((item) => item.externalId === "daily-2026-09-19");
+  if (ticket) await insertTicket(owner, ticket);
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
 async function correctVerifiedResults(owner: string) {
@@ -660,6 +676,7 @@ export async function GET() {
   await importRecentHistory(owner);
   await importLatestDailyTickets(owner);
   await importJ2AndNormalizeVolleyball(owner);
+  await settleJ2AndImportK1(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
