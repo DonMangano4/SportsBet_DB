@@ -142,7 +142,7 @@ const latestDailyTickets: TicketInput[] = [
   ] },
   { externalId: "daily-2026-09-19", ticketDate: "2026-09-19", title: "Combiné K1", status: "pending", totalOdds: 2.18, source: "capture", note: "Combiné du jour · importé depuis 20260919 K1.PNG", selections: [
     { sport: "Football", league: "Scottish Championship", eventName: "St Johnstone – Falkirk", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.32, status: "pending", rationale: "• En attente : le match doit produire au moins 2 buts\n• Sélection conservée dans la méthode simple du ticket K1" },
-    { sport: "Football", league: "Championship", eventName: "Stoke City – Sheffield United", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.65, status: "pending", referee: "Arbitre non communiqué · ratio indisponible", rationale: "• En attente : le match doit produire au moins 4 cartons\n• Le nom de l’arbitre et son ratio seront complétés dès leur publication officielle" },
+    { sport: "Football", league: "Championship", eventName: "Stoke City – Sheffield United", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.65, status: "pending", referee: "Tim Robinson · 4,80 cartes/match", rationale: "• Tim Robinson est désigné : CardStats relève 4,8 cartes par match\n• Une seconde base le situe également au-dessus de la moyenne avec 4,29 jaunes par match sur 2025/26–2026/27\n• Stoke affiche 2,1 cartes par match et Sheffield United 1,8, soit un cumul théorique de 3,9\n• Sélection intéressante uniquement si Betano maintient une cote offrant une value correcte" },
   ] },
 ];
 
@@ -351,6 +351,16 @@ async function settleJ2AndImportK1(owner: string) {
   await env.DB.prepare(`UPDATE selections SET status = 'won', score = '3-0', rationale = '✓ Réussi : 3 buts dans le match, seuil de plus de 2,5 atteint' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 1`).bind(owner).run();
   const ticket = latestDailyTickets.find((item) => item.externalId === "daily-2026-09-19");
   if (ticket) await insertTicket(owner, ticket);
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
+async function correctJ2ScoresAndK1Referee(owner: string) {
+  const importKey = "correct-j2-scores-and-k1-referee-2026-09-19-v23";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  await env.DB.prepare(`UPDATE selections SET status = 'won', score = '3-0', rationale = '✓ Réussi : Brentford s’est imposé 3-0, soit 3 buts dans le match (objectif : 3+)' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 0`).bind(owner).run();
+  await env.DB.prepare(`UPDATE selections SET status = 'lost', score = '1-1', rationale = '✕ Perdu : seulement 2 buts dans le match (objectif : 3+)\n• Fürth–Magdeburg est resté bloqué à 1-1' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 1`).bind(owner).run();
+  await env.DB.prepare(`UPDATE selections SET referee = 'Tim Robinson · 4,80 cartes/match', rationale = '• Tim Robinson est désigné : CardStats relève 4,8 cartes par match\n• Une seconde base le situe également au-dessus de la moyenne avec 4,29 jaunes par match sur 2025/26–2026/27\n• Stoke affiche 2,1 cartes par match et Sheffield United 1,8, soit un cumul théorique de 3,9\n• Sélection intéressante uniquement si Betano maintient une cote offrant une value correcte' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-19') AND sort_order = 1`).bind(owner).run();
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
@@ -677,6 +687,7 @@ export async function GET() {
   await importLatestDailyTickets(owner);
   await importJ2AndNormalizeVolleyball(owner);
   await settleJ2AndImportK1(owner);
+  await correctJ2ScoresAndK1Referee(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
