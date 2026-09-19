@@ -170,6 +170,7 @@ jobs:
           # Selection policy is persisted with every scan so downstream model/admin cannot silently revert to first-found-market logic.
           policy={
             'football_market_families':['match_goals','team_goals','match_cards','team_cards'],
+            'production_fundamentals':{'match_goals_max_line':1.5,'team_goals_preferred_line':0.5,'cards':'referee + both team profiles required','volleyball':'set handicap + venue/host/set-form required'},
             'volleyball_market_families':['set_handicap'],
             'compare_markets_within_match':True,
             'rule':'Never select a market merely because it was detected first. For every football match compare all available goal O/U (match and both teams) against all available card O/U (match and both teams). Independent A probability must be compared with de-vig PropLine B probability, price and variance. Retain the best risk/value trade-off for that match before global ranking.',
@@ -197,7 +198,9 @@ jobs:
                       ev=(mp*r['best']-1) if mp is not None and r.get('best') else None
                       n=min(hf['n'],af['n']) if hf and af else 0
                       conf=min(1.0,.55+.04*n) if mp is not None else None
-                      if mp is None:
+                      if sport=='football' and r['family']=='match_goals' and r.get('line') is not None and float(r['line'])>1.5:
+                          reason='OUT_OF_SCOPE_GOAL_LINE_GT_1_5'; status='NO_BET_SCOPE'
+                      elif mp is None:
                           reason='REFEREE_A_REQUIRED' if r['family'] in ('match_cards','team_cards') else ('VENUE_SET_A_REQUIRED' if sport=='volleyball' else 'INDEPENDENT_A_REQUIRED')
                           status='NO_BET_'+reason
                       elif bp is None:
