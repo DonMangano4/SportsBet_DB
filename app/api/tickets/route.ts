@@ -364,6 +364,14 @@ async function correctJ2ScoresAndK1Referee(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function enrichJ2MethodologyLesson(owner: string) {
+  const importKey = "enrich-j2-methodology-lesson-v24";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  await env.DB.prepare(`UPDATE selections SET rationale = '✕ Perdu : Fürth–Magdeburg est resté à 1-1 après avoir atteint ce score dès la 22e minute\n• Erreur : le moteur a surpondéré les anciens H2H prolifiques et le profil apparent de buts\n• Sous-pondéré : compositions, absences offensives, intention tactique, scénario de match, défense adverse et prix réel\n• Leçon : ne pas simplement descendre vers +1,5 ; rejeter même cette ligne si le contexte actuel et la cote ne créent pas de value\n• Les anciens H2H restent un indice secondaire, jamais le déclencheur principal' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 1`).bind(owner).run();
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 async function correctVerifiedResults(owner: string) {
   const importKey = "verified-results-2026-08-28-to-09-17-v15";
   const existing = await env.DB.prepare(
@@ -688,6 +696,7 @@ export async function GET() {
   await importJ2AndNormalizeVolleyball(owner);
   await settleJ2AndImportK1(owner);
   await correctJ2ScoresAndK1Referee(owner);
+  await enrichJ2MethodologyLesson(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
