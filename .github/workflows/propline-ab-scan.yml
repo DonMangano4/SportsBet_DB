@@ -170,7 +170,7 @@ jobs:
           # Selection policy is persisted with every scan so downstream model/admin cannot silently revert to first-found-market logic.
           policy={
             'football_market_families':['match_goals','team_goals','match_cards','team_cards'],
-            'production_fundamentals':{'match_goals_max_line':1.5,'team_goals_preferred_line':0.5,'cards':'referee + both team profiles required','volleyball':'set handicap + venue/host/set-form required'},
+            'production_fundamentals':{'match_goals_target_line':1.5,'team_goals_target_lines':[0.5,1.5],'cards':'all match/team lines scanned; referee + both team profiles required for BET','volleyball':'all set handicaps scanned; venue/host/set-form required for BET'},
             'volleyball_market_families':['set_handicap'],
             'compare_markets_within_match':True,
             'rule':'Never select a market merely because it was detected first. For every football match compare all available goal O/U (match and both teams) against all available card O/U (match and both teams). Independent A probability must be compared with de-vig PropLine B probability, price and variance. Retain the best risk/value trade-off for that match before global ranking.',
@@ -221,11 +221,39 @@ jobs:
               score=(z.get('ev') or -9)+(z.get('edge') or -9)*.5
               if z['match'] not in best_by_match or score>best_by_match[z['match']][0]:best_by_match[z['match']]=(score,z)
           top10=[v[1] for v in sorted(best_by_match.values(),key=lambda q:q[0],reverse=True)[:10]]
-          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'errors':errors,
+          # Dedicated daily boards: never let our core markets disappear inside the global ranking.
+          def is_over(z): return str(z.get('side','')).lower()=='over'
+          def line_is(z,n):
+              try: return abs(float(z.get('line'))-n)<1e-9
+              except: return False
+          def board_sort(rows):
+              # Valid A/B value first; otherwise rank by de-vig B then reference price.
+              rank={'BET':0,'WATCH':1}
+              return sorted(rows,key=lambda z:(rank.get(z.get('status'),2),-(z.get('edge') if z.get('edge') is not None else -9),-(z.get('market_prob_devig') if z.get('market_prob_devig') is not None else -9),z.get('ref') or 99))
+          daily_boards={
+            'match_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='match_goals' and is_over(z) and line_is(z,1.5)]),
+            'team_over_0_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5)]),
+            'team_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,1.5)]),
+            'cards':board_sort([z for z in candidates if z['sport']=='football' and z['family'] in ('match_cards','team_cards')]),
+            'volley_set_handicap':board_sort([z for z in candidates if z['sport']=='volleyball' and z['family']=='set_handicap'])
+          }
+          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
                   'note':'A v1 is active for football goal markets. Card markets require referee/team-card A and volleyball requires venue/set-form A, so those remain NO_BET until implemented.'}
           os.makedirs('scan-output',exist_ok=True)
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
-          summary=[f'🔎 **PropLine A/B — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)}',f'Candidats marchés: {len(candidates)}',f'Top 10 A/B validé: {len(top10)}',f'Erreurs API: {len(errors)}','FOOT: buts match + buts équipe + cartons match + cartons équipe.','Chaque match: marchés mis en concurrence avant Top 10 global.','A football buts actif; cartes/volley restent NO BET si contexte A requis absent.','Aucun classement par les cotes seules.']
+          def short(z):
+              team=(z.get('team') or z.get('description') or '').strip()
+              label=(team+' ' if team else '')+str(z.get('side') or '')+' '+str(z.get('line') if z.get('line') is not None else '')
+              ab=(f"A {z['model_probability']:.0%} / B {z['market_prob_devig']:.0%}" if z.get('model_probability') is not None and z.get('market_prob_devig') is not None else (f"B {z['market_prob_devig']:.0%}" if z.get('market_prob_devig') is not None else 'A/B à compléter'))
+              return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {z['status']}"
+          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}']
+          labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
+          for title,key in labels:
+              summary.append('\n**'+title+'**')
+              rows=daily_boards[key][:5]
+              summary.extend(short(z) for z in rows)
+              if not rows: summary.append('• Aucun marché détecté')
+          summary.append('\nCartons/volley restent à valider avec arbitre/contexte et lieu/forme sets avant BET.')
           post_summary('\n'.join(summary))
           PY
       - name: Upload complete A-B JSON
