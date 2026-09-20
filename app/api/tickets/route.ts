@@ -140,9 +140,9 @@ const latestDailyTickets: TicketInput[] = [
     { sport: "Football", league: "Premier League", eventName: "Brentford FC – Chelsea FC", marketType: "Buts match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 buts", odds: 1.47, status: "pending", rationale: "• En attente : le match doit produire au moins 3 buts" },
     { sport: "Football", league: "2. Bundesliga", eventName: "SpVgg Greuther Fürth – 1. FC Magdeburg", marketType: "Buts match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 buts", odds: 1.50, status: "pending", rationale: "• En attente : le match doit produire au moins 3 buts" },
   ] },
-  { externalId: "daily-2026-09-19", ticketDate: "2026-09-19", title: "Combiné K1", status: "pending", totalOdds: 2.18, source: "capture", note: "Combiné du jour · importé depuis 20260919 K1.PNG", selections: [
-    { sport: "Football", league: "Scottish Championship", eventName: "St Johnstone – Falkirk", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.32, status: "pending", rationale: "• En attente : le match doit produire au moins 2 buts\n• Sélection conservée dans la méthode simple du ticket K1" },
-    { sport: "Football", league: "Championship", eventName: "Stoke City – Sheffield United", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.65, status: "pending", referee: "Tim Robinson · 4,80 cartes/match", rationale: "• Tim Robinson est désigné : CardStats relève 4,8 cartes par match\n• Une seconde base le situe également au-dessus de la moyenne avec 4,29 jaunes par match sur 2025/26–2026/27\n• Stoke affiche 2,1 cartes par match et Sheffield United 1,8, soit un cumul théorique de 3,9\n• Sélection intéressante uniquement si Betano maintient une cote offrant une value correcte" },
+  { externalId: "daily-2026-09-19", ticketDate: "2026-09-19", title: "Combiné K1", status: "won", totalOdds: 2.18, source: "capture", note: "Kaká 1 gagnant · deux sélections validées", selections: [
+    { sport: "Football", league: "Scottish Championship", eventName: "St Johnstone – Falkirk", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.32, status: "won", score: "1-1", rationale: "✓ Réussi : le match s’est terminé 1-1, soit 2 buts et le seuil de +1,5 validé" },
+    { sport: "Football", league: "Championship", eventName: "Stoke City – Sheffield United", marketType: "Cartons match", direction: "Plus de", line: 3.5, selectionLabel: "Plus de 3,5 cartons", odds: 1.65, status: "won", score: "8 cartons", referee: "Tim Robinson · 4,80 cartes/match", rationale: "✓ Réussi : 8 cartons dans le match, soit le double du minimum nécessaire\n• Tim Robinson était bien désigné avec une moyenne de 4,8 cartes par match\n• Les profils disciplinaires de Stoke et Sheffield United confirmaient la sélection" },
   ] },
 ];
 
@@ -369,6 +369,16 @@ async function enrichJ2MethodologyLesson(owner: string) {
   const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
   if (existing) return;
   await env.DB.prepare(`UPDATE selections SET rationale = '✕ Perdu : Fürth–Magdeburg est resté à 1-1 après avoir atteint ce score dès la 22e minute\n• Erreur : le moteur a surpondéré les anciens H2H prolifiques et le profil apparent de buts\n• Sous-pondéré : compositions, absences offensives, intention tactique, scénario de match, défense adverse et prix réel\n• Leçon : ne pas simplement descendre vers +1,5 ; rejeter même cette ligne si le contexte actuel et la cote ne créent pas de value\n• Les anciens H2H restent un indice secondaire, jamais le déclencheur principal' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-18') AND sort_order = 1`).bind(owner).run();
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
+async function completeWinningK1(owner: string) {
+  const importKey = "complete-winning-k1-2026-09-19-v25";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  await env.DB.prepare(`UPDATE tickets SET status = 'won', note = 'Kaká 1 gagnant · deux sélections validées' WHERE owner_email = ? AND external_id = 'daily-2026-09-19'`).bind(owner).run();
+  await env.DB.prepare(`UPDATE selections SET status = 'won', score = '1-1', rationale = '✓ Réussi : le match s’est terminé 1-1, soit 2 buts et le seuil de +1,5 validé' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-19') AND sort_order = 0`).bind(owner).run();
+  await env.DB.prepare(`UPDATE selections SET status = 'won', score = '8 cartons', referee = 'Tim Robinson · 4,80 cartes/match', rationale = '✓ Réussi : 8 cartons dans le match, soit le double du minimum nécessaire\n• Tim Robinson était bien désigné avec une moyenne de 4,8 cartes par match\n• Les profils disciplinaires de Stoke et Sheffield United confirmaient la sélection' WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-19') AND sort_order = 1`).bind(owner).run();
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
@@ -697,6 +707,7 @@ export async function GET() {
   await settleJ2AndImportK1(owner);
   await correctJ2ScoresAndK1Referee(owner);
   await enrichJ2MethodologyLesson(owner);
+  await completeWinningK1(owner);
   await completeG1(owner);
   await enrichRefereeRatios(owner);
   await enrichHistoricalLeagues(owner);
