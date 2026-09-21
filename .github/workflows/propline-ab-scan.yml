@@ -165,7 +165,21 @@ jobs:
 
           today=now.date().isoformat(); football=[]; volley=[]; errors=[]
           fdrows=load_fd()
+          def extract_event_payloads(obj):
+              out=[]
+              def walk(x):
+                  if isinstance(x,dict):
+                      # Event-like object: has id + teams/time and contains bookmaker/market data.
+                      if x.get('id') and (x.get('home_team') or x.get('away_team')) and (x.get('bookmakers') or x.get('markets')):
+                          out.append(x); return
+                      for v in x.values(): walk(v)
+                  elif isinstance(x,list):
+                      for v in x: walk(v)
+              walk(obj)
+              return out
+
           sports=get('/sports')
+          soccer_sports_seen=0; bulk_events_seen=0
           for s in sports:
               sk=str(s.get('key','')); title=s.get('title') or sk
               skl=sk.lower(); ttl=str(title).lower()
@@ -174,13 +188,17 @@ jobs:
               if not (isfoot or isvolley):continue
 
               if isfoot:
+                  soccer_sports_seen+=1
                   # IMPORTANT: use PropLine BULK odds for soccer. The per-event /markets
                   # discovery path was only yielding one soccer fixture (Aldosivi).
                   # PropLine documents bulk /sports/{sport}/odds as returning the full slate.
                   wanted=['totals','team_totals','team_total','team_totals_alternate','alternate_team_totals','total_cards','team_total_cards','team_cards']
                   try:
                       bulk=get(f'/sports/{sk}/odds?markets={",".join(wanted)}')
-                      events=(bulk.get('data') or bulk.get('events') or []) if isinstance(bulk,dict) else (bulk or [])
+                      events=extract_event_payloads(bulk)
+                      # Some feeds return a direct list of event objects.
+                      if not events and isinstance(bulk,list): events=[e for e in bulk if isinstance(e,dict)]
+                      bulk_events_seen+=len(events)
                       for e in events:
                           if localday(e.get('commence_time') or e.get('start_time'))!=today:continue
                           eid=e.get('id'); home=e.get('home_team'); away=e.get('away_team')
@@ -324,7 +342,7 @@ jobs:
               return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
           famcounts={}
           for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
-          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements bulk lus: {bulk_events_seen}',f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
