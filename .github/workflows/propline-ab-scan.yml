@@ -22,7 +22,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.request, urllib.error
-          from datetime import datetime
+          from datetime import datetime, timedelta
           from statistics import median
           import csv, io, math, re, unicodedata
           from zoneinfo import ZoneInfo
@@ -39,9 +39,12 @@ jobs:
               try:x=float(x)
               except:return None
               return 1+x/100 if x>0 else 1+100/abs(x) if x<0 else None
+          def localdt(v):
+              try:return datetime.fromisoformat(str(v).replace('Z','+00:00')).astimezone(TZ)
+              except:return None
           def localday(v):
-              try:return datetime.fromisoformat(str(v).replace('Z','+00:00')).astimezone(TZ).date().isoformat()
-              except:return str(v)[:10]
+              d=localdt(v)
+              return d.date().isoformat() if d else str(v)[:10]
           def post_summary(text):
               print(text)
               if not HOOK:return
@@ -165,6 +168,9 @@ jobs:
               return rows
 
           today=now.date().isoformat(); football=[]; volley=[]; errors=[]
+          window_start=now
+          window_end=now+timedelta(hours=24)
+          football_date_seen={}
           fdrows=load_fd()
           def extract_event_payloads(obj):
               out=[]
@@ -201,7 +207,14 @@ jobs:
                       if not events and isinstance(bulk,list): events=[e for e in bulk if isinstance(e,dict)]
                       bulk_events_seen+=len(events)
                       for e in events:
-                          if localday(e.get('commence_time') or e.get('start_time'))!=today:continue
+                          rawtime=e.get('commence_time') or e.get('start_time')
+                          edt=localdt(rawtime)
+                          eday=localday(rawtime)
+                          football_date_seen[eday]=football_date_seen.get(eday,0)+1
+                          # Manual analysis = rolling next 24h. Scheduled 10:00 run = same useful horizon.
+                          if edt is not None:
+                              if not (window_start <= edt < window_end): continue
+                          elif eday!=today: continue
                           eid=e.get('id'); home=e.get('home_team'); away=e.get('away_team')
                           rows=pair_devig(summarize(market_rows(e,set(wanted))))
                           for r in rows:r['family']=family(r,'football')
@@ -343,7 +356,7 @@ jobs:
               return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
           famcounts={}
           for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
-          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements bulk lus: {bulk_events_seen}',f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements bulk lus: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
