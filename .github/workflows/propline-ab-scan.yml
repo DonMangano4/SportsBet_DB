@@ -245,25 +245,30 @@ jobs:
               try: return abs(float(z.get('line'))-n)<1e-9
               except: return False
           def board_sort(rows):
-              # Daily shortlist is NOT a catalogue and must never fall back to provider/API order.
-              # A ranked goal value requires independent A + de-vig B. Unmodelled rows stay in JSON
-              # for coverage/debugging, but they do not enter the Discord Top.
+              # Discovery board: rank ALL detected lines numerically; never API/alphabetical order.
+              # Goal markets: A/B value when available, otherwise market consensus B/implied price.
+              # This keeps today's markets visible even when independent A coverage is missing.
               def num(v,default=-999.0):
                   try: return float(v) if v is not None else default
                   except: return default
-              ranked=[]
+              scored=[]
               for z in rows:
                   a=z.get('model_probability'); b=z.get('market_prob_devig')
-                  if z.get('family') in ('match_goals','team_goals') and (a is None or b is None):
-                      continue
                   edge=num(z.get('edge')); ev=num(z.get('ev')); bp=num(b)
                   try: imp=1.0/float(z.get('ref')) if float(z.get('ref'))>1 else -999.0
                   except: imp=-999.0
-                  # goals: value first. cards/volley (A not implemented): market consensus only.
-                  score=(edge,ev,bp,imp) if a is not None and b is not None else (bp,imp,-999.0,-999.0)
-                  ranked.append((score,z))
-              ranked.sort(key=lambda q:q[0],reverse=True)
-              return [z for _,z in ranked]
+                  if a is not None and b is not None:
+                      score=(3,edge,ev,bp,imp)
+                      z['ranking_basis']='A-B'
+                  elif b is not None:
+                      score=(2,bp,imp,-999.0,-999.0)
+                      z['ranking_basis']='B'
+                  else:
+                      score=(1,imp,-999.0,-999.0,-999.0)
+                      z['ranking_basis']='IMPLIED'
+                  scored.append((score,z))
+              scored.sort(key=lambda q:q[0],reverse=True)
+              return [z for _,z in scored]
           daily_boards={
             # Keep every detected market visible. board_sort ranks genuine A/B rows first;
             # markets without independent A remain visible as WATCH/UNMODELED instead of
@@ -282,9 +287,10 @@ jobs:
               team=(z.get('team') or z.get('description') or '').strip()
               label=(team+' ' if team else '')+str(z.get('side') or '')+' '+str(z.get('line') if z.get('line') is not None else '')
               ab=(f"A {z['model_probability']:.0%} / B {z['market_prob_devig']:.0%}" if z.get('model_probability') is not None and z.get('market_prob_devig') is not None else (f"B {z['market_prob_devig']:.0%}" if z.get('market_prob_devig') is not None else 'A/B à compléter'))
-              rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('edge') is not None and z.get('ev') is not None else ("classement B — NON MODÉLISÉ" if z.get('model_probability') is None else "A présent / B incomplet"))
+              rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('ranking_basis')=='A-B' and z.get('edge') is not None else (f"rang B {z['market_prob_devig']:.1%}" if z.get('ranking_basis')=='B' and z.get('market_prob_devig') is not None else f"rang implicite {(1/z['ref']):.1%}"))
+
               return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
-          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}', 'Discord = shortlist classée uniquement. Marchés buts sans A+B exclus du Top mais conservés dans le JSON complet.']
+          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}', 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
