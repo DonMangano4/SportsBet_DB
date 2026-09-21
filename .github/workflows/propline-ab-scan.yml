@@ -1,7 +1,7 @@
 name: PropLine A-B complete daily scan
 # manual-relaunch: 2026-09-21
 
-on:
+'on':
   workflow_dispatch:
   push:
     branches: [main]
