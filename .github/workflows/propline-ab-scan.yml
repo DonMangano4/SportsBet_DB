@@ -83,7 +83,10 @@ jobs:
           def family(r,sport):
               if sport=='volleyball': return 'set_handicap'
               mk=str(r.get('market') or '').lower()
-              if mk=='totals': return 'match_goals'
+              if mk=='totals':
+                  desc=' '.join(str(r.get(x) or '') for x in ('team','market_description','description')).lower()
+                  if r.get('team') or 'team total' in desc: return 'team_goals'
+                  return 'match_goals'
               if mk in ('team_totals','team_total','team_totals_alternate','alternate_team_totals'): return 'team_goals'
               if mk=='total_cards': return 'match_cards'
               if mk in ('team_cards','team_total_cards'): return 'team_cards'
@@ -165,7 +168,9 @@ jobs:
           sports=get('/sports')
           for s in sports:
               sk=str(s.get('key','')); title=s.get('title') or sk
-              isfoot=sk.startswith('soccer_'); isvolley='volleyball' in sk
+              skl=sk.lower(); ttl=str(title).lower()
+              isvolley=('volleyball' in skl or 'volleyball' in ttl)
+              isfoot=(skl.startswith('soccer_') or skl.startswith('football_') or 'soccer' in skl or ('football' in skl and not isvolley) or 'soccer' in ttl or ('football' in ttl and not isvolley))
               if not (isfoot or isvolley):continue
               try:events=get(f'/sports/{sk}/events')
               except Exception as e:errors.append(f'{sk}:events:{e}');continue
@@ -241,6 +246,14 @@ jobs:
               score=(z.get('ev') or -9)+(z.get('edge') or -9)*.5
               if z['match'] not in best_by_match or score>best_by_match[z['match']][0]:best_by_match[z['match']]=(score,z)
           top10=[v[1] for v in sorted(best_by_match.values(),key=lambda q:q[0],reverse=True)[:10]]
+          # Deduplicate provider variants before Discord boards.
+          dedup={}
+          for z in candidates:
+              dk=(z.get('sport'),z.get('event_id'),z.get('family'),tkey(z.get('team') or z.get('description') or ''),str(z.get('side') or '').lower(),z.get('line'))
+              old=dedup.get(dk)
+              if old is None or (z.get('best') or 0)>(old.get('best') or 0): dedup[dk]=z
+          candidates=list(dedup.values())
+
           # Dedicated daily boards: never let our core markets disappear inside the global ranking.
           def is_over(z): return str(z.get('side','')).lower()=='over'
           def line_is(z,n):
