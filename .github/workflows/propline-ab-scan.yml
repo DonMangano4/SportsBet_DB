@@ -82,9 +82,11 @@ jobs:
               return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['description']),str(x['line']),str(x['side'])))
           def family(r,sport):
               if sport=='volleyball': return 'set_handicap'
-              if r['market']=='totals': return 'team_goals' if r.get('team') else 'match_goals'
-              if r['market']=='total_cards': return 'match_cards'
-              if r['market'] in ('team_cards','team_total_cards'): return 'team_cards'
+              mk=str(r.get('market') or '').lower()
+              if mk=='totals': return 'match_goals'
+              if mk in ('team_totals','team_total','team_totals_alternate','alternate_team_totals'): return 'team_goals'
+              if mk=='total_cards': return 'match_cards'
+              if mk in ('team_cards','team_total_cards'): return 'team_cards'
               return None
           def implied(o): return 1/o if o else None
           def norm(s):
@@ -175,7 +177,7 @@ jobs:
                       raw=(avail.get('markets') or avail.get('data') or []) if isinstance(avail,dict) else avail
                       keys=[x.get('key') if isinstance(x,dict) else str(x) for x in (raw or [])]; keys=[x for x in keys if x]
                       # Production scope: football goals match/team + cards match/team. No BTTS. Volley set handicap only.
-                      if isfoot:wanted=[k for k in keys if k in ('totals','total_cards','team_total_cards','team_cards')]
+                      if isfoot:wanted=[k for k in keys if k in ('totals','team_totals','team_total','team_totals_alternate','alternate_team_totals','total_cards','team_total_cards','team_cards')]
                       else:wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
                       if not wanted:continue
                       odds=get(f'/sports/{sk}/events/{eid}/odds?markets={",".join(wanted)}')
@@ -290,7 +292,9 @@ jobs:
               rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('ranking_basis')=='A-B' and z.get('edge') is not None else (f"rang B {z['market_prob_devig']:.1%}" if z.get('ranking_basis')=='B' and z.get('market_prob_devig') is not None else f"rang implicite {(1/z['ref']):.1%}"))
 
               return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
-          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}', 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+          famcounts={}
+          for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
+          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
