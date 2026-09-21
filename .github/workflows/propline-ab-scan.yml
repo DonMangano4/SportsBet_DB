@@ -145,7 +145,10 @@ jobs:
               # Pair opposite sides at same market/team/line. This gives B fair probability; it is NOT independent A.
               idx={}
               for r in rows:
-                  k=(r['market'],r.get('team'),r.get('description'),r.get('line'))
+                  # Opposite outcomes must share the same market identity.
+                  # Do NOT include outcome description here: providers often put
+                  # different text on Over vs Under, which previously killed B.
+                  k=(r['market'],r.get('team'),r.get('market_description'),r.get('line'))
                   idx.setdefault(k,[]).append(r)
               for vals in idx.values():
                   for r in vals:
@@ -276,7 +279,8 @@ jobs:
               team=(z.get('team') or z.get('description') or '').strip()
               label=(team+' ' if team else '')+str(z.get('side') or '')+' '+str(z.get('line') if z.get('line') is not None else '')
               ab=(f"A {z['model_probability']:.0%} / B {z['market_prob_devig']:.0%}" if z.get('model_probability') is not None and z.get('market_prob_devig') is not None else (f"B {z['market_prob_devig']:.0%}" if z.get('market_prob_devig') is not None else 'A/B à compléter'))
-              return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {z['status']}"
+              rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('edge') is not None and z.get('ev') is not None else "classement B")
+              return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
           summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}']
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
