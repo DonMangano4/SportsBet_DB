@@ -242,16 +242,25 @@ jobs:
               try: return abs(float(z.get('line'))-n)<1e-9
               except: return False
           def board_sort(rows):
-              # IMPORTANT: never preserve API/alphabetical order.
-              # Rank by validated value when A exists. If A is not available yet
-              # (cards/volley), rank by de-vig B; fall back to raw implied probability.
-              rank={'BET':0,'WATCH':1}
-              def strength(z):
-                  if z.get('edge') is not None: return z['edge']
-                  if z.get('market_prob_devig') is not None: return z['market_prob_devig']
-                  try: return 1/float(z['ref'])
-                  except: return -1
-              return sorted(rows,key=lambda z:(rank.get(z.get('status'),2),-strength(z),-(z.get('ev') if z.get('ev') is not None else -9),-(z.get('market_prob_devig') if z.get('market_prob_devig') is not None else -9)))
+              # Pure numeric ranking. Never use API/alphabetical order or status as the primary key.
+              # Goals with independent A: edge first, then EV, then B.
+              # Cards/volley without A: B first, then implied probability.
+              def num(v,default=-999.0):
+                  try: return float(v) if v is not None else default
+                  except: return default
+              def score(z):
+                  edge=num(z.get('edge'))
+                  ev=num(z.get('ev'))
+                  b=num(z.get('market_prob_devig'))
+                  try: imp=1.0/float(z.get('ref')) if float(z.get('ref'))>1 else -999.0
+                  except: imp=-999.0
+                  has_a=z.get('model_probability') is not None
+                  if has_a:
+                      return (2, edge, ev, b, imp)
+                  if b>-900:
+                      return (1, b, imp, -999.0, -999.0)
+                  return (0, imp, -999.0, -999.0, -999.0)
+              return sorted(rows,key=score,reverse=True)
           daily_boards={
             'match_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='match_goals' and is_over(z) and line_is(z,1.5)]),
             'team_over_0_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5)]),
