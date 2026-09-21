@@ -258,19 +258,21 @@ jobs:
                   try: imp=1.0/float(z.get('ref')) if float(z.get('ref'))>1 else -999.0
                   except: imp=-999.0
                   has_a=z.get('model_probability') is not None
+                  if has_a and b>-900:
+                      return (3, edge, ev, b, imp)
                   if has_a:
-                      return (2, edge, ev, b, imp)
+                      return (2, ev, imp, -999.0, -999.0)
                   if b>-900:
                       return (1, b, imp, -999.0, -999.0)
                   return (0, imp, -999.0, -999.0, -999.0)
               return sorted(rows,key=score,reverse=True)
           daily_boards={
-            # Goal rankings MUST have a real independent A and a de-vig B.
-            # Rows without A/B are unrankable and must never occupy Top slots merely
-            # because they arrived first from PropLine (e.g. Aldosivi).
-            'match_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='match_goals' and is_over(z) and line_is(z,1.5) and z.get('model_probability') is not None and z.get('market_prob_devig') is not None]),
-            'team_over_0_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5) and z.get('model_probability') is not None and z.get('market_prob_devig') is not None]),
-            'team_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,1.5) and z.get('model_probability') is not None and z.get('market_prob_devig') is not None]),
+            # Keep every detected market visible. board_sort ranks genuine A/B rows first;
+            # markets without independent A remain visible as WATCH/UNMODELED instead of
+            # disappearing or being mistaken for ranked value.
+            'match_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='match_goals' and is_over(z) and line_is(z,1.5)]),
+            'team_over_0_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5)]),
+            'team_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,1.5)]),
             'cards':board_sort([z for z in candidates if z['sport']=='football' and z['family'] in ('match_cards','team_cards')]),
             'volley_set_handicap':board_sort([z for z in candidates if z['sport']=='volleyball' and z['family']=='set_handicap'])
           }
@@ -282,9 +284,9 @@ jobs:
               team=(z.get('team') or z.get('description') or '').strip()
               label=(team+' ' if team else '')+str(z.get('side') or '')+' '+str(z.get('line') if z.get('line') is not None else '')
               ab=(f"A {z['model_probability']:.0%} / B {z['market_prob_devig']:.0%}" if z.get('model_probability') is not None and z.get('market_prob_devig') is not None else (f"B {z['market_prob_devig']:.0%}" if z.get('market_prob_devig') is not None else 'A/B à compléter'))
-              rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('edge') is not None and z.get('ev') is not None else "classement B")
+              rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('edge') is not None and z.get('ev') is not None else ("classement B — NON MODÉLISÉ" if z.get('model_probability') is None else "A présent / B incomplet"))
               return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
-          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}', 'Classement buts: uniquement marchés avec A indépendant + B dévigé (aucun fallback ordre API).']
+          summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}', 'Classement: A+B en priorité. Les marchés sans A restent visibles mais sont marqués NON MODÉLISÉ.']
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
