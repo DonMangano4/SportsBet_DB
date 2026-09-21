@@ -43,10 +43,20 @@ jobs:
           def post_summary(text):
               print(text)
               if not HOOK:return
-              data=json.dumps({'content':text[:1900]}).encode()
-              req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.2'})
-              try: urllib.request.urlopen(req,timeout=30).read()
-              except urllib.error.HTTPError as e: print(f'Discord non-fatal HTTP {e.code}')
+              # Discord messages are limited to 2000 chars. Send complete ranked output
+              # in chunks instead of silently truncating the later market families.
+              lines=text.splitlines(); chunks=[]; cur=''
+              for line in lines:
+                  add=line+'\n'
+                  if len(cur)+len(add)>1850 and cur:
+                      chunks.append(cur.rstrip()); cur=''
+                  cur+=add
+              if cur.strip(): chunks.append(cur.rstrip())
+              for chunk in chunks:
+                  data=json.dumps({'content':chunk}).encode()
+                  req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.3'})
+                  try: urllib.request.urlopen(req,timeout=30).read()
+                  except urllib.error.HTTPError as e: print(f'Discord non-fatal HTTP {e.code}')
           def market_rows(payload,wanted):
               rows=[]
               for b in payload.get('bookmakers') or []:
@@ -231,9 +241,16 @@ jobs:
               try: return abs(float(z.get('line'))-n)<1e-9
               except: return False
           def board_sort(rows):
-              # Valid A/B value first; otherwise rank by de-vig B then reference price.
+              # IMPORTANT: never preserve API/alphabetical order.
+              # Rank by validated value when A exists. If A is not available yet
+              # (cards/volley), rank by de-vig B; fall back to raw implied probability.
               rank={'BET':0,'WATCH':1}
-              return sorted(rows,key=lambda z:(rank.get(z.get('status'),2),-(z.get('edge') if z.get('edge') is not None else -9),-(z.get('market_prob_devig') if z.get('market_prob_devig') is not None else -9),z.get('ref') or 99))
+              def strength(z):
+                  if z.get('edge') is not None: return z['edge']
+                  if z.get('market_prob_devig') is not None: return z['market_prob_devig']
+                  try: return 1/float(z['ref'])
+                  except: return -1
+              return sorted(rows,key=lambda z:(rank.get(z.get('status'),2),-strength(z),-(z.get('ev') if z.get('ev') is not None else -9),-(z.get('market_prob_devig') if z.get('market_prob_devig') is not None else -9)))
           daily_boards={
             'match_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='match_goals' and is_over(z) and line_is(z,1.5)]),
             'team_over_0_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5)]),
@@ -254,7 +271,7 @@ jobs:
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
-              rows=daily_boards[key][:5]
+              rows=daily_boards[key][:10]
               summary.extend(short(z) for z in rows)
               if not rows: summary.append('• Aucun marché détecté')
           summary.append('\nCartons/volley restent à valider avec arbitre/contexte et lieu/forme sets avant BET.')
