@@ -16,6 +16,7 @@ jobs:
     env:
       PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
       DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      GH_EVENT_NAME: ${{ github.event_name }}
     steps:
       - name: Scan PropLine markets and build A-B table
         run: |
@@ -27,7 +28,7 @@ jobs:
           from zoneinfo import ZoneInfo
 
           TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
-          manual='${{ github.event_name }}'=='workflow_dispatch'
+          manual=os.environ.get('GH_EVENT_NAME')=='workflow_dispatch'
           if not manual and now.hour!=10: raise SystemExit(0)
           KEY=os.environ['PROPLINE_KEY'].strip(); HOOK=os.environ.get('DISCORD_WEBHOOK','').strip()
           BASE='https://api.prop-line.com/v1'
