@@ -170,8 +170,28 @@ jobs:
               sk=str(s.get('key','')); title=s.get('title') or sk
               skl=sk.lower(); ttl=str(title).lower()
               isvolley=('volleyball' in skl or 'volleyball' in ttl)
-              isfoot=(skl.startswith('soccer_') or skl.startswith('football_') or 'soccer' in skl or ('football' in skl and not isvolley) or 'soccer' in ttl or ('football' in ttl and not isvolley))
+              isfoot=(skl.startswith('soccer_') or 'soccer' in skl or 'soccer' in ttl)
               if not (isfoot or isvolley):continue
+
+              if isfoot:
+                  # IMPORTANT: use PropLine BULK odds for soccer. The per-event /markets
+                  # discovery path was only yielding one soccer fixture (Aldosivi).
+                  # PropLine documents bulk /sports/{sport}/odds as returning the full slate.
+                  wanted=['totals','team_totals','team_total','team_totals_alternate','alternate_team_totals','total_cards','team_total_cards','team_cards']
+                  try:
+                      bulk=get(f'/sports/{sk}/odds?markets={",".join(wanted)}')
+                      events=(bulk.get('data') or bulk.get('events') or []) if isinstance(bulk,dict) else (bulk or [])
+                      for e in events:
+                          if localday(e.get('commence_time') or e.get('start_time'))!=today:continue
+                          eid=e.get('id'); home=e.get('home_team'); away=e.get('away_team')
+                          rows=pair_devig(summarize(market_rows(e,set(wanted))))
+                          for r in rows:r['family']=family(r,'football')
+                          if not rows:continue
+                          football.append({'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':wanted,'wanted':wanted,'rows':rows})
+                  except Exception as ex: errors.append(f'{sk}:bulk:{ex}')
+                  continue
+
+              # Volleyball keeps event-level discovery because set-handicap keys vary by feed.
               try:events=get(f'/sports/{sk}/events')
               except Exception as e:errors.append(f'{sk}:events:{e}');continue
               for e in events:
@@ -181,15 +201,12 @@ jobs:
                       avail=get(f'/sports/{sk}/events/{eid}/markets')
                       raw=(avail.get('markets') or avail.get('data') or []) if isinstance(avail,dict) else avail
                       keys=[x.get('key') if isinstance(x,dict) else str(x) for x in (raw or [])]; keys=[x for x in keys if x]
-                      # Production scope: football goals match/team + cards match/team. No BTTS. Volley set handicap only.
-                      if isfoot:wanted=[k for k in keys if k in ('totals','team_totals','team_total','team_totals_alternate','alternate_team_totals','total_cards','team_total_cards','team_cards')]
-                      else:wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
+                      wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
                       if not wanted:continue
                       odds=get(f'/sports/{sk}/events/{eid}/odds?markets={",".join(wanted)}')
                       rows=pair_devig(summarize(market_rows(odds,set(wanted))))
-                      for r in rows:r['family']=family(r,'volleyball' if isvolley else 'football')
-                      item={'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':rows}
-                      (football if isfoot else volley).append(item)
+                      for r in rows:r['family']=family(r,'volleyball')
+                      if rows: volley.append({'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':rows})
                   except Exception as ex:errors.append(f'{sk}:{eid}:{ex}')
 
           # Selection policy is persisted with every scan so downstream model/admin cannot silently revert to first-found-market logic.
