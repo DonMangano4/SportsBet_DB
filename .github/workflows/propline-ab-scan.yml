@@ -2,8 +2,12 @@ name: PropLine A-B complete daily scan
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/propline-ab-scan.yml'
   schedule:
-    - cron: '15 8,9 * * *'
+    - cron: '0 8,9 * * *'
 
 jobs:
   scan:
