@@ -254,7 +254,8 @@ jobs:
             'missing_independent_A':'NO_BET',
             'daily_top_n':10,
             'top10_rule':'Rank the ten strongest validated values across football and volleyball only after within-match market comparison. Different market families compete directly; do not reserve slots by sport or market.',
-            'ticket_rule':'Choose 2 or max 3 strongest genuine values from Top 10; target combined odds 2.00-3.00; never add filler.'
+            'ticket_rule':'Choose 2 or max 3 strongest genuine values only after Daily Gate passes; combined odds >=2.00 is a target, never a reason to force a leg.',
+            'daily_gate':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':3,'min_edge':0.05,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}
           }
           # A v1: independent Football-Data model for football goal markets. Cards and volleyball remain hard NO_BET until their required context modules exist.
           candidates=[]
@@ -288,8 +289,16 @@ jobs:
                       c={'sport':sport,'league':x['league'],'event_id':x['event_id'],'match':f"{x['home']} - {x['away']}",**r,
                          'model_probability':mp,'edge':edge,'ev':ev,'context_confidence':conf,'status':status,'reason':reason}
                       candidates.append(c)
+          # Daily Gate quality is intentionally stricter than the generic BET label.
+          full_ab=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None]
+          qualified=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None
+                     and (z.get('edge') or -9)>=.05 and (z.get('ev') or -9)>=.03
+                     and (z.get('context_confidence') or 0)>=.75 and (z.get('best') or 0)>=1.30]
+          depth_ok=((len(football)+len(volley)>=10 and len(football)>=5) or len(full_ab)>=4)
+          daily_gate_pass=depth_ok and len(qualified)>=3
+          daily_gate_reason='PASS' if daily_gate_pass else ('INSUFFICIENT_MARKET_DEPTH' if not depth_ok else 'INSUFFICIENT_QUALIFIED_CANDIDATES')
           # One best validated market per match first, then global ranking. This prevents first-found-market anchoring.
-          eligible=[z for z in candidates if z['status']=='BET']
+          eligible=qualified if daily_gate_pass else []
           best_by_match={}
           for z in eligible:
               score=(z.get('ev') or -9)+(z.get('edge') or -9)*.5
@@ -343,7 +352,8 @@ jobs:
             'cards':board_sort([z for z in candidates if z['sport']=='football' and z['family'] in ('match_cards','team_cards')]),
             'volley_set_handicap':board_sort([z for z in candidates if z['sport']=='volleyball' and z['family']=='set_handicap'])
           }
-          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
+          daily_gate={'pass':daily_gate_pass,'reason':daily_gate_reason,'total_events':len(football)+len(volley),'football_events':len(football),'volleyball_events':len(volley),'full_ab_candidates':len(full_ab),'qualified_candidates':len(qualified),'thresholds':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':3,'min_edge':0.05,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}}
+          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','daily_gate':daily_gate,'A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
                   'note':'A v1 is active for football goal markets. Card markets require referee/team-card A and volleyball requires venue/set-form A, so those remain NO_BET until implemented.'}
           os.makedirs('scan-output',exist_ok=True)
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
@@ -357,12 +367,15 @@ jobs:
           famcounts={}
           for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
           summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements bulk lus: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+          summary.append(f"Daily Gate: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
           labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
               rows=daily_boards[key][:10]
               summary.extend(short(z) for z in rows)
               if not rows: summary.append('• Aucun marché détecté')
+          if not daily_gate_pass:
+              summary.append('\n🛑 **NO BET DAY — profondeur/qualité insuffisante. Ne pas forcer un combiné >=2.00.**')
           summary.append('\nCartons/volley restent à valider avec arbitre/contexte et lieu/forme sets avant BET.')
           post_summary('\n'.join(summary))
           PY
