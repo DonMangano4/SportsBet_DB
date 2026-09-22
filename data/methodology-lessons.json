@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-09-19",
+  "updated_at": "2026-09-22",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -165,6 +165,29 @@
         "no_threshold_escalation_for_price"
       ],
       "context": "Greuther Furth-Magdeburg finished 1-1 after reaching 1-1 by the 22nd minute. The match still generated chances, but finishing/goalkeeper variance prevented a third goal. More importantly, pre-match validation should have checked whether prior spectacular H2H scores were still representative, current tactical intent, and relevant attacking absences instead of treating historical goal volume as sufficient confirmation."
+    },
+    {
+      "ticket": "K3",
+      "date": "2026-09-21",
+      "sport": "Cross-market",
+      "event": "Lanus-Estudiantes + Slovenia-Serbia",
+      "selection": "Lanus-Estudiantes over 4.5 cards @1.45 + Slovenia -1.5 sets @1.57; combined @2.27",
+      "result": "LOSS - Slovenia won 3-0; Lanus-Estudiantes finished with 4 cards",
+      "error": "The daily ticket was forced on a thin slate to satisfy the combined-odds target. A low-priced card leg was promoted despite insufficient qualified alternatives.",
+      "rule": "Combined odds >=2.00 is a target only after the Daily Gate passes. Never force a ticket because the slate is thin. Require market depth and at least three fully qualified candidates so the final 2-3 legs are selected competitively.",
+      "checks_required": [
+        "daily_event_depth",
+        "minimum_football_depth",
+        "fully_modelled_A_B_candidates",
+        "qualified_context_candidates",
+        "minimum_three_qualified_candidates",
+        "edge_min_5pp",
+        "ev_min_3pct",
+        "context_confidence_min_75pct",
+        "leg_odds_min_1_30",
+        "combined_odds_target_min_2_00",
+        "no_forced_ticket"
+      ]
     }
   ],
   "hard_filters": {
@@ -191,7 +214,10 @@
     "postmortem": "Every losing ticket must be reviewed. Generalisable failure modes must be added to this file and converted into engine checks.",
     "football_goal_ceiling": "Production football goal selections may use Over 0.5 team goals or Over 1.5 match goals; never Over 2.5+ match goals for the final ticket unless this rule is explicitly revised after backtesting.",
     "fundamentals": "Prioritise simple high-coverage markets: match Over 1.5 goals maximum, validated cards, and volleyball set handicaps. Do not chase price by raising thresholds.",
-    "goal_context_validation": "Before any football goal BET, validate current form/distribution, lineups and attacking absences, tactical intent/game-state expectation, opponent defensive profile, independent A, de-vig B and execution price. Historical high-scoring H2H is supporting evidence only, never a primary trigger."
+    "goal_context_validation": "Before any football goal BET, validate current form/distribution, lineups and attacking absences, tactical intent/game-state expectation, opponent defensive profile, independent A, de-vig B and execution price. Historical high-scoring H2H is supporting evidence only, never a primary trigger.",
+    "daily_gate": "NO BET DAY unless the slate has at least 10 analysable football+volleyball events including at least 5 football matches, OR at least 4 fully modelled A+B candidates; after full context validation at least 3 candidates must remain qualified so the final 2-3 legs are chosen competitively.",
+    "daily_gate_quality": "Qualified candidate thresholds: independent A + de-vig B, edge >=5 percentage points, EV >=3%, context confidence >=75%, and execution odds >=1.30. If fewer than 3 qualified candidates remain, NO BET DAY.",
+    "combined_odds": "Combined odds >=2.00 is an objective after qualification, never a reason to add a weaker leg."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -212,6 +238,7 @@
     "A-vs-B de-vig comparison",
     "within-match market competition",
     "global Top 10 values",
+    "Daily Gate: depth + >=3 qualified candidates or NO BET DAY",
     "2-3 leg final proposal",
     "Betano availability/price validation",
     "official ticket",
@@ -221,13 +248,13 @@
     "series": "K",
     "objective": "5 consecutive wins",
     "progress": "0/5",
-    "previous": {
-      "series": "J",
-      "j1": "WON",
-      "j2": "LOST",
-      "ended": "2026-09-18"
+    "results": {
+      "K1": "WON",
+      "K2": "WON",
+      "K3": "LOST"
     },
-    "next_ticket": "K1"
+    "ended": "2026-09-21",
+    "next_ticket": "L1"
   },
   "engine_state": {
     "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
