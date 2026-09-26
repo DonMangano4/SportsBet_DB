@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-09-22",
+  "updated_at": "2026-09-26",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -188,6 +188,28 @@
         "combined_odds_target_min_2_00",
         "no_forced_ticket"
       ]
+    },
+    {
+      "ticket": "K5",
+      "date": "2026-09-26",
+      "sport": "Football",
+      "event": "Iceland-Estonia",
+      "selection": "Iceland over 1.5 team goals @1.44 (with Switzerland over 1.5 team goals @1.55; combined @2.23)",
+      "result": "LOSS - Iceland 1-1 Estonia; Iceland scored only once",
+      "error": "The Iceland team-goals leg was promoted mainly from PropLine B and historical scoring frequency even though the current 2026 form and independent pre-match models contained clear warning signals. Iceland entered with 0 wins in five 2026 friendlies, only 3 goals scored (0.60/match), low shot/xG output in that sample, several unavailable players, and an external independent model projected Iceland around 1.62-1.86 xG. A mean below 2.0 goals is not strong support for Over 1.5 at 1.44 once uncertainty is included.",
+      "rule": "For national-team team Over 1.5, historical 10-15 match scoring frequency cannot substitute for current-cycle attacking form. Require a current-window attacking check and at least one independent goal projection. If the independent expected-goals range is below 2.0 or current-cycle attack materially contradicts the long-window history, downgrade to WATCH/NO BET unless other strong evidence resolves the conflict.",
+      "checks_required": [
+        "national_team_current_cycle_form",
+        "recent_goals_per_match",
+        "recent_shots_and_xg",
+        "attacking_absences_and_lineup",
+        "independent_goal_projection",
+        "long_window_vs_current_window_conflict",
+        "opponent_recent_defensive_form",
+        "devig_B",
+        "execution_price",
+        "no_B_only_promotion"
+      ]
     }
   ],
   "hard_filters": {
@@ -217,7 +239,8 @@
     "goal_context_validation": "Before any football goal BET, validate current form/distribution, lineups and attacking absences, tactical intent/game-state expectation, opponent defensive profile, independent A, de-vig B and execution price. Historical high-scoring H2H is supporting evidence only, never a primary trigger.",
     "daily_gate": "NO BET DAY unless the slate has at least 10 analysable football+volleyball events including at least 5 football matches, OR at least 4 fully modelled A+B candidates; after full context validation at least 3 candidates must remain qualified so the final 2-3 legs are chosen competitively.",
     "daily_gate_quality": "Qualified candidate thresholds: independent A + de-vig B, edge >=5 percentage points, EV >=3%, context confidence >=75%, and execution odds >=1.30. If fewer than 3 qualified candidates remain, NO BET DAY.",
-    "combined_odds": "Combined odds >=2.00 is an objective after qualification, never a reason to add a weaker leg."
+    "combined_odds": "Combined odds >=2.00 is an objective after qualification, never a reason to add a weaker leg.",
+    "national_team_goal_validation": "For national-team team Over 1.5, require current-cycle attacking form, recent goals/shots/xG where available, attacking absences/lineup, opponent defensive form and an independent goal projection. Long-window scoring frequency and PropLine B cannot qualify the leg by themselves. A material conflict between current-cycle data and long-window history must downgrade confidence; independent expected goals below 2.0 is a warning requiring additional evidence before BET."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -245,15 +268,15 @@
     "post-settlement audit"
   ],
   "current_series": {
-    "series": "K",
+    "series": "L",
     "objective": "5 consecutive wins",
     "progress": "0/5",
     "results": {
-      "K1": "WON",
-      "K2": "WON",
-      "K3": "LOST"
+      "K3": "WON",
+      "K4": "WON",
+      "K5": "LOST"
     },
-    "ended": "2026-09-21",
+    "ended": "2026-09-26",
     "next_ticket": "L1"
   },
   "engine_state": {
