@@ -1,12 +1,13 @@
-import { requireChatGPTUser } from "./chatgpt-auth";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import MangaBetApp from "./mangabet-app";
 
 export const dynamic = "force-dynamic";
 
-const ADMIN_EMAIL = "mangano.anthony4@gmail.com";
-
 export default async function Home() {
-  const user = await requireChatGPTUser("/");
-  const isAdmin = user.email.toLowerCase() === ADMIN_EMAIL;
-  return <MangaBetApp displayName={user.displayName} isAdmin={isAdmin} />;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("display_name, role").eq("id", data.user.id).single();
+  return <MangaBetApp displayName={profile?.display_name || data.user.email || "Membre"} isAdmin={profile?.role === "admin"} />;
 }

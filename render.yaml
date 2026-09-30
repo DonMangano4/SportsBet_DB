@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: matchlens-beta
+    runtime: node
+    plan: free
+    branch: external-beta
+    buildCommand: npm ci && npm run build:render
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://djqouetmpmboekbswzyx.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_d8OaVW9svo5PCleVmGKYnA_w7fZcOcS
+
