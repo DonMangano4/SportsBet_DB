@@ -60,8 +60,50 @@ async function insertTicket(supabase: Awaited<ReturnType<typeof createClient>>, 
 async function ensureLegacySeed(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, isAdmin: boolean) {
   if (!isAdmin) return;
   const { count } = await supabase.from("tickets").select("id", { count: "exact", head: true });
-  if ((count ?? 0) > 0) return;
-  for (const ticket of legacyTickets) await insertTicket(supabase, ticket, userId);
+  if ((count ?? 0) === 0) {
+    for (const ticket of legacyTickets) await insertTicket(supabase, ticket, userId);
+    return;
+  }
+
+  // Keep the external database aligned with the canonical history bundled with
+  // the app. This updates imported tickets only; tickets created in the admin
+  // interface are never touched.
+  for (const input of legacyTickets) {
+    if (!input.externalId) continue;
+    const total = input.totalOdds ?? Number(input.selections.reduce((value, selection) => value * Number(selection.odds), 1).toFixed(2));
+    const { data: ticket } = await supabase.from("tickets").update({
+      ticket_date: input.ticketDate,
+      ticket_time: input.ticketTime ?? null,
+      title: input.title,
+      sport: input.sport ?? "Multi-sports",
+      status: input.status ?? "pending",
+      total_odds: total,
+      stake: input.stake ?? null,
+      source: input.source ?? "admin",
+      note: input.note ?? null,
+      published: true,
+    }).eq("external_id", input.externalId).select("id").maybeSingle();
+    if (!ticket) continue;
+    for (const [index, selection] of input.selections.entries()) {
+      await supabase.from("selections").update({
+        sport: selection.sport,
+        league: selection.league ?? null,
+        event_name: selection.eventName,
+        market_type: selection.marketType,
+        direction: selection.direction ?? null,
+        line: selection.line ?? null,
+        selection_label: selection.selectionLabel,
+        odds: selection.odds,
+        status: selection.status ?? "pending",
+        score: selection.score ?? null,
+        referee: selection.referee ?? null,
+        confidence: selection.confidence ?? null,
+        value_score: selection.valueScore ?? null,
+        rationale: selection.rationale ?? null,
+        builder_components: selection.builderComponents ?? [],
+      }).eq("ticket_id", ticket.id).eq("sort_order", index);
+    }
+  }
 }
 
 export async function GET() {

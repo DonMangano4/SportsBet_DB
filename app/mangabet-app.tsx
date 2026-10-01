@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, BookOpen, CalendarDays, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AlertTriangle, Ban, BarChart3, BookOpen, CalendarDays, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
 type Selection = { id: number; sport: string; league?: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[] };
@@ -35,14 +35,40 @@ const goalValidationSteps = [
   "Probabilité du marché B après retrait de la marge",
   "Comparaison avec la cote réellement disponible",
 ];
+const noBetDays = [
+  { date: "2026-09-21", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
+  { date: "2026-09-22", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
+  { date: "2026-09-23", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
+  { date: "2026-09-28", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
+];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
 const footballLogoSource = "football-logos.cc";
+const nationalTeamCodes: Record<string, string> = {
+  Albanie: "al", Albania: "al", Allemagne: "de", Germany: "de", Angleterre: "gb-eng", England: "gb-eng",
+  Arménie: "am", Armenia: "am", Autriche: "at", Austria: "at", Azerbaïdjan: "az", Azerbaijan: "az",
+  Belgique: "be", Belgium: "be", Biélorussie: "by", Belarus: "by", Bosnie: "ba", "Bosnie-Herzégovine": "ba",
+  Bulgarie: "bg", Bulgaria: "bg", Chypre: "cy", Cyprus: "cy", Croatie: "hr", Croatia: "hr",
+  Danemark: "dk", Denmark: "dk", Écosse: "gb-sct", Scotland: "gb-sct", Espagne: "es", Spain: "es",
+  Estonie: "ee", Estonia: "ee", Finlande: "fi", Finland: "fi", France: "fr", Géorgie: "ge", Georgia: "ge",
+  Grèce: "gr", Greece: "gr", Hongrie: "hu", Hungary: "hu", Irlande: "ie", Ireland: "ie", Islande: "is", Iceland: "is",
+  "Irlande du Nord": "gb-nir", "Northern Ireland": "gb-nir",
+  Israël: "il", Israel: "il", Italie: "it", Italy: "it", Kosovo: "xk", Lettonie: "lv", Latvia: "lv",
+  Liechtenstein: "li", Lituanie: "lt", Lithuania: "lt", Luxembourg: "lu", Macédoine: "mk", "Macédoine du Nord": "mk",
+  Malte: "mt", Malta: "mt", Moldavie: "md", Moldova: "md", Monténégro: "me", Montenegro: "me",
+  Norvège: "no", Norway: "no", "Pays-Bas": "nl", Netherlands: "nl", "Pays de Galles": "gb-wls", Wales: "gb-wls",
+  Pologne: "pl", Poland: "pl", Portugal: "pt", Roumanie: "ro", Romania: "ro", Serbie: "rs", Serbia: "rs",
+  Slovaquie: "sk", Slovakia: "sk", Slovénie: "si", Slovenia: "si", Suède: "se", Sweden: "se",
+  Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
+};
 const teamLogos: Record<string, string> = {
   "1. FC Köln":"https://assets.football-logos.cc/logos/germany/700x700/koln.455c33da.png",
   "TSG 1899 Hoffenheim":"https://assets.football-logos.cc/logos/germany/700x700/hoffenheim.b7d2b115.png",
   "AC Fiorentina":"https://assets.football-logos.cc/logos/italy/700x700/fiorentina.a4632b82.png",
   "Frosinone":"https://assets.football-logos.cc/logos/italy/700x700/frosinone.c62d1243.png",
   "AC Milan":"https://assets.football-logos.cc/logos/italy/700x700/milan.23ad6174.png",
+  "Villarreal":"/club-logos/villarreal-cf.png?v=2",
+  "Villarreal CF":"/club-logos/villarreal-cf.png?v=2",
+  "Villareal":"/club-logos/villarreal-cf.png?v=2",
   "Venezia FC":"https://assets.football-logos.cc/logos/italy/700x700/venezia.3fe6664e.png",
   "AS Monaco":"https://assets.football-logos.cc/logos/france/700x700/as-monaco.b63e9cff.png",
   "Olympique Marseille":"https://assets.football-logos.cc/logos/france/700x700/marseille.1a8c6990.png",
@@ -64,6 +90,7 @@ const teamLogos: Record<string, string> = {
   "Inter Milan":"https://assets.football-logos.cc/logos/italy/700x700/inter.305ef900.png",
   "Crystal Palace FC":"https://assets.football-logos.cc/logos/england/700x700/crystal-palace.85debfe9.png",
   "Manchester City":"https://assets.football-logos.cc/logos/england/700x700/manchester-city.73ad38e1.png",
+  "Sunderland":"https://resources.premierleague.com/premierleague/badges/100/t56.png",
   "Elche CF":"https://assets.football-logos.cc/logos/spain/700x700/elche.991f1992.png",
   "Real Madrid":"https://assets.football-logos.cc/logos/spain/700x700/real-madrid.81d3d699.png",
   "FC Arouca":"https://assets.football-logos.cc/logos/portugal/700x700/arouca.06d468a7.png",
@@ -83,6 +110,8 @@ const teamLogos: Record<string, string> = {
   "FC Zurich":"https://assets.football-logos.cc/logos/switzerland/700x700/zurich.6793741b.png",
   "BSC Young Boys":"https://assets.football-logos.cc/logos/switzerland/700x700/young-boys.66617fc6.png",
   "Falkirk":"https://assets.football-logos.cc/logos/scotland/700x700/falkirk.212448ba.png",
+  "St Johnstone":"https://toppng.com/uploads/preview/st-johnstone-logo-png-11536002730bc9shkrlub.png",
+  "Celtic FC":"https://icon2.cleanpng.com/20180526/as/kisspng-celtic-park-celtic-f-c-dundee-f-c-old-firm-range-5b091ac170a8b4.6732241115273233294615.jpg",
   "Rangers FC":"https://assets.football-logos.cc/logos/scotland/700x700/rangers.d9d63b89.png",
   "Galatasaray":"https://assets.football-logos.cc/logos/turkey/700x700/galatasaray.090f837e.png",
   "Konyaspor":"https://assets.football-logos.cc/logos/turkey/700x700/konyaspor.fab7f89c.png",
@@ -92,6 +121,8 @@ const teamLogos: Record<string, string> = {
   "Liverpool FC":"https://assets.football-logos.cc/logos/england/700x700/liverpool.868c28cb.png",
   "Nottingham Forest":"https://assets.football-logos.cc/logos/england/700x700/nottingham-forest.0594f24a.png",
   "Manchester United":"https://assets.football-logos.cc/logos/england/700x700/manchester-united.7e7044cd.png",
+  "Stoke City":"https://resources.premierleague.com/premierleague/badges/100/t110.png",
+  "Sheffield United":"https://resources.premierleague.com/premierleague/badges/100/t49.png",
   "Marítimo":"https://assets.football-logos.cc/logos/portugal/700x700/maritimo.9143b3fc.png",
   "SL Benfica":"https://assets.football-logos.cc/logos/portugal/700x700/benfica.373a95ac.png",
   "Middlesbrough FC":"https://assets.football-logos.cc/logos/england/700x700/middlesbrough.8e803a82.png",
@@ -112,6 +143,7 @@ const teamLogos: Record<string, string> = {
   "US Sassuolo Calcio":"https://assets.football-logos.cc/logos/italy/700x700/sassuolo.9531e689.png",
   "Udinese Calcio":"https://assets.football-logos.cc/logos/italy/700x700/udinese.dc92d43c.png",
   "Udinese":"https://assets.football-logos.cc/logos/italy/700x700/udinese.dc92d43c.png",
+  "US Lecce":"https://toppng.com/uploads/preview/us-lecce-1908-vector-logo-115737268299es9ikw80h.png",
   "Valence CF":"https://assets.football-logos.cc/logos/spain/700x700/valencia.b55bb96d.png",
   "Volos NFC":"https://assets.football-logos.cc/logos/greece/700x700/volos.7e3d3c2a.png",
   "Olympiacos":"https://assets.football-logos.cc/logos/greece/700x700/olympiacos.1cb90996.png",
@@ -119,6 +151,8 @@ const teamLogos: Record<string, string> = {
   "Chelsea FC":"https://resources.premierleague.com/premierleague/badges/100/t8.png",
   "SpVgg Greuther Fürth":"https://commons.wikimedia.org/wiki/Special:FilePath/SpVgg_Greuther_F%C3%BCrth_logo.svg",
   "1. FC Magdeburg":"https://commons.wikimedia.org/wiki/Special:FilePath/1._FC_Magdeburg_Logo.svg",
+  "CA Lanús":"https://w7.pngwing.com/pngs/237/503/png-transparent-club-atletico-lanus-superliga-argentina-de-futbol-logo-football-text-logo-sports.png",
+  "Estudiantes de La Plata":"https://www.vhv.rs/dpng/d/609-6098279_estudiantes-de-la-plata-logo-vector-logo-estudiantes.png",
 };
 const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", referee: "", refereeRate: "", rationale: "" });
 const isCardMarket = (market: string) => /carton/i.test(market);
@@ -198,12 +232,24 @@ function teamsFromSelection(selection: Selection) {
   const teams = selection.event_name.split(/\s+[–-]\s+/).map((team) => team.trim()).filter(Boolean);
   return teams.length ? teams : [selection.event_name];
 }
+function ClubLogo({ team }: { team: string }) {
+  const [failed, setFailed] = useState(false);
+  const initials = team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3);
+  if (failed) return <span className="team-crest-fallback" title={team}>{initials}</span>;
+  return <span className="team-logo-wrap"><img src={teamLogos[team]} alt={`Écusson ${team}`} title={team} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} /></span>;
+}
 function TeamLogos({ selection, compact = false }: { selection: Selection; compact?: boolean }) {
-  if (selection.sport === "Volley" || selection.sport === "Volleyball") return <span className="sport-icon"><Volleyball size={compact ? 17 : 18} /></span>;
-  const logos = teamsFromSelection(selection).map((team) => ({ team, url: teamLogos[team] })).filter((item) => item.url).slice(0, 2);
-  if (!logos.length) return <span className="sport-icon" aria-label="Football">⚽</span>;
-  return <span className={`team-logos ${logos.length > 1 ? "paired" : ""}`} aria-label={`Logo ${logos.map((item) => item.team).join(" et ")} · source ${footballLogoSource}`}>
-    {logos.map((item) => <img key={item.team} src={item.url} alt={`Logo ${item.team}`} loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} />)}
+  const teams = teamsFromSelection(selection).slice(0, 2);
+  const isVolley = selection.sport === "Volley" || selection.sport === "Volleyball";
+  return <span className={`team-logos ${teams.length > 1 ? "paired" : ""}`} aria-label={`Écussons ${teams.join(" et ")} · source ${footballLogoSource}`}>
+    {teams.map((team) => {
+      const normalizedTeam = team.replace(/\s+\((?:F|H)\)$/i, "").trim();
+      const countryCode = nationalTeamCodes[normalizedTeam];
+      return countryCode
+      ? <img className="country-flag-direct" key={team} src={`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.3.2/flags/4x3/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} referrerPolicy="no-referrer" />
+      : teamLogos[team]
+      ? <ClubLogo key={team} team={team} />
+      : <span className={`team-crest-fallback ${isVolley ? "country-crest" : ""}`} key={team} title={team}>{isVolley ? <Volleyball size={compact ? 17 : 18} /> : team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3)}</span>})}
   </span>;
 }
 function parseCsv(text: string): CalendarMatch[] {
@@ -270,12 +316,16 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const fixedStake = 50;
   const projectedCapital = startingCapital + ticketUnits * fixedStake;
   const theoreticalProfit = projectedCapital - startingCapital;
-  const capitalEvolution = useMemo(() => {
-    let capital = startingCapital;
+  const monthlySettled = tickets.filter((ticket) => ticket.ticket_date.startsWith(historyMonth) && (ticket.status === "won" || ticket.status === "lost"));
+  const monthlyProfit = monthlySettled.reduce((total, ticket) => total + (ticket.status === "won" ? (Number(ticket.total_odds) - 1) * fixedStake : -fixedStake), 0);
+  const monthlyWon = monthlySettled.filter((ticket) => ticket.status === "won").length;
+  const monthlyLabel = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${historyMonth}-01T12:00:00Z`));
+  const profitEvolution = useMemo(() => {
+    let profit = 0;
     const chronological = tickets.filter((ticket) => ticket.status === "won" || ticket.status === "lost").slice().sort((a, b) => a.ticket_date.localeCompare(b.ticket_date) || a.id - b.id);
-    return [{ label: "Départ", ticket: "Départ", date: "28/08", capital }].concat(chronological.map((ticket) => {
-      capital += ticket.status === "won" ? (Number(ticket.total_odds) - 1) * fixedStake : -fixedStake;
-      return { label: displayTicketTitle(ticket.title, ticket.ticket_date), ticket: displayTicketTitle(ticket.title, ticket.ticket_date), date: ticket.ticket_date.slice(5).split("-").reverse().join("/"), capital: Number(capital.toFixed(2)) };
+    return [{ label: "Départ", ticket: "Départ", date: "28/08", profit }].concat(chronological.map((ticket) => {
+      profit += ticket.status === "won" ? (Number(ticket.total_odds) - 1) * fixedStake : -fixedStake;
+      return { label: displayTicketTitle(ticket.title, ticket.ticket_date), ticket: displayTicketTitle(ticket.title, ticket.ticket_date), date: ticket.ticket_date.slice(5).split("-").reverse().join("/"), profit: Number(profit.toFixed(2)) };
     }));
   }, [tickets]);
   const recentSettled = settled.slice(0, 10);
@@ -308,9 +358,13 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
   const draftTotal = drafts.reduce((acc, item) => acc * (Number(item.odds.replace(",", ".")) || 1), 1);
   const incompleteCardDetails = drafts.some((draft) => isCardMarket(draft.marketType) && (!draft.referee.trim() || !draft.refereeRate.trim()));
   const dayMatches = useMemo(() => matches.filter((m) => m.date === date), [matches, date]);
-  const lostSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections.filter((selection) => selection.status === "lost").map((selection) => ({ ...selection, ticketTitle: ticket.title, ticketDate: ticket.ticket_date }))), [tickets]);
+  const lostSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections.filter((selection) => selection.status === "lost").map((selection) => ({ ...selection, ticketTitle: ticket.title, ticketDate: ticket.ticket_date }))).sort((a, b) => a.ticketDate.localeCompare(b.ticketDate) || a.id - b.id), [tickets]);
   const historyMonths = useMemo(() => Array.from(new Set(tickets.map((ticket) => ticket.ticket_date.slice(0, 7)))).sort().reverse(), [tickets]);
   const visibleHistoryTickets = useMemo(() => tickets.filter((ticket) => ticket.ticket_date.startsWith(historyMonth) && (!historyDate || ticket.ticket_date === historyDate)), [tickets, historyMonth, historyDate]);
+  const visibleHistoryDates = useMemo(() => Array.from(new Set([
+    ...visibleHistoryTickets.map((ticket) => ticket.ticket_date),
+    ...noBetDays.filter((entry) => entry.date.startsWith(historyMonth) && (!historyDate || entry.date === historyDate)).map((entry) => entry.date),
+  ])).sort().reverse(), [visibleHistoryTickets, historyMonth, historyDate]);
   const historyCalendar = useMemo(() => {
     const [year, month] = historyMonth.split("-").map(Number);
     const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -337,6 +391,13 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
     await fetch(`/api/tickets/${ticketId}`, { method: "DELETE" });
     await loadTickets();
   };
+  const openHistoryDate = (day: string) => {
+    setHistoryDate(day);
+    const ticket = tickets.find((item) => item.ticket_date === day);
+    if (ticket) setExpanded(ticket.id);
+    const targetId = ticket ? `history-ticket-${ticket.id}` : `no-bet-${day}`;
+    window.setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  };
   return (
     <main className="app-shell">
       <div className={`backdrop backdrop-${view}`} />
@@ -362,9 +423,9 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> COMBINÉ DU JOUR</span><h3 className="ticket-name"><FileText size={19} />{displayTicketTitle(current.title, current.ticket_date)}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
-            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}>{isPlayerSelection(s) ? <div className="player-caricature" aria-label="Marché joueur">👤</div> : <TeamLogos selection={s} />}<div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b>{formatOdds(s.odds)}</b></article>)}</div>
+            <div className="selection-grid">{current.selections.map((s) => <article key={s.id}><TeamLogos selection={s} /><div><strong>{s.selection_label}</strong><span>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</span>{isPlayerSelection(s) && <small className="referee-inline">Marché joueur</small>}{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b>{formatOdds(s.odds)}</b></article>)}</div>
           </section>}
-          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3 className="ticket-name"><FileText size={18} />{displayTicketTitle(ticket.title, ticket.ticket_date)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}>{isPlayerSelection(s) ? <span className="player-caricature" aria-label="Marché joueur">👤</span> : <TeamLogos selection={s} compact />}<div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small>{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}<small>{selectionOutcome(s)}</small></b></div>)}</div></article>)}</div>
+          <section className="recent-section"><div className="section-head"><div><span className="eyebrow">HISTORIQUE RÉCENT</span><h3>Les deux derniers résultats</h3></div><button onClick={() => setView("history")}>Tout voir</button></div><div className="recent-full-grid">{tickets.filter((t) => t.status !== "pending").slice(0, 2).map((ticket) => <article className="recent-full-card" key={ticket.id} onClick={() => { setExpanded(ticket.id); setView("history"); }}><header><div><span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><h3 className="ticket-name"><FileText size={18} />{displayTicketTitle(ticket.title, ticket.ticket_date)}</h3><small>{formatDate(ticket.ticket_date)}</small></div><strong>{formatOdds(ticket.total_odds)}</strong></header><div>{ticket.selections.map((s) => <div className="recent-selection" key={s.id}><TeamLogos selection={s} compact /><div><strong>{s.selection_label}</strong><small>{leagueFlag(s.league)} {s.event_name} · {s.league || "Ligue non renseignée"}</small>{isPlayerSelection(s) && <small className="referee-inline">Marché joueur</small>}{isCardMarket(s.market_type) && <small className="referee-inline">Arbitre : {s.referee || "à renseigner avec son ratio"}</small>}</div><b className={s.status}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"}<small>{selectionOutcome(s)}</small></b></div>)}</div></article>)}</div>
           </section>
         </div>}
 
@@ -394,9 +455,11 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
 
         {view === "history" && <div className="content">
           <div className="history-title"><div><span className="eyebrow">BIBLIOTHÈQUE</span><h2>Historique des paris</h2></div>{isAdmin && <button className="primary" onClick={() => setView("create")}><CirclePlus size={17} /> Publier</button>}</div>
-          {!loading && <section className="glass-card capital-chart-card"><div className="capital-chart-head"><div><span className="eyebrow">MISE FIXE · {formatMoney(fixedStake)}</span><h3>Évolution du capital par combiné</h3><p>Chaque victoire ajoute le bénéfice net de la cote ; chaque défaite retire la mise de 50 €.</p></div><div className="capital-chart-total"><span>Capital actuel</span><strong>{formatMoney(projectedCapital)}</strong><small className={theoreticalProfit >= 0 ? "positive" : "negative"}>{theoreticalProfit >= 0 ? "+" : ""}{formatMoney(theoreticalProfit)} depuis le départ</small></div></div><div className="capital-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={capitalEvolution} margin={{ top: 12, right: 12, left: 4, bottom: 8 }}><defs><linearGradient id="capitalFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#78c8ed" stopOpacity={0.42} /><stop offset="100%" stopColor="#78c8ed" stopOpacity={0.03} /></linearGradient></defs><CartesianGrid stroke="rgba(155,220,255,.09)" vertical={false} /><XAxis dataKey="ticket" tick={{ fill: "#9fb3bc", fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" /><YAxis tickFormatter={(value) => `${value} €`} tick={{ fill: "#9fb3bc", fontSize: 10 }} axisLine={false} tickLine={false} width={58} domain={["auto", "auto"]} /><Tooltip formatter={(value) => [formatMoney(Number(value)), "Capital"]} labelFormatter={(_, payload) => payload?.[0]?.payload ? `${payload[0].payload.label} · ${payload[0].payload.date}` : ""} contentStyle={{ background: "#06131b", border: "1px solid rgba(155,220,255,.25)", borderRadius: 10 }} /><Area type="monotone" dataKey="capital" stroke="#78c8ed" strokeWidth={3} fill="url(#capitalFill)" activeDot={{ r: 5, fill: "#eaf8ff", stroke: "#78c8ed", strokeWidth: 2 }} /></AreaChart></ResponsiveContainer></div></section>}
-          {!loading && <section className="glass-card history-calendar"><div className="calendar-toolbar"><div><CalendarDays size={19} /><strong>Choisir une date</strong></div><select aria-label="Mois de l’historique" value={historyMonth} onChange={(event) => { setHistoryMonth(event.target.value); setHistoryDate(null); }}>{historyMonths.map((month) => <option key={month} value={month}>{new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`))}</option>)}</select>{historyDate && <button onClick={() => setHistoryDate(null)}>Tout le mois</button>}</div><div className="calendar-weekdays">{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => <span key={day}>{day}</span>)}</div><div className="calendar-grid">{historyCalendar.map((day, index) => day ? <button key={day} className={`${historyDate === day ? "active" : ""} ${tickets.some((ticket) => ticket.ticket_date === day) ? "has-ticket" : ""}`} onClick={() => setHistoryDate(historyDate === day ? null : day)}><span>{Number(day.slice(-2))}</span>{tickets.filter((ticket) => ticket.ticket_date === day).slice(0, 3).map((ticket) => <i key={ticket.id} className={statusMeta[ticket.status]?.cls} />)}</button> : <span key={`empty-${index}`} />)}</div></section>}
-          {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : visibleHistoryTickets.length ? <div className="history-list">{visibleHistoryTickets.map((ticket) => <article className="glass-card ticket-card" key={ticket.id}>
+          {!loading && <section className="glass-card capital-chart-card"><div className="capital-chart-head"><div><span className="eyebrow">MISE FIXE · {formatMoney(fixedStake)}</span><h3>Évolution du bénéfice par combiné</h3><p>La courbe part de 0 € : chaque victoire ajoute le gain net et chaque défaite retire la mise de 50 €.</p></div><div className="capital-totals"><div className="capital-chart-total monthly"><span>Bénéfice net · {monthlyLabel}</span><strong>{monthlyProfit >= 0 ? "+" : ""}{formatMoney(monthlyProfit)}</strong><small className={monthlyProfit >= 0 ? "positive" : "negative"}>{monthlyWon} gagné{monthlyWon > 1 ? "s" : ""} sur {monthlySettled.length} combiné{monthlySettled.length > 1 ? "s" : ""}</small></div><div className="capital-chart-total"><span>Bénéfice actuel</span><strong>{theoreticalProfit >= 0 ? "+" : ""}{formatMoney(theoreticalProfit)}</strong><small className={theoreticalProfit >= 0 ? "positive" : "negative"}>depuis le 28 août 2026</small></div></div></div><div className="capital-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={profitEvolution} margin={{ top: 12, right: 12, left: 4, bottom: 8 }}><defs><linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#78c8ed" stopOpacity={0.42} /><stop offset="100%" stopColor="#78c8ed" stopOpacity={0.03} /></linearGradient></defs><CartesianGrid stroke="rgba(155,220,255,.09)" vertical={false} /><XAxis dataKey="ticket" tick={{ fill: "#9fb3bc", fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" /><YAxis tickFormatter={(value) => `${value} €`} tick={{ fill: "#9fb3bc", fontSize: 10 }} axisLine={false} tickLine={false} width={58} domain={["auto", "auto"]} /><ReferenceLine y={0} stroke="rgba(234,248,255,.45)" strokeDasharray="4 4" /><Tooltip formatter={(value) => [formatMoney(Number(value)), "Bénéfice cumulé"]} labelFormatter={(_, payload) => payload?.[0]?.payload ? `${payload[0].payload.label} · ${payload[0].payload.date}` : ""} contentStyle={{ background: "#06131b", border: "1px solid rgba(155,220,255,.25)", borderRadius: 10 }} /><Area type="monotone" dataKey="profit" stroke="#78c8ed" strokeWidth={3} fill="url(#profitFill)" activeDot={{ r: 5, fill: "#eaf8ff", stroke: "#78c8ed", strokeWidth: 2 }} /></AreaChart></ResponsiveContainer></div></section>}
+          {!loading && <section className="glass-card history-calendar"><div className="calendar-toolbar"><div><CalendarDays size={19} /><strong>Choisir une date</strong></div><select aria-label="Mois de l’historique" value={historyMonth} onChange={(event) => { setHistoryMonth(event.target.value); setHistoryDate(null); }}>{historyMonths.map((month) => <option key={month} value={month}>{new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`))}</option>)}</select>{historyDate && <button onClick={() => setHistoryDate(null)}>Tout le mois</button>}</div><div className="calendar-weekdays">{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => <span key={day}>{day}</span>)}</div><div className="calendar-grid">{historyCalendar.map((day, index) => day ? <button key={day} className={`${historyDate === day ? "active" : ""} ${tickets.some((ticket) => ticket.ticket_date === day) ? "has-ticket" : ""} ${noBetDays.some((entry) => entry.date === day) ? "no-bet-day" : ""}`} onClick={() => openHistoryDate(day)}><span>{Number(day.slice(-2))}</span><span className="calendar-markers">{tickets.filter((ticket) => ticket.ticket_date === day).slice(0, 3).map((ticket) => <i key={ticket.id} className={statusMeta[ticket.status]?.cls} />)}{noBetDays.some((entry) => entry.date === day) && <i className="no-bet" title="NO BET" />}</span></button> : <span key={`empty-${index}`} />)}</div></section>}
+          {loading ? <div className="glass-card empty">Chargement de l’historique…</div> : visibleHistoryDates.length ? <div className="history-list">{visibleHistoryDates.map((day) => <div className="history-day" key={day}>
+            {noBetDays.filter((entry) => entry.date === day).map((entry) => <article id={`no-bet-${entry.date}`} className="glass-card no-bet-card" key={entry.date}><span className="no-bet-logo"><Ban size={24} /><strong>NO BET</strong></span><div><strong>Aucun combiné publié</strong><span>{formatDate(entry.date)} · {entry.reason}</span></div><small>Décision méthodologique · impact neutre sur les statistiques et le capital</small></article>)}
+            {visibleHistoryTickets.filter((ticket) => ticket.ticket_date === day).map((ticket) => <article id={`history-ticket-${ticket.id}`} className="glass-card ticket-card" key={ticket.id}>
             <div className="ticket-summary-row"><button className="ticket-summary" onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)}>
               <span className={`ticket-status ${statusMeta[ticket.status]?.cls}`}>{statusMeta[ticket.status]?.label}</span><div><strong className="ticket-name"><FileText size={17} />{displayTicketTitle(ticket.title, ticket.ticket_date)}</strong><span>{formatDate(ticket.ticket_date)}{ticket.ticket_time ? ` · ${ticket.ticket_time}` : ""} · {ticket.selections.length} sélections</span></div><div className="ticket-odds"><span>Cote</span><strong>{formatOdds(ticket.total_odds)}</strong></div><ChevronDown className={expanded === ticket.id ? "rotated" : ""} />
             </button>{isAdmin && <button className="ticket-delete" aria-label={`Supprimer ${ticket.title}`} title="Supprimer ce combiné" onClick={() => deleteTicket(ticket.id)}><Trash2 size={18} /></button>}</div>
@@ -404,7 +467,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
               <TeamLogos selection={s} /><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
               {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"} {selectionOutcome(s)}</span>}
             </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
-          </article>)}</div> : <div className="glass-card empty">Aucun combiné pour cette date.</div>}
+          </article>)}</div>)}</div> : <div className="glass-card empty">Aucun combiné pour cette date.</div>}
         </div>}
 
         {view === "stats" && <div className="content">
