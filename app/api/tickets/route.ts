@@ -684,6 +684,18 @@ async function importL3(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function updateL3DefensiveOppositionLesson(owner: string) {
+  const importKey = "l3-defensive-opposition-gate-v32";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  await env.DB.prepare(`UPDATE selections SET market_type = 'Buts équipe', selection_label = 'Olympique Lyonnais (F) +1,5 but', rationale = ?
+    WHERE ticket_id = (SELECT id FROM tickets WHERE owner_email = ? AND external_id = 'daily-2026-09-30') AND sort_order = 0`).bind(
+    "✕ L3 — Lyon F O1,5 perdu : Lyon–Chelsea 0-0\n• Erreur : nous avons beaucoup valorisé la forme offensive de Lyon et son historique de buts, sans démontrer la probabilité que cette attaque marque deux fois contre Chelsea, une défense d’élite\n• Prix : la cote 1,47 implique environ 68 % de réussite ; avec notre marge de sécurité de 5 points, l’estimation indépendante A devait atteindre environ 73 % ou plus, ce qui n’était pas établi\n• Defensive Opposition Gate obligatoire : contrôler la production offensive récente (xG, tirs cadrés, grosses occasions), la qualité défensive adverse (xGA, tirs cadrés concédés, clean sheets et niveau des adversaires), la fréquence réelle de O1,5 contre des équipes comparables et le game state probable\n• Règle : contre une défense d’élite, appliquer une pénalité à A ; si A n’est plus supérieur ou égal au marché B dévigé plus notre marge, décision NO BET\n• Comparaison : Bayern contre Benfica et Lyon contre Chelsea ne devaient pas être traités comme deux O1,5 équivalents simplement parce que les deux attaques étaient fortes\n• Leçon : forme offensive ≠ probabilité de 2+ buts. Contre une défense élite, exiger une preuve statistique renforcée et un edge supérieur\n• Discipline de série : viser une 5e victoire ne doit jamais abaisser le seuil de validation ; le ticket n°5 passe exactement les mêmes gates que le n°1",
+    owner
+  ).run();
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -731,6 +743,7 @@ export async function GET() {
   await deepenLostTicketLessons(owner);
   await correctLeaguesFixturesAndScores(owner);
   await importL3(owner);
+  await updateL3DefensiveOppositionLesson(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
