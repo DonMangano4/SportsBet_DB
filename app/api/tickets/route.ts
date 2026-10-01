@@ -83,7 +83,10 @@ async function ensureLegacySeed(supabase: Awaited<ReturnType<typeof createClient
       note: input.note ?? null,
       published: true,
     }).eq("external_id", input.externalId).select("id").maybeSingle();
-    if (!ticket) continue;
+    if (!ticket) {
+      await insertTicket(supabase, input, userId);
+      continue;
+    }
     for (const [index, selection] of input.selections.entries()) {
       await supabase.from("selections").update({
         sport: selection.sport,

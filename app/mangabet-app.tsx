@@ -61,6 +61,10 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "Olympique Lyonnais (F)":"https://upload.wikimedia.org/wikipedia/en/c/c6/Olympique_Lyonnais.svg",
+  "Chelsea LFC":"https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg",
+  "SL Benfica (F)":"https://upload.wikimedia.org/wikipedia/en/a/a2/SL_Benfica_logo.svg",
+  "FC Bayern München (F)":"https://upload.wikimedia.org/wikipedia/commons/1/1f/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg",
   "1. FC Köln":"https://assets.football-logos.cc/logos/germany/700x700/koln.455c33da.png",
   "TSG 1899 Hoffenheim":"https://assets.football-logos.cc/logos/germany/700x700/hoffenheim.b7d2b115.png",
   "AC Fiorentina":"https://assets.football-logos.cc/logos/italy/700x700/fiorentina.a4632b82.png",
@@ -154,6 +158,12 @@ const teamLogos: Record<string, string> = {
   "CA Lanús":"https://w7.pngwing.com/pngs/237/503/png-transparent-club-atletico-lanus-superliga-argentina-de-futbol-logo-football-text-logo-sports.png",
   "Estudiantes de La Plata":"https://www.vhv.rs/dpng/d/609-6098279_estudiantes-de-la-plata-logo-vector-logo-estudiantes.png",
 };
+const volleyTeamCountryCodes: Record<string, string> = {
+  "Anioły Toruń": "pl",
+  "Anioly Torun": "pl",
+  "KPS Płock": "pl",
+  "KPS Plock": "pl",
+};
 const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", referee: "", refereeRate: "", rationale: "" });
 const isCardMarket = (market: string) => /carton/i.test(market);
 
@@ -244,7 +254,7 @@ function TeamLogos({ selection, compact = false }: { selection: Selection; compa
   return <span className={`team-logos ${teams.length > 1 ? "paired" : ""}`} aria-label={`Écussons ${teams.join(" et ")} · source ${footballLogoSource}`}>
     {teams.map((team) => {
       const normalizedTeam = team.replace(/\s+\((?:F|H)\)$/i, "").trim();
-      const countryCode = nationalTeamCodes[normalizedTeam];
+      const countryCode = nationalTeamCodes[normalizedTeam] || (isVolley ? volleyTeamCountryCodes[team] : undefined);
       return countryCode
       ? <img className="country-flag-direct" key={team} src={`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.3.2/flags/4x3/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} referrerPolicy="no-referrer" />
       : teamLogos[team]
