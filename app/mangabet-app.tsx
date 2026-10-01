@@ -194,22 +194,18 @@ function statMarketLabel(marketType: string, direction?: string, line?: number) 
   return marketType;
 }
 function normalizedSport(sport: string) { return /^(?:Volley|Volleyball)$/i.test(sport) ? "Volleyball" : sport; }
-const seriesNames: Record<string, string> = { A:"Agüero", B:"Best", C:"Cannavaro", D:"Drogba", E:"Eto’o", F:"Figo", G:"Gattuso", H:"Henry", I:"Ibrahimović", J:"Jorginho", K:"Kaká", L:"Lewandowski", M:"Maldini", N:"Nedvěd", O:"Özil", P:"Pirlo", Q:"Quaresma", R:"Ronaldo", S:"Shevchenko", T:"Totti", U:"Umtiti", V:"Vieri", W:"Weah", X:"Xavi", Y:"Yashin", Z:"Zidane" };
-const brazilSeriesNames: Record<string, string> = { A:"Adriano", B:"Bebeto", C:"Cafu", D:"Dida", E:"Edmílson", F:"Falcão", G:"Garrincha", H:"Hulk", I:"Ismaily", J:"Jairzinho", K:"Kaká", L:"Lúcio", M:"Marcelo", N:"Neymar", O:"Oscar", P:"Pelé", R:"Rivaldo", S:"Sócrates", T:"Thiago Silva", V:"Vini Jr", W:"Willian", Z:"Zico" };
+const brazilSeriesNames: Record<string, string> = { A:"Adriano", B:"Bebeto", C:"Cafu", D:"Dida", E:"Edmílson", F:"Falcão", G:"Garrincha", H:"Hulk", I:"Ismaily", J:"Jairzinho", K:"Kaká", L:"Lúcio", M:"Marcelo", N:"Neymar", O:"Oscar", P:"Pelé", Q:"Quinho", R:"Rivaldo", S:"Sócrates", T:"Thiago Silva", U:"Uidemar", V:"Vini Jr", W:"Willian", X:"Xandão", Y:"Yuri Alberto", Z:"Zico" };
 const frenchSeriesNames: Record<string, string> = { A:"Anelka", B:"Benzema", C:"Cantona", D:"Desailly", E:"Evra", F:"Fontaine", G:"Griezmann", H:"Henry", I:"Ikoné", J:"Jallet", K:"Kanté", L:"Lizarazu", M:"Mbappé", N:"Nasri", O:"Olise", P:"Papin", R:"Ribéry", S:"Saliba", T:"Thuram", U:"Umtiti", V:"Varane", W:"Wahi", Y:"Yoro", Z:"Zidane" };
-const italianSeriesNames: Record<string, string> = { A:"Albertini", B:"Baggio", C:"Cannavaro", D:"Del Piero", E:"Esposito", F:"Fagioli", G:"Gattuso", I:"Inzaghi", J:"Jorginho", K:"Kean", L:"Locatelli", M:"Maldini", N:"Nesta", O:"Orsolini", P:"Pirlo", Q:"Quagliarella", R:"Rossi", S:"Scirea", T:"Totti", U:"Udogie", V:"Vieri", Z:"Zoff" };
-const monthlySeriesNames: Record<string, Record<string, string>> = {
-  "2026-08": brazilSeriesNames,
-  "2026-09": brazilSeriesNames,
-  "2026-10": frenchSeriesNames,
-  "2026-11": italianSeriesNames,
-};
 function displayTicketTitle(title: string, ticketDate?: string) {
   const match = title.match(/^(?:Combiné|Ticket série|Ticket)\s+([A-Z]+)(\d+)$/i);
   if (!match) return title;
   const letter = match[1].toUpperCase();
-  const theme = ticketDate ? monthlySeriesNames[ticketDate.slice(0, 7)] : undefined;
-  return `${theme?.[letter] || seriesNames[letter] || letter} ${match[2]}`;
+  const player = letter.length === 1
+    ? brazilSeriesNames[letter]
+    : letter.length === 2 && letter[0] === "A"
+      ? frenchSeriesNames[letter[1]]
+      : undefined;
+  return `${player || letter} ${match[2]}`;
 }
 function leagueFlag(league?: string) {
   if (!league) return "🌐";
@@ -442,7 +438,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
         {isAdmin && view === "create" && <div className="content">
           <section className="glass-card create-card">
             <div className="section-head"><div><span className="eyebrow">VALIDATION ADMINISTRATEUR</span><h2>Combiné proposé automatiquement</h2><p className="helper">Relis les sélections et leur analyse, ajuste les cotes si nécessaire, puis publie-les dans l’interface membre.</p></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
-            <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{displayTicketTitle(nextTicketTitle, date)}</strong><small>Thème mensuel : Brésil en août–septembre, France en octobre, Italie en novembre.</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
+            <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{displayTicketTitle(nextTicketTitle, date)}</strong><small>Série A à Z : joueurs brésiliens. Après Z, série AA à AZ : joueurs français.</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
               <div className="draft-number">SÉLECTION {index + 1}</div><button className="remove" aria-label="Supprimer la sélection" onClick={() => setDrafts((items) => items.filter((_, i) => i !== index))} disabled={drafts.length === 1}><X size={17} /></button>
               <div className="form-grid">
@@ -515,7 +511,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
             <details className="glass-card"><summary>Comment le combiné est-il construit ?</summary><p>Le programme football et volleyball est balayé largement. Deux à trois sélections maximum sont retenues uniquement lorsqu’elles présentent une cohérence et une value suffisantes.</p></details>
             <details className="glass-card"><summary>Comment les statistiques sont-elles calculées ?</summary><p>Elles proviennent des tickets réellement publiés et clôturés. Les paris en attente ou exclus ne sont pas comptés comme gagnés ou perdus.</p></details>
             <details className="glass-card"><summary>Pourquoi la limite de deux pertes consécutives ?</summary><p>C’est une règle de protection : au deuxième ticket perdu d’affilée, la série est interrompue afin d’analyser les causes avant de repartir.</p></details>
-            <details className="glass-card"><summary>Comment sont choisis les noms des combinés ?</summary><p>Chaque période suit une nationalité : août et septembre 2026 sont consacrés aux joueurs brésiliens, octobre aux joueurs français et novembre aux joueurs italiens. Le chiffre progresse dans une même série et repart à 1 après un ticket perdu. Les données et les résultats historiques restent inchangés ; seul leur nom d’affichage suit désormais cette logique.</p></details>
+            <details className="glass-card"><summary>Comment sont choisis les noms des combinés ?</summary><p>La première série complète, de A à Z, porte des noms de joueurs brésiliens, sans changement lié au mois. Après Z, la série AA à AZ passera aux joueurs français. Le chiffre progresse dans une même lettre et repart à 1 après un ticket perdu. Les données et les résultats historiques restent inchangés ; seul leur nom d’affichage suit cette logique.</p></details>
             <details className="glass-card"><summary>Quelle différence entre un membre et un administrateur ?</summary><p>Les membres consultent le combiné du jour, l’historique, les statistiques et les leçons. Seul l’administrateur peut publier, modifier ou supprimer un ticket.</p></details>
           </section>
         </div>}
