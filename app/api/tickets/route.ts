@@ -127,6 +127,11 @@ const recentHistoryImport: TicketInput[] = [
 ];
 
 const latestDailyTickets: TicketInput[] = [
+  { externalId: "daily-2026-09-30", ticketDate: "2026-09-30", title: "Combiné L3", status: "lost", totalOdds: 2.48, source: "capture", sport: "Multi-sports", note: "Lúcio 3 perdu · Lyon–Chelsea 0-0 · importé depuis 20260930 L3.PNG", selections: [
+    { sport: "Football", league: "Football féminin international", eventName: "Olympique Lyonnais (F) – Chelsea LFC", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.47, status: "lost", score: "0-0", rationale: "✕ Perdu : Lyon et Chelsea se sont neutralisés 0-0, sans atteindre les 2 buts requis\n• Erreur d’analyse : la contribution offensive des deux équipes n’était pas suffisamment établie et la possibilité d’un match fermé a été sous-pondérée\n• Facteurs à contrôler : compositions, rotations, absences offensives, intention tactique et qualité récente des occasions avant de valider un over\n• Leçon : une petite cote ne rend pas un +1,5 robuste ; si le scénario offensif actuel n’est pas confirmé indépendamment pour les deux équipes, le marché doit être écarté" },
+    { sport: "Football", league: "Football féminin international", eventName: "SL Benfica (F) – FC Bayern München (F)", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.35, status: "won", score: "0-3", rationale: "✓ Réussi : le Bayern s’est imposé 3-0, soit 3 buts dans le match et le seuil de +1,5 validé" },
+    { sport: "Volleyball", league: "Championnat de Pologne", eventName: "Anioły Toruń – KPS Płock", marketType: "Vainqueur du match", selectionLabel: "Anioły Toruń gagne", odds: 1.25, status: "won", score: "3-0", rationale: "✓ Réussi : Anioły Toruń s’est imposé 3-0" },
+  ] },
   { externalId: "daily-2026-09-16", ticketDate: "2026-09-16", title: "Combiné I2", status: "lost", totalOdds: 2.59, source: "capture", sport: "Multi-sports", note: "Importé depuis 20260916.PNG · deux sélections perdues", selections: [
     { sport: "Volleyball", league: "Championnat d’Europe", eventName: "Pologne – Bulgarie", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Pologne -1,5 set", odds: 1.65, status: "lost", score: "2-3", rationale: "✕ Perdu : la Pologne s’est inclinée 2-3 et n’a pas couvert le handicap de -1,5 set\n• Erreur d’analyse : le match se jouait à Sofia, en Bulgarie ; l’avantage du terrain et la pression du public bulgare n’ont pas été suffisamment pondérés\n• Conséquence : le risque d’un match serré en cinq sets était plus élevé que prévu ; un handicap Pologne -1,5 était trop agressif dans ce contexte" },
     { sport: "Football", league: "Europa League", eventName: "AC Milan – SL Benfica", marketType: "Les deux équipes marquent", selectionLabel: "Oui — les deux équipes marquent", odds: 1.57, status: "lost", score: "0-2", rationale: "✕ Perdu : Benfica s’est imposé 2-0 et l’AC Milan n’a pas marqué\n• Erreur d’analyse : le BTTS exigeait deux validations indépendantes, mais la capacité du Milan à marquer face à Benfica n’était pas assez sécurisée dans ce contexte européen\n• Leçon : ne retenir le BTTS que si les deux attaques et les deux défenses donnent des signaux concordants ; sinon privilégier le côté d’équipe présentant la meilleure value" },
@@ -670,6 +675,15 @@ async function enrichHistoricalLeagues(owner: string) {
   ).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function importL3(owner: string) {
+  const importKey = "daily-ticket-2026-09-30-l3-v31";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  const ticket = latestDailyTickets.find((item) => item.externalId === "daily-2026-09-30");
+  if (ticket) await insertTicket(owner, ticket);
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -716,6 +730,7 @@ export async function GET() {
   await refineEuropeanCompetitionsAndPolandAnalysis(owner);
   await deepenLostTicketLessons(owner);
   await correctLeaguesFixturesAndScores(owner);
+  await importL3(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
