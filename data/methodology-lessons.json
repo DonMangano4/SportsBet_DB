@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-10-02",
+  "updated_at": "2026-10-03",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -268,7 +268,8 @@
     "national_team_goal_validation": "For national-team team Over 1.5, require current-cycle attacking form, recent goals/shots/xG where available, attacking absences/lineup, opponent defensive form and a quantified independent goal projection A. Long-window scoring frequency, favourite status and PropLine B cannot qualify the leg by themselves. Missing independent A or opponent-defence PASS = NO_BET.",
     "lesson_compliance_gate": "Before BET, map each candidate to every applicable historical lesson and hard filter and record explicit PASS evidence. Any missing mandatory check = NO_BET; qualitative judgement cannot override it. Never combine two legs that each have unresolved mandatory checks.",
     "goal_fallback_scan": "Before declaring NO BET, explicitly compare PropLine team Over 0.5 goals and match Over 1.5 goals for every football match against the team Over 1.5 candidates. These are core production markets, not optional extras.",
-    "cards_manual_completion": "Automated missing card A must trigger mandatory manual completion, not automatic dismissal: both-team card distributions + referee + match context + independent exact-line A + de-vig B. Only after this completion may the line become BET/WATCH/NO_BET."
+    "cards_manual_completion": "Automated missing card A must trigger mandatory manual completion, not automatic dismissal: both-team card distributions + referee + match context + independent exact-line A + de-vig B. Only after this completion may the line become BET/WATCH/NO_BET.",
+    "challenger_mode": "Experimental parallel audit only. Standard remains official. Challenger requires at least 2 fully validated independent candidates, edge >=3 percentage points, EV >=3%, context confidence >=75%, execution odds >=1.30, and every applicable historical hard filter/Lesson Compliance Gate PASS. Never lower evidence requirements to manufacture a ticket."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -292,6 +293,7 @@
     "within-match market competition",
     "global Top 10 values",
     "Daily Gate: depth + >=3 qualified candidates or NO BET DAY",
+    "Parallel Challenger audit: >=2 fully validated candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30; Standard remains official",
     "Lesson Compliance Gate: explicit PASS against every applicable historical lesson/hard filter",
     "2-3 leg final proposal",
     "Betano availability/price validation",
@@ -301,21 +303,23 @@
   "current_series": {
     "series": "N",
     "objective": "5 consecutive wins",
-    "progress": "0/5",
+    "progress": "1/5",
     "results": {
       "L1": "WON",
       "L2": "WON",
       "L3": "LOST",
-      "M1": "LOST"
+      "M1": "LOST",
+      "N1": "WON @2.44 — Bosnia-Sweden U4.5 cards @1.78 + Latvia-Montenegro O1.5 match goals @1.37"
     },
     "ended_previous_series": "2026-10-01",
-    "next_ticket": "N1"
+    "next_ticket": "N2"
   },
   "engine_state": {
     "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
     "B_definition": "PropLine market odds transformed to implied/de-vig probability.",
     "ab_rule": "Only label BET when independent A exists, paired/de-vig B exists, edge/EV thresholds pass and confidence is sufficient. Missing required A context remains NO_BET.",
     "within_match": "Markets compete within each match before global Top 10.",
-    "betano": "Final availability/price validation only; not the primary discovery source."
+    "betano": "Final availability/price validation only; not the primary discovery source.",
+    "challenger": "Experimental shadow mode: compare Standard (>=3 candidates, edge >=5pp) with Challenger (>=2 candidates, edge >=3pp), while keeping EV >=3%, confidence >=75%, odds >=1.30 and all lesson/hard-filter evidence unchanged. Track separately before any promotion to official rules."
   }
 }
