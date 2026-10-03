@@ -278,6 +278,7 @@ jobs:
             'top10_rule':'Rank the ten strongest validated values across football and volleyball only after within-match market comparison. Different market families compete directly; do not reserve slots by sport or market.',
             'ticket_rule':'Choose 2 or max 3 strongest genuine values only after Daily Gate passes; combined odds >=2.00 is a target, never a reason to force a leg.',
             'daily_gate':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':3,'min_edge':0.05,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30},
+            'challenger_gate':{'experimental':True,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30,'rule':'Parallel audit only: never weakens mandatory independent A, context, cards, venue or Lesson Compliance checks; combined odds >=2.00 remains a target, not a requirement.'},
             'challenger_gate':{'experimental':True,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30,'rule':'Parallel audit only: never replace Standard automatically. Two fully validated independent candidates may form a Challenger ticket; all historical hard filters and Lesson Compliance Gate still apply.'}
           }
           # A v1: independent Football-Data model for football goal markets. Cards stay in the mandatory manual-review queue until referee + both-team disciplinary A exists; volleyball stays manual until venue/set-form A exists. Core goal fallbacks (+0.5 team and +1.5 match) must always remain visible and compete with +1.5 team goals.
@@ -320,6 +321,13 @@ jobs:
           depth_ok=((len(football)+len(volley)>=10 and len(football)>=5) or len(full_ab)>=4)
           daily_gate_pass=depth_ok and len(qualified)>=3
           daily_gate_reason='PASS' if daily_gate_pass else ('INSUFFICIENT_MARKET_DEPTH' if not depth_ok else 'INSUFFICIENT_QUALIFIED_CANDIDATES')
+          # Experimental Challenger gate: compare a less restrictive selection threshold in parallel.
+          # It never overrides missing A/B, context or historical Lesson Compliance checks.
+          challenger_qualified=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None
+                                and (z.get('edge') or -9)>=.03 and (z.get('ev') or -9)>=.03
+                                and (z.get('context_confidence') or 0)>=.75 and (z.get('best') or 0)>=1.30]
+          challenger_gate_pass=depth_ok and len(challenger_qualified)>=2
+          challenger_reason='PASS' if challenger_gate_pass else ('INSUFFICIENT_MARKET_DEPTH' if not depth_ok else 'INSUFFICIENT_QUALIFIED_CANDIDATES')
           # One best validated market per match first, then global ranking. This prevents first-found-market anchoring.
           eligible=qualified if daily_gate_pass else []
           best_by_match={}
@@ -379,8 +387,9 @@ jobs:
             'manual_card_review':manual_card_review,
             'goal_fallbacks':goal_fallbacks
           }
+          challenger_gate={'pass':challenger_gate_pass,'reason':challenger_reason,'experimental':True,'qualified_candidates':len(challenger_qualified),'thresholds':{'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}}
           daily_gate={'pass':daily_gate_pass,'reason':daily_gate_reason,'total_events':len(football)+len(volley),'football_events':len(football),'volleyball_events':len(volley),'full_ab_candidates':len(full_ab),'qualified_candidates':len(qualified),'thresholds':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':3,'min_edge':0.05,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}}
-          result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_pass':challenger_gate_pass,'qualified_count':len(challenger_qualified),'thresholds':cg,'qualified':challenger_qualified[:20]},,'date':today,'source':'PropLine','daily_gate':daily_gate,'A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
+          result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_pass':challenger_gate_pass,'qualified_count':len(challenger_qualified),'thresholds':cg,'qualified':challenger_qualified[:20]},,'date':today,'source':'PropLine','daily_gate':daily_gate,'challenger_gate':challenger_gate,'challenger_qualified':challenger_qualified,'A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
                   'note':'A v1 is active for football goal markets. Every card line is now retained in a mandatory manual-review queue for referee + BOTH team profiles + independent A + de-vig B; it must not be discarded merely because automated A is absent. Team O0.5 and match O1.5 are explicit fallback/core alternatives and must always be compared before NO BET. Volleyball still requires venue/set-form A.'}
           os.makedirs('scan-output',exist_ok=True)
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
