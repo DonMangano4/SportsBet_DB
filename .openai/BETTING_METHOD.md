@@ -213,3 +213,30 @@ Lorsqu'une analyse quotidienne est demandée, appliquer automatiquement l'intég
 Chaque analyse doit activement chercher les raisons pour lesquelles un pari pourrait échouer, et pas uniquement accumuler les arguments favorables.
 
 Ce fichier doit évoluer avec les enseignements des tickets gagnants/perdants : toute erreur méthodologique nouvelle et reproductible doit être ajoutée ici afin qu'elle ne soit pas répétée.
+
+## 15. SportsBet Method v2 — qualification opérationnelle (04/10/2026)
+
+Cette révision conserve la discipline A/B et les leçons historiques, mais évite de confondre absence de couverture automatique avec absence de value.
+
+### Deux niveaux de qualification
+- PREMIUM : A indépendant + B dévigé obligatoires, Edge >= 5 points, EV >= 5 %, confiance contexte >= 80 %, cote d'exécution >= 1.30, Lesson Compliance PASS.
+- STANDARD : A indépendant + B dévigé obligatoires, Edge >= 3 points, EV >= 3 %, confiance contexte >= 75 %, cote d'exécution >= 1.30, Lesson Compliance PASS.
+
+### Hiérarchie A
+- A1 : modèle statistique interne complet, niveau préféré.
+- A2 : estimation indépendante reconstruite à partir de sources externes fiables et documentées, avec forme récente, adversaire, contexte et variables obligatoires du marché. Utilisable avec confiance plafonnée selon la qualité des données.
+- A3 : consensus marché/PropLine seul. Jamais suffisant pour BET.
+
+Si A1 manque sur une compétition couverte, notamment football féminin ou volley, cela déclenche une tentative A2 sur les meilleurs candidats avant NO BET. L'absence finale d'un A1/A2 fiable reste NO BET.
+
+### Daily Gate v2
+Deux candidats indépendamment qualifiés PREMIUM/STANDARD suffisent pour envisager un ticket à 2 jambes. Trois candidats qualifiés sont nécessaires uniquement pour un ticket à 3 jambes. Un seul candidat qualifié = NO BET DAY. Une journée riche ne doit pas être rejetée uniquement parce que l'automatisation A1 ne couvre pas certaines compétitions : déclencher A2 avant la conclusion.
+
+### Construction
+La cote combinée >= 2.00 reste un objectif secondaire. Deux meilleures jambes à 1.35 x 1.40 peuvent être retenues même sous 2.00. Aucune troisième jambe n'est ajoutée pour atteindre une cote cible.
+
+### Volley / couverture externe
+Pour les meilleurs handicaps sets sans A1, construire A2 avec au minimum : forme récente au niveau des sets, résistance/qualité adverse, lieu exact, équipe ou nation hôte, absences si disponibles et B dévigé. HOME_HOST_RISK reste obligatoire. Même principe A2 pour football féminin ou toute compétition football insuffisamment couverte par A1.
+
+### CLV
+Après chaque ticket, enregistrer si possible la cote Betano prise et la closing line comparable/déviguée. Suivre le CLV avec WON/LOST, ROI, calibration et Brier/log loss. Le CLV sert à auditer le prix et ne qualifie jamais seul un BET.
