@@ -258,3 +258,18 @@ Suivre séparément COMBO, SINGLE PREMIUM et NO BET : nombre de jours publiés, 
 
 ### Données historiques incomplètes
 Un backtest rétrospectif n'est valide que pour les journées où les snapshots pré-match A/B, prix et candidats rejetés ont été conservés. Ne jamais reconstruire après coup un A pré-match à partir du résultat final. Les journées sans snapshot complet sont marquées INSUFFICIENT_HISTORICAL_DATA et servent seulement d'audit qualitatif.
+
+
+## 17. Full Coverage Gate (05/10/2026)
+
+Avant toute sélection, balayer tout le scope de production. Pour chaque match football: buts match; buts équipe domicile O0.5 ET O1.5; buts équipe extérieur O0.5 ET O1.5; cartons match; cartons équipe domicile; cartons équipe extérieur. Pour chaque match volley: handicaps sets disponibles.
+
+TEAM O0.5 et TEAM O1.5 sont deux branches permanentes et complémentaires. O0.5 apporte une structure protectrice de type I1; O1.5 reste un marché historique central de SportsBet et ne doit jamais être omis au profit de O0.5. Chaque O1.5 équipe passe obligatoirement le Defensive Opposition Gate.
+
+Aucun seuil de cote ne peut supprimer une ligne avant analyse A/B. Une cote inferieure à 1.30 peut être retenue si A indépendant, B dévigé, Edge/EV, contexte et Lesson Compliance la justifient. Une petite cote n'est jamais présumée sûre et n'est jamais ajoutée seulement pour atteindre une cote combinée cible.
+
+Ordre obligatoire: inventaire matchs -> inventaire de toutes les lignes du scope -> B dévigé -> A1/A2 -> contexte propre au marché -> Lesson Compliance -> concurrence intra-match -> classement global -> comparaison des meilleurs combos 2 et 3 jambes -> verdict.
+
+Avant COMBO, SINGLE PREMIUM ou NO BET, exiger explicitement: MATCH_GOALS=PASS; HOME_TEAM_O0.5=PASS; HOME_TEAM_O1.5=PASS; AWAY_TEAM_O0.5=PASS; AWAY_TEAM_O1.5=PASS; MATCH_CARDS=PASS; HOME_TEAM_CARDS=PASS; AWAY_TEAM_CARDS=PASS; VOLLEY_SET_HANDICAP=PASS; A_B_COMPLETION=PASS; LESSON_COMPLIANCE=PASS. Un bloc pertinent non traité donne INCOMPLETE_ANALYSIS, jamais NO BET.
+
+Référence historique: I1 Elche O0.5 + Millwall O0.5 gagnant illustre l'intérêt des lignes protectrices, sans créer de présomption de sécurité pour les futurs O0.5.
