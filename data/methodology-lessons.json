@@ -419,5 +419,25 @@
       "Do not use final score to reconstruct pre-match A.",
       "Track protective NO BET versus over-restrictive NO BET over a meaningful sample."
     ]
+  },
+  "full_coverage_gate": {
+    "mandatory": true,
+    "rule": "No COMBO, SINGLE PREMIUM or NO BET verdict before all relevant production families have been inventoried and analysed. Missing/manual unresolved blocks => INCOMPLETE_ANALYSIS.",
+    "football": [
+      "match_goals",
+      "home_team_over_0_5",
+      "home_team_over_1_5",
+      "away_team_over_0_5",
+      "away_team_over_1_5",
+      "match_cards",
+      "home_team_cards",
+      "away_team_cards"
+    ],
+    "volleyball": [
+      "set_handicap"
+    ],
+    "team_goal_rule": "O0.5 and O1.5 are permanent complementary branches. O1.5 remains a core historical market and always receives Defensive Opposition Gate.",
+    "odds_rule": "No universal minimum odds prefilter. Qualification depends on independent A, de-vig B, Edge, EV, context and Lesson Compliance.",
+    "betano_rule": "Betano is final execution price. If screenshots are required, request every missing execution line together after completing the available scan."
   }
 }
