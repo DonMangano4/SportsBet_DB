@@ -696,6 +696,24 @@ async function updateL3DefensiveOppositionLesson(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function importOctoberN1N2(owner: string) {
+  const importKey = "october-history-n1-n2-v33";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  const tickets: TicketInput[] = [
+  { externalId: "daily-2026-10-02", ticketDate: "2026-10-02", title: "Combiné N1", status: "won", totalOdds: 2.44, source: "conversation", note: "Neymar 1 gagnant · deux sélections validées", selections: [
+    { sport: "Football", league: "UEFA Nations League", eventName: "Bosnie-Herzégovine – Suède", marketType: "Cartons match", direction: "Moins de", line: 4.5, selectionLabel: "Moins de 4,5 cartons", odds: 1.78, status: "won", rationale: "✓ Réussi : le match est resté sous la ligne de 4,5 cartons" },
+    { sport: "Football", league: "UEFA Nations League", eventName: "Lettonie – Monténégro", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.37, status: "won", rationale: "✓ Réussi : le match a produit au moins deux buts" },
+  ] },
+  { externalId: "daily-2026-10-05", ticketDate: "2026-10-05", title: "Combiné N2", status: "pending", totalOdds: 2.52, source: "conversation", note: "Neymar 2 en attente · publication du 05/10/2026", selections: [
+    { sport: "Football", league: "International", eventName: "Italie", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Italie +1,5 but", odds: 1.44, status: "pending", rationale: "Sélection STANDARD : estimation indépendante A autour de 74–76 %, sous réserve du contrôle complet des compositions, absences, adversaire et prix dévigé." },
+    { sport: "Football", league: "International", eventName: "Bosnie-Herzégovine – Pologne", marketType: "Cartons match", direction: "Plus de", line: 4.5, selectionLabel: "Plus de 4,5 cartons", odds: 1.75, status: "pending", referee: "Jérémie Pignard · 4,39 cartons/match · 4,8 sur ses 5 derniers", rationale: "Valeur principale du ticket : A2 59,5 %, marché B 53,6 %, edge +5,9 points et EV +4,1 %. Jérémie Pignard affiche 4,39 cartons par match sur 154 rencontres, avec 46 % d’Over 4,5." },
+  ] },
+  ];
+  for (const ticket of tickets) await insertTicket(owner, ticket);
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -744,6 +762,7 @@ export async function GET() {
   await correctLeaguesFixturesAndScores(owner);
   await importL3(owner);
   await updateL3DefensiveOppositionLesson(owner);
+  await importOctoberN1N2(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
