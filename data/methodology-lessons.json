@@ -294,7 +294,9 @@
     "goal_fallback_scan": "Before declaring NO BET, explicitly compare PropLine team Over 0.5 goals and match Over 1.5 goals for every football match against the team Over 1.5 candidates. These are core production markets, not optional extras.",
     "cards_manual_completion": "Automated missing card A must trigger mandatory manual completion, not automatic dismissal: both-team card distributions + referee + match context + independent exact-line A + de-vig B. Only after this completion may the line become BET/WATCH/NO_BET.",
     "challenger_mode": "Experimental parallel audit only. Standard remains official. Challenger requires at least 2 fully validated independent candidates, edge >=3pp, EV >=3%, context confidence >=75%, execution odds >=1.30. It never overrides independent A/B, cards completion, venue/host, goal context, national-team validation or Lesson Compliance Gate. Combined odds >=2.00 remains a target, never a reason to add a weaker leg.",
-    "volleyball_preseason_adjustment": "For volleyball A2, preseason/friendly results are secondary evidence and must be heavily discounted when rosters were incomplete or materially different. Before an aggressive -1.5/-2.5 set handicap, compare friendly rosters with expected competitive rosters, account for returning internationals, and re-estimate opponent set resistance. Weak roster comparability requires a confidence cap and WATCH/NO BET."
+    "volleyball_preseason_adjustment": "For volleyball A2, preseason/friendly results are secondary evidence and must be heavily discounted when rosters were incomplete or materially different. Before an aggressive -1.5/-2.5 set handicap, compare friendly rosters with expected competitive rosters, account for returning internationals, and re-estimate opponent set resistance. Weak roster comparability requires a confidence cap and WATCH/NO BET.",
+    "product_output_mode": "Official outputs: COMBO when >=2 STANDARD/PREMIUM candidates qualify; SINGLE_PREMIUM when exactly one candidate qualifies at PREMIUM level (independent A, de-vig B, edge >=5pp, EV >=5%, context confidence >=80%, execution odds >=1.30, Lesson Compliance PASS); otherwise NO_BET. Never downgrade thresholds to create content.",
+    "single_premium": "A lone STANDARD candidate is never publishable. A lone candidate may be published only as SINGLE_PREMIUM when every PREMIUM threshold and every applicable historical hard filter explicitly PASS."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -303,6 +305,19 @@
     "performance": [
       "ROI_yield",
       "hit_rate_by_market_and_league",
+      "calibration",
+      "Brier_or_log_loss",
+      "CLV_when_available"
+    ],
+    "historical_backtest": "Retrospective simulations may use only preserved pre-match snapshots of A/B, price, context and rejected candidates. Missing snapshots are INSUFFICIENT_HISTORICAL_DATA; never backfill A from final results.",
+    "output_mode_metrics": [
+      "days_with_combo",
+      "days_with_single_premium",
+      "no_bet_days",
+      "hit_rate_by_output_mode",
+      "ROI_yield_by_output_mode",
+      "max_drawdown",
+      "max_losing_streak",
       "calibration",
       "Brier_or_log_loss",
       "CLV_when_available"
@@ -317,7 +332,7 @@
     "A-vs-B de-vig comparison",
     "within-match market competition",
     "global Top 10 values",
-    "Daily Gate: depth + >=3 qualified candidates or NO BET DAY",
+    "Daily Gate v2.1: >=2 STANDARD/PREMIUM => COMBO; exactly 1 PREMIUM => SINGLE PREMIUM; otherwise NO BET",
     "Parallel Challenger audit: >=2 fully validated candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30; Standard remains official",
     "Parallel Challenger audit: >=2 fully validated candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30; compare against Standard without changing official selection yet",
     "Lesson Compliance Gate: explicit PASS against every applicable historical lesson/hard filter",
@@ -353,6 +368,7 @@
     "ab_rule": "Only label BET when independent A exists, paired/de-vig B exists, edge/EV thresholds pass and confidence is sufficient. Missing required A context remains NO_BET.",
     "within_match": "Markets compete within each match before global Top 10.",
     "betano": "Final availability/price validation only; not the primary discovery source.",
-    "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology."
+    "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology.",
+    "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence."
   }
 }
