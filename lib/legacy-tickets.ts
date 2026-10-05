@@ -172,4 +172,13 @@ export const latestDailyTickets: TicketInput[] = [
     { sport: "Football", league: "Football féminin international", eventName: "SL Benfica (F) – FC Bayern München (F)", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.35, status: "won", score: "0-3", rationale: "✓ Réussi : le Bayern s’est imposé 3-0, soit 3 buts dans le match et le seuil de +1,5 validé" },
     { sport: "Volleyball", league: "Championnat de Pologne", eventName: "Anioły Toruń – KPS Płock", marketType: "Vainqueur du match", selectionLabel: "Anioły Toruń gagne", odds: 1.25, status: "won", score: "3-0", rationale: "✓ Réussi : Anioły Toruń s’est imposé 3-0" },
   ] },
+  { externalId: "daily-2026-10-02", ticketDate: "2026-10-02", title: "Combiné N1", status: "won", totalOdds: 2.44, source: "conversation", note: "Neymar 1 gagnant · deux sélections validées", selections: [
+    { sport: "Football", league: "UEFA Nations League", eventName: "Bosnie-Herzégovine – Suède", marketType: "Cartons match", direction: "Moins de", line: 4.5, selectionLabel: "Moins de 4,5 cartons", odds: 1.78, status: "won", rationale: "✓ Réussi : le match est resté sous la ligne de 4,5 cartons" },
+    { sport: "Football", league: "UEFA Nations League", eventName: "Lettonie – Monténégro", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but", odds: 1.37, status: "won", rationale: "✓ Réussi : le match a produit au moins deux buts" },
+  ] },
+  { externalId: "daily-2026-10-05", ticketDate: "2026-10-05", title: "Combiné N2", status: "pending", totalOdds: 2.52, source: "conversation", note: "Neymar 2 en attente · publication du 05/10/2026", selections: [
+    { sport: "Football", league: "International", eventName: "Italie", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Italie +1,5 but", odds: 1.44, status: "pending", rationale: "Sélection STANDARD : estimation indépendante A autour de 74–76 %, sous réserve du contrôle complet des compositions, absences, adversaire et prix dévigé." },
+    { sport: "Football", league: "International", eventName: "Bosnie-Herzégovine – Pologne", marketType: "Cartons match", direction: "Plus de", line: 4.5, selectionLabel: "Plus de 4,5 cartons", odds: 1.75, status: "pending", referee: "Jérémie Pignard · 4,39 cartons/match · 4,8 sur ses 5 derniers", rationale: "Valeur principale du ticket : A2 59,5 %, marché B 53,6 %, edge +5,9 points et EV +4,1 %. Jérémie Pignard affiche 4,39 cartons par match sur 154 rencontres, avec 46 % d’Over 4,5." },
+  ] },
+
 ];
