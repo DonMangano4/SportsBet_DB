@@ -40,6 +40,8 @@ const noBetDays = [
   { date: "2026-09-22", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
   { date: "2026-09-23", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
   { date: "2026-09-28", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
+  { date: "2026-10-03", reason: "Aucun candidat avec couverture A + B complète et moins de trois candidats qualifiés ; les rencontres de 18 h avaient déjà commencé." },
+  { date: "2026-10-04", reason: "Novara -1,5 set était la seule sélection qualifiée : aucune seconde jambe suffisamment solide pour construire le combiné." },
 ];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
 const footballLogoSource = "football-logos.cc";
