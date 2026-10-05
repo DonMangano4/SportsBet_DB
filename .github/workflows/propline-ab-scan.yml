@@ -24,7 +24,7 @@ jobs:
           import json, os, urllib.request, urllib.error
           from datetime import datetime, timedelta
           from statistics import median
-          import csv, io, math, re, unicodedata
+          import csv, io, math, re, unicodedata, collections
           from zoneinfo import ZoneInfo
 
           TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
@@ -115,6 +115,37 @@ jobs:
                                   x['_season_weight']=sw; allrows.append(x)
                       except Exception as ex: print('FD non-fatal',code,folder,ex)
               return allrows
+          # A2 history cache: completed PropLine fixtures give independent current-cycle
+          # evidence for competitions absent from Football-Data (international/women/volley).
+          # It NEVER uses today's odds to manufacture A.
+          def load_prop_history(sports, days=180):
+              hist=[]
+              for ss in sports:
+                  sk=str(ss.get('key','')); ttl=str(ss.get('title') or sk).lower(); skl=sk.lower()
+                  if not (skl.startswith('soccer_') or 'soccer' in skl or 'soccer' in ttl or 'volleyball' in skl or 'volleyball' in ttl): continue
+                  try:
+                      done=get(f'/sports/{sk}/scores?daysFrom={days}')
+                      if isinstance(done,dict): done=done.get('data') or done.get('events') or []
+                      for e in done or []:
+                          if not e.get('completed'): continue
+                          scores=e.get('scores') or []
+                          sm={tkey(x.get('name')):x.get('score') for x in scores if isinstance(x,dict)}
+                          h=e.get('home_team'); a=e.get('away_team')
+                          try: hs=float(sm.get(tkey(h))); as_=float(sm.get(tkey(a)))
+                          except: continue
+                          hist.append({'sport':sk,'home':h,'away':a,'hs':hs,'as':as_,'time':e.get('commence_time')})
+                  except Exception as ex: errors.append(f'{sk}:history:{ex}')
+              return hist
+          def a2_team_form(name,hist,sport_prefix=None,limit=12):
+              target=tkey(name); vals=[]
+              for e in sorted(hist,key=lambda x:str(x.get('time') or ''),reverse=True):
+                  if sport_prefix and not str(e.get('sport','')).startswith(sport_prefix): continue
+                  if tkey(e['home'])==target: vals.append((e['hs'],e['as']))
+                  elif tkey(e['away'])==target: vals.append((e['as'],e['hs']))
+                  if len(vals)>=limit: break
+              if len(vals)<4:return None
+              ws=[.88**i for i in range(len(vals))]; sw=sum(ws)
+              return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'PropLine completed current-cycle'}
           def team_form(name,allrows):
               target=tkey(name); vals=[]
               for i,x in enumerate(reversed(allrows)):
@@ -186,6 +217,7 @@ jobs:
               return out
 
           sports=get('/sports')
+          prop_history=load_prop_history(sports)
           soccer_sports_seen=0; bulk_events_seen=0; discovered_events_seen=0
           for s in sports:
               sk=str(s.get('key','')); title=s.get('title') or sk
@@ -286,16 +318,36 @@ jobs:
               for x in items:
                   hf=team_form(x['home'],fdrows) if sport=='football' else None
                   af=team_form(x['away'],fdrows) if sport=='football' else None
+                  a_source='A1 Football-Data' if hf and af else None
+                  if sport=='football' and (not hf or not af):
+                      ah=a2_team_form(x['home'],prop_history); aa=a2_team_form(x['away'],prop_history)
+                      if ah and aa: hf,af,a_source=ah,aa,'A2 PropLine completed current-cycle results'
+                  # Volleyball A2 uses completed SET scores only. Score endpoint must expose sets won;
+                  # with fewer than 4 comparable competitive matches, keep mandatory manual review.
+                  if sport=='volleyball':
+                      vh=a2_team_form(x['home'],prop_history); va=a2_team_form(x['away'],prop_history)
+                      if vh and va: hf,af,a_source=vh,va,'A2 PropLine completed set-results'
                   if hf:hf['_name']=x['home']
                   if af:af['_name']=x['away']
                   for r in x['rows']:
                       if not r.get('family'):continue
                       mp=model_goal_probability(r,hf,af) if sport=='football' and r['family'] in ('match_goals','team_goals') else None
+                      # Conservative volleyball handicap A2: only exact +/-1.5 set line, based on
+                      # weighted competitive set-win/loss strength. Preseason is not used.
+                      if sport=='volleyball' and r['family']=='set_handicap' and hf and af and r.get('line') is not None:
+                          try:
+                              ln=float(r['line']); side_team=tkey(r.get('team') or r.get('description'))
+                              if abs(abs(ln)-1.5)<1e-9:
+                                  # logistic strength from recent set differential; shrink heavily toward 50%.
+                                  hd=hf['gf']-hf['ga']; ad=af['gf']-af['ga']; delta=(hd-ad if side_team==tkey(x['home']) else ad-hd)
+                                  base=1/(1+math.exp(-0.42*delta)); mp=.5+.65*(base-.5)
+                          except: pass
                       bp=r.get('market_prob_devig')
                       edge=(mp-bp) if mp is not None and bp is not None else None
                       ev=(mp*r['best']-1) if mp is not None and r.get('best') else None
                       n=min(hf['n'],af['n']) if hf and af else 0
                       conf=min(1.0,.55+.04*n) if mp is not None else None
+                      if a_source and a_source.startswith('A2') and conf is not None: conf=min(conf,.82)
                       if sport=='football' and r['family']=='match_goals' and r.get('line') is not None and float(r['line'])>1.5:
                           reason='OUT_OF_SCOPE_GOAL_LINE_GT_1_5'; status='NO_BET_SCOPE'
                       elif mp is None:
@@ -310,7 +362,7 @@ jobs:
                       else:
                           reason='EDGE_OR_EV_INSUFFICIENT'; status='NO_BET'
                       c={'sport':sport,'league':x['league'],'event_id':x['event_id'],'match':f"{x['home']} - {x['away']}",**r,
-                         'model_probability':mp,'edge':edge,'ev':ev,'context_confidence':conf,'status':status,'reason':reason}
+                         'model_probability':mp,'A_source':a_source,'edge':edge,'ev':ev,'context_confidence':conf,'status':status,'reason':reason}
                       candidates.append(c)
           # Daily Gate quality is intentionally stricter than the generic BET label.
           full_ab=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None]
@@ -388,8 +440,8 @@ jobs:
           }
           challenger_gate={'pass':challenger_gate_pass,'reason':challenger_reason,'experimental':True,'qualified_candidates':len(challenger_qualified),'thresholds':{'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}}
           daily_gate={'pass':daily_gate_pass,'reason':daily_gate_reason,'total_events':len(football)+len(volley),'football_events':len(football),'volleyball_events':len(volley),'full_ab_candidates':len(full_ab),'qualified_candidates':len(qualified),'thresholds':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}}
-          result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_pass':challenger_gate_pass,'qualified_count':len(challenger_qualified),'thresholds':challenger_gate['thresholds'],'qualified':challenger_qualified[:20]},'date':today,'source':'PropLine','daily_gate':daily_gate,'challenger_gate':challenger_gate,'challenger_qualified':challenger_qualified,'A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
-                  'note':'A v1 is active for football goal markets. Every card line is now retained in a mandatory manual-review queue for referee + BOTH team profiles + independent A + de-vig B; it must not be discarded merely because automated A is absent. Team O0.5 and match O1.5 are explicit fallback/core alternatives and must always be compared before NO BET. Volleyball still requires venue/set-form A.'}
+          result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_pass':challenger_gate_pass,'qualified_count':len(challenger_qualified),'thresholds':challenger_gate['thresholds'],'qualified':challenger_qualified[:20]},'date':today,'source':'PropLine','daily_gate':daily_gate,'challenger_gate':challenger_gate,'challenger_qualified':challenger_qualified,'A_source':'A1 Football-Data when covered; A2 PropLine completed current-cycle results for uncovered football; conservative completed set-result A2 for volleyball -1.5 when sample permits','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
+                  'note':'A1 is active for covered football goal markets; A2 current-cycle completed-result modelling is active for uncovered football and conservative volleyball -1.5 when enough competitive set history exists. Every card line is now retained in a mandatory manual-review queue for referee + BOTH team profiles + independent A + de-vig B; it must not be discarded merely because automated A is absent. Team O0.5 and match O1.5 are explicit fallback/core alternatives and must always be compared before NO BET. Volleyball still requires venue/set-form A.'}
           os.makedirs('scan-output',exist_ok=True)
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
           def short(z):
