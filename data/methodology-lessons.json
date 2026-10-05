@@ -296,7 +296,9 @@
     "challenger_mode": "Experimental parallel audit only. Standard remains official. Challenger requires at least 2 fully validated independent candidates, edge >=3pp, EV >=3%, context confidence >=75%, execution odds >=1.30. It never overrides independent A/B, cards completion, venue/host, goal context, national-team validation or Lesson Compliance Gate. Combined odds >=2.00 remains a target, never a reason to add a weaker leg.",
     "volleyball_preseason_adjustment": "For volleyball A2, preseason/friendly results are secondary evidence and must be heavily discounted when rosters were incomplete or materially different. Before an aggressive -1.5/-2.5 set handicap, compare friendly rosters with expected competitive rosters, account for returning internationals, and re-estimate opponent set resistance. Weak roster comparability requires a confidence cap and WATCH/NO BET.",
     "product_output_mode": "Official outputs: COMBO when >=2 STANDARD/PREMIUM candidates qualify; SINGLE_PREMIUM when exactly one candidate qualifies at PREMIUM level (independent A, de-vig B, edge >=5pp, EV >=5%, context confidence >=80%, execution odds >=1.30, Lesson Compliance PASS); otherwise NO_BET. Never downgrade thresholds to create content.",
-    "single_premium": "A lone STANDARD candidate is never publishable. A lone candidate may be published only as SINGLE_PREMIUM when every PREMIUM threshold and every applicable historical hard filter explicitly PASS."
+    "single_premium": "A lone STANDARD candidate is never publishable. A lone candidate may be published only as SINGLE_PREMIUM when every PREMIUM threshold and every applicable historical hard filter explicitly PASS.",
+    "cards_before_daily_verdict": "HARD STOP: cards are a first-class production market. Before COMBO, SINGLE_PREMIUM or NO_BET, every materially relevant detected match/team card line must complete both-team disciplinary profiles + referee when available + context + exact-line independent A + de-vig B + Edge/EV + Lesson Compliance. CARD_MANUAL_A_REQUIRED means analysis is INCOMPLETE, not NO_BET.",
+    "no_bet_requires_card_completion": "Never issue final NO_BET while relevant card candidates remain uncompleted. Missing card data must be actively completed manually/A2; if genuinely unavailable, explicitly reject DATA_INSUFFICIENT before closing the day."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -324,22 +326,20 @@
     ]
   },
   "daily_pipeline": [
-    "PropLine full scan",
-    "complete per-match table",
-    "independent A context/model",
-    "Mandatory card completion: every detected card line gets both-team profiles + referee/context + independent exact-line A + de-vig B",
-    "Mandatory goal fallback comparison: team Over 0.5 + match Over 1.5 + team Over 1.5 before rejecting football goal markets",
-    "A-vs-B de-vig comparison",
-    "within-match market competition",
-    "global Top 10 values",
-    "Daily Gate v2.1: >=2 STANDARD/PREMIUM => COMBO; exactly 1 PREMIUM => SINGLE PREMIUM; otherwise NO BET",
-    "Parallel Challenger audit: >=2 fully validated candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30; Standard remains official",
-    "Parallel Challenger audit: >=2 fully validated candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30; compare against Standard without changing official selection yet",
+    "PropLine full football + volleyball scan",
+    "Complete per-match market table",
+    "Football goals A1/A2 completion",
+    "MANDATORY CARD COMPLETION before any daily verdict: both-team card profiles + referee/context + independent exact-line A + de-vig B for relevant match/team card lines",
+    "Volleyball set-handicap A1/A2 completion including venue/host and preseason adjustment",
+    "Mandatory goal fallback comparison: team Over 0.5 + match Over 1.5 + team Over 1.5",
+    "A-vs-B de-vig comparison for goals + cards + volleyball",
+    "Within-match competition across all production markets",
     "Lesson Compliance Gate: explicit PASS against every applicable historical lesson/hard filter",
-    "2-3 leg final proposal",
+    "Global Top 10 values with no market quota",
+    "Daily Gate v2.1: >=2 STANDARD/PREMIUM => COMBO; exactly 1 PREMIUM => SINGLE PREMIUM; otherwise NO BET",
     "Betano availability/price validation",
-    "official ticket",
-    "post-settlement audit"
+    "Official ticket or validated NO BET",
+    "Post-settlement + shadow audit"
   ],
   "current_series": {
     "series": "N",
@@ -369,7 +369,8 @@
     "within_match": "Markets compete within each match before global Top 10.",
     "betano": "Final availability/price validation only; not the primary discovery source.",
     "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology.",
-    "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence."
+    "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence.",
+    "daily_verdict_guard": "Final verdict is blocked while any materially relevant card line remains CARD_MANUAL_A_REQUIRED. Such state is INCOMPLETE_ANALYSIS, never NO_BET."
   },
   "shadow_audit": {
     "enabled": true,
