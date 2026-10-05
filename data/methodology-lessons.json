@@ -370,5 +370,53 @@
     "betano": "Final availability/price validation only; not the primary discovery source.",
     "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology.",
     "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence."
+  },
+  "shadow_audit": {
+    "enabled": true,
+    "purpose": "Audit NO BET days without changing official series results. Store only candidates identified pre-match; settle them later against actual results. Never create hindsight candidates.",
+    "days": {
+      "2026-10-03": {
+        "official": "NO BET DAY",
+        "pre_match_shadow_candidates": [
+          {
+            "selection": "Estonia-Luxembourg over 1.5 match goals",
+            "odds": 1.53,
+            "result": "LOST",
+            "final_score": "Estonia 1-0 Luxembourg"
+          }
+        ],
+        "conclusion": "Protective NO BET: the strongest retained pre-match shadow candidate lost."
+      },
+      "2026-10-04": {
+        "official": "NO BET DAY",
+        "pre_match_shadow_candidates": [
+          {
+            "selection": "Novara -1.5 sets vs Busto Arsizio",
+            "odds": 1.49,
+            "result": "LOST",
+            "final_score": "Busto Arsizio 2-3 Novara"
+          },
+          {
+            "selection": "Kosovo-Austria over 1.5 match goals",
+            "odds": 1.35,
+            "result": "WON",
+            "final_score": "Kosovo 1-1 Austria"
+          }
+        ],
+        "hypothetical_two_leg_combo": {
+          "odds": 2.0115,
+          "result": "LOST",
+          "reason": "Novara -1.5 lost despite Kosovo-Austria O1.5 winning"
+        },
+        "conclusion": "Protective NO BET: forcing the two strongest shadow legs into a combo would have lost."
+      }
+    },
+    "rules": [
+      "Official NO BET remains NO BET and never changes series progress.",
+      "Only candidates documented before kickoff may enter shadow settlement.",
+      "Record WON/LOST, execution/reference odds when preserved, hypothetical combo result and reason for original rejection.",
+      "Do not use final score to reconstruct pre-match A.",
+      "Track protective NO BET versus over-restrictive NO BET over a meaningful sample."
+    ]
   }
 }
