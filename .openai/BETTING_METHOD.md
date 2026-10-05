@@ -240,3 +240,21 @@ Pour les meilleurs handicaps sets sans A1, construire A2 avec au minimum : forme
 
 ### CLV
 Après chaque ticket, enregistrer si possible la cote Betano prise et la closing line comparable/déviguée. Suivre le CLV avec WON/LOST, ROI, calibration et Brier/log loss. Le CLV sert à auditer le prix et ne qualifie jamais seul un BET.
+
+
+## 16. SportsBet Method v2.1 — cadence produit et Single Premium (05/10/2026)
+
+Objectif : réduire les NO BET causés par l'absence d'une deuxième jambe sans dégrader les critères de value. La fréquence de publication ne doit jamais être obtenue en abaissant Edge, EV, confiance ou Lesson Compliance.
+
+### Trois sorties officielles possibles
+- COMBO DU JOUR : au moins 2 candidats STANDARD/PREMIUM indépendamment qualifiés. 2 jambes par défaut, 3 uniquement si trois vraies values sont disponibles.
+- SINGLE PREMIUM : exactement 1 candidat PREMIUM pleinement qualifié peut être publié seul. Il doit respecter A indépendant, B dévigé, Edge >= 5 pp, EV >= 5 %, confiance >= 80 %, cote d'exécution >= 1.30 et Lesson Compliance PASS. Un STANDARD isolé ne suffit jamais.
+- NO BET DAY : aucun PREMIUM isolé et moins de 2 candidats STANDARD/PREMIUM.
+
+Le Single Premium n'est pas une jambe de consolation et ne sert jamais à remplir un abonnement. Les mêmes hard filters historiques restent obligatoires. Une sélection bloquée par un hard filter ne devient jamais Single Premium.
+
+### Backtest / audit obligatoire
+Suivre séparément COMBO, SINGLE PREMIUM et NO BET : nombre de jours publiés, hit rate, ROI/yield, drawdown, séries de pertes, calibration/Brier et CLV quand disponible. Comparer en parallèle : méthode v2 actuelle, v2.1 avec Single Premium, et variantes de seuils. Ne promouvoir aucune baisse de seuil uniquement parce qu'elle augmente le nombre de jours joués.
+
+### Données historiques incomplètes
+Un backtest rétrospectif n'est valide que pour les journées où les snapshots pré-match A/B, prix et candidats rejetés ont été conservés. Ne jamais reconstruire après coup un A pré-match à partir du résultat final. Les journées sans snapshot complet sont marquées INSUFFICIENT_HISTORICAL_DATA et servent seulement d'audit qualitatif.
