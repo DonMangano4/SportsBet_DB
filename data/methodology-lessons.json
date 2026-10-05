@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-10-04",
+  "updated_at": "2026-10-05",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -235,6 +235,30 @@
         "referee_context_not_primary_signal",
         "reject_ticket_if_any_leg_has_unresolved_mandatory_check"
       ]
+    },
+    {
+      "date": "2026-10-04",
+      "ticket": "NO BET DAY",
+      "sport": "Volleyball",
+      "event": "Busto Arsizio - Novara",
+      "selection": "Novara -1.5 sets (A2 candidate, not played)",
+      "result": "WOULD HAVE LOST - Novara won 3-2",
+      "error": "A2 overestimated Novara's probability of winning by 2+ sets. The 4-0 preseason win over Busto was given too much weight even though Busto had been materially incomplete and later recovered internationals/regular players.",
+      "context": "The candidate was correctly kept out of the official ticket because only one selection qualified and the Daily Gate required two. Final score Busto Arsizio 2-3 Novara.",
+      "rule": "VOLLEY PRESEASON ROSTER ADJUSTMENT: preseason/friendly set results must be heavily discounted when either team's roster was incomplete, internationals were absent/returning late, or lineups differ materially from the competitive match. A dominant friendly score cannot by itself support an aggressive -1.5/-2.5 set handicap. Rebuild A2 using expected competitive rosters and opponent set resistance; if roster comparability is weak, cap confidence and downgrade to WATCH/NO BET.",
+      "checks_required": [
+        "preseason_vs_competitive_weight",
+        "roster_completeness_at_friendly",
+        "expected_competitive_roster",
+        "returning_internationals",
+        "lineup_comparability",
+        "recent_competitive_set_form",
+        "opponent_set_resistance",
+        "venue_host_context",
+        "independent_A2_after_roster_adjustment",
+        "devig_B",
+        "confidence_cap_if_roster_uncertain"
+      ]
     }
   ],
   "hard_filters": {
@@ -269,7 +293,8 @@
     "lesson_compliance_gate": "Before BET, map each candidate to every applicable historical lesson and hard filter and record explicit PASS evidence. Any missing mandatory check = NO_BET; qualitative judgement cannot override it. Never combine two legs that each have unresolved mandatory checks.",
     "goal_fallback_scan": "Before declaring NO BET, explicitly compare PropLine team Over 0.5 goals and match Over 1.5 goals for every football match against the team Over 1.5 candidates. These are core production markets, not optional extras.",
     "cards_manual_completion": "Automated missing card A must trigger mandatory manual completion, not automatic dismissal: both-team card distributions + referee + match context + independent exact-line A + de-vig B. Only after this completion may the line become BET/WATCH/NO_BET.",
-    "challenger_mode": "Experimental parallel audit only. Standard remains official. Challenger requires at least 2 fully validated independent candidates, edge >=3pp, EV >=3%, context confidence >=75%, execution odds >=1.30. It never overrides independent A/B, cards completion, venue/host, goal context, national-team validation or Lesson Compliance Gate. Combined odds >=2.00 remains a target, never a reason to add a weaker leg."
+    "challenger_mode": "Experimental parallel audit only. Standard remains official. Challenger requires at least 2 fully validated independent candidates, edge >=3pp, EV >=3%, context confidence >=75%, execution odds >=1.30. It never overrides independent A/B, cards completion, venue/host, goal context, national-team validation or Lesson Compliance Gate. Combined odds >=2.00 remains a target, never a reason to add a weaker leg.",
+    "volleyball_preseason_adjustment": "For volleyball A2, preseason/friendly results are secondary evidence and must be heavily discounted when rosters were incomplete or materially different. Before an aggressive -1.5/-2.5 set handicap, compare friendly rosters with expected competitive rosters, account for returning internationals, and re-estimate opponent set resistance. Weak roster comparability requires a confidence cap and WATCH/NO BET."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
