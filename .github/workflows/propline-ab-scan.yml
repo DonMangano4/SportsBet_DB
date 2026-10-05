@@ -15,13 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
       DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
       GH_EVENT_NAME: ${{ github.event_name }}
     steps:
       - name: Scan PropLine markets and build A-B table
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error
+          import json, os, urllib.request, urllib.error, urllib.parse
           from datetime import datetime, timedelta
           from statistics import median
           import csv, io, math, re, unicodedata, collections
@@ -136,6 +137,29 @@ jobs:
                           hist.append({'sport':sk,'home':h,'away':a,'hs':hs,'as':as_,'time':e.get('commence_time')})
                   except Exception as ex: errors.append(f'{sk}:history:{ex}')
               return hist
+          def api_football_history(name):
+              # External independent A2 fallback via API-Football/RapidAPI when configured.
+              # Secret is optional: no key => clean fallback to existing manual review.
+              key=os.environ.get('API_FOOTBALL_KEY','').strip()
+              if not key:return None
+              try:
+                  q=urllib.parse.quote(str(name)); req=urllib.request.Request('https://v3.football.api-sports.io/teams?search='+q,headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
+                  with urllib.request.urlopen(req,timeout=20) as rr: tj=json.loads(rr.read())
+                  resp=tj.get('response') or []
+                  if not resp:return None
+                  tid=resp[0]['team']['id']; req=urllib.request.Request(f'https://v3.football.api-sports.io/fixtures?team={tid}&last=12',headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
+                  with urllib.request.urlopen(req,timeout=20) as rr: fj=json.loads(rr.read())
+                  vals=[]
+                  for e in fj.get('response') or []:
+                      if not e.get('fixture',{}).get('status',{}).get('short') in ('FT','AET','PEN'):continue
+                      teams=e.get('teams',{}); goals=e.get('goals',{}); home=teams.get('home',{}).get('id')==tid
+                      gf=goals.get('home') if home else goals.get('away'); ga=goals.get('away') if home else goals.get('home')
+                      if gf is not None and ga is not None: vals.append((float(gf),float(ga)))
+                  if len(vals)<4:return None
+                  ws=[.88**i for i in range(len(vals))]; sw=sum(ws)
+                  return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'API-Football recent competitive results'}
+              except Exception as ex:
+                  errors.append(f'api-football:{name}:{ex}'); return None
           def a2_team_form(name,hist,sport_prefix=None,limit=12):
               target=tkey(name); vals=[]
               for e in sorted(hist,key=lambda x:str(x.get('time') or ''),reverse=True):
@@ -322,6 +346,9 @@ jobs:
                   if sport=='football' and (not hf or not af):
                       ah=a2_team_form(x['home'],prop_history); aa=a2_team_form(x['away'],prop_history)
                       if ah and aa: hf,af,a_source=ah,aa,'A2 PropLine completed current-cycle results'
+                      else:
+                          eh=api_football_history(x['home']); ea=api_football_history(x['away'])
+                          if eh and ea: hf,af,a_source=eh,ea,'A2 API-Football recent competitive results'
                   # Volleyball A2 uses completed SET scores only. Score endpoint must expose sets won;
                   # with fewer than 4 comparable competitive matches, keep mandatory manual review.
                   if sport=='volleyball':
