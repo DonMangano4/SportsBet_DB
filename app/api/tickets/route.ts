@@ -696,6 +696,19 @@ async function updateL3DefensiveOppositionLesson(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function importSettledM1(owner: string) {
+  const importKey = "october-m1-settled-v34";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+  const ticket: TicketInput =
+{ externalId: "daily-2026-10-01", ticketDate: "2026-10-01", title: "Combiné M1", status: "lost", totalOdds: 2.04, source: "capture", note: "Marcelo 1 perdu · importé depuis image(20261005-122506).png", selections: [
+    { sport: "Football", league: "UEFA Nations League", eventName: "Pays de Galles – Norvège", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Norvège +1,5 but", odds: 1.42, status: "lost", score: "2-1", rationale: "✕ Perdu : la Norvège n’a inscrit qu’un but lors de sa défaite 2-1. L’expulsion de Torbjørn Heggem au début de la seconde période a encore réduit sa capacité à aller chercher un deuxième but.\n• Leçon : le potentiel offensif et la présence de joueurs majeurs ne suffisent pas ; le Defensive Opposition Gate et le scénario de match doivent rester pleinement validés." },
+    { sport: "Football", league: "UEFA Nations League", eventName: "Allemagne – Serbie", marketType: "Cartons match", direction: "Plus de", line: 2.5, selectionLabel: "Plus de 2,5 cartons", odds: 1.44, status: "lost", score: "2-0 · 2 cartons", referee: "Espen Eskås · 4,11 cartons/match", rationale: "✕ Perdu : seulement 2 cartons ont été distribués, contre un minimum requis de 3.\n• Erreur : la moyenne de l’arbitre Espen Eskås a été trop valorisée face au profil réel des deux équipes et au scénario d’un match largement maîtrisé par l’Allemagne.\n• Leçon : la moyenne arbitrale ne valide jamais seule un marché cartons ; contrôler aussi les moyennes des équipes, l’enjeu et le game state probable." },
+  ] },;
+  await insertTicket(owner, ticket);
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 async function importOctoberN1N2(owner: string) {
   const importKey = "october-history-n1-n2-v33";
   const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
@@ -762,6 +775,7 @@ export async function GET() {
   await correctLeaguesFixturesAndScores(owner);
   await importL3(owner);
   await updateL3DefensiveOppositionLesson(owner);
+  await importSettledM1(owner);
   await importOctoberN1N2(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
