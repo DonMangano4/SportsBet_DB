@@ -439,5 +439,24 @@
     "team_goal_rule": "O0.5 and O1.5 are permanent complementary branches. O1.5 remains a core historical market and always receives Defensive Opposition Gate.",
     "odds_rule": "No universal minimum odds prefilter. Qualification depends on independent A, de-vig B, Edge, EV, context and Lesson Compliance.",
     "betano_rule": "Betano is final execution price. If screenshots are required, request every missing execution line together after completing the available scan."
+  },
+  "protective_line_gate": {
+    "mandatory": true,
+    "scope": "football_team_goals_over_0_5",
+    "origin": "N2 construction review - Montenegro team O0.5 was considered but correctly excluded from the final ticket",
+    "rule": "A team Over 0.5 goal must be analysed as an independent market. It must never be selected merely because the same team's Over 1.5 failed a Gate or because lowering the line appears safer.",
+    "principle": "Lower line does not equal safer value.",
+    "requirements": [
+      "independent A for team Over 0.5",
+      "de-vigged B from both sides when available",
+      "positive Edge and EV meeting the active qualification thresholds",
+      "recent attacking production and current-cycle evidence",
+      "opponent defensive quality",
+      "lineups/absences and tactical intent",
+      "market-specific context and Lesson Compliance"
+    ],
+    "hard_filter": "If the fundamental attacking case is weak or unresolved, lowering O1.5 to O0.5 does not rescue the selection. Mark WATCH/REJECT/INCOMPLETE_ANALYSIS as appropriate.",
+    "relation_to_existing_lessons": "Complements the low-priced-cards lesson: neither a low price nor a low goal line is evidence of safety.",
+    "historical_reference": "I1 Elche/Millwall O0.5 remains a useful winning structural example, but is not proof that future O0.5 selections are safe."
   }
 }
