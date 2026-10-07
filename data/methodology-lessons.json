@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-09-26",
+  "updated_at": "2026-10-05",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -210,6 +210,55 @@
         "execution_price",
         "no_B_only_promotion"
       ]
+    },
+    {
+      "ticket": "M1",
+      "date": "2026-10-01",
+      "sport": "Cross-market",
+      "event": "Wales-Norway + Germany-Serbia",
+      "selection": "Norway over 1.5 team goals @1.42 + Germany-Serbia over 2.5 cards @1.44; combined @2.04",
+      "result": "LOSS 0/2 - Wales 2-1 Norway (Norway 1 goal); Germany 2-0 Serbia (2 yellow cards)",
+      "error": "This was not primarily a missing-new-statistic failure: both legs were promoted despite failing hard checks already documented in prior lessons. Norway O1.5 did not have a rigorously demonstrated independent A/current-cycle/opponent-defence validation as required by K5. Germany-Serbia O2.5 cards was promoted largely from referee Espen Eskas and recent referee card history without a demonstrated independent card A plus both teams' disciplinary profiles, repeating the H2 Roma-Torino failure mode. The ticket therefore contained two correlated process errors: qualitative confidence overrode existing hard filters.",
+      "context": "Norway scored first through Oscar Bobb but Torbjorn Heggem was sent off immediately after half-time; Wales won 2-1. Germany dominated Serbia and the match produced only two yellows, both for Serbia. The red card in Wales-Norway was match variance, but the pre-match process error remains: the leg should not have reached BET without the K5 national-team goal gate. Likewise, a referee average/recent sequence was not sufficient to qualify the cards leg under the existing H2 rule.",
+      "rule": "LESSON COMPLIANCE GATE: before any candidate can be labelled BET, automatically map it to every applicable historical lesson/hard filter and require explicit PASS evidence for each one. A candidate cannot be promoted by qualitative judgement, attractive combined odds, referee trend, favourite status or recent scoring if any mandatory historical check is missing. For national-team O1.5, no independent A/current-cycle/opponent-defence PASS = NO BET. For cards, no both-team card profiles + independent A + de-vig B + referee/context PASS = NO BET. Two legs with unresolved mandatory checks must never be combined; this prevents repeating an already-documented failure mode twice in the same ticket.",
+      "checks_required": [
+        "historical_lesson_mapping",
+        "all_applicable_hard_filters_pass",
+        "explicit_pass_fail_evidence_per_filter",
+        "no_qualitative_override",
+        "national_team_goal_independent_A",
+        "national_team_current_cycle_form",
+        "opponent_defensive_profile",
+        "cards_both_team_profiles",
+        "cards_independent_A",
+        "cards_devig_B",
+        "referee_context_not_primary_signal",
+        "reject_ticket_if_any_leg_has_unresolved_mandatory_check"
+      ]
+    },
+    {
+      "date": "2026-10-04",
+      "ticket": "NO BET DAY",
+      "sport": "Volleyball",
+      "event": "Busto Arsizio - Novara",
+      "selection": "Novara -1.5 sets (A2 candidate, not played)",
+      "result": "WOULD HAVE LOST - Novara won 3-2",
+      "error": "A2 overestimated Novara's probability of winning by 2+ sets. The 4-0 preseason win over Busto was given too much weight even though Busto had been materially incomplete and later recovered internationals/regular players.",
+      "context": "The candidate was correctly kept out of the official ticket because only one selection qualified and the Daily Gate required two. Final score Busto Arsizio 2-3 Novara.",
+      "rule": "VOLLEY PRESEASON ROSTER ADJUSTMENT: preseason/friendly set results must be heavily discounted when either team's roster was incomplete, internationals were absent/returning late, or lineups differ materially from the competitive match. A dominant friendly score cannot by itself support an aggressive -1.5/-2.5 set handicap. Rebuild A2 using expected competitive rosters and opponent set resistance; if roster comparability is weak, cap confidence and downgrade to WATCH/NO BET.",
+      "checks_required": [
+        "preseason_vs_competitive_weight",
+        "roster_completeness_at_friendly",
+        "expected_competitive_roster",
+        "returning_internationals",
+        "lineup_comparability",
+        "recent_competitive_set_form",
+        "opponent_set_resistance",
+        "venue_host_context",
+        "independent_A2_after_roster_adjustment",
+        "devig_B",
+        "confidence_cap_if_roster_uncertain"
+      ]
     }
   ],
   "hard_filters": {
@@ -225,10 +274,10 @@
     "volleyball_scope": [
       "set_handicap"
     ],
-    "cards": "No BET without both team card profiles plus referee/context validation and independent probability.",
+    "cards": "No BET without both team card profiles, referee/context validation, independent A and de-vig B. Referee average/recent sequence is contextual evidence only and can never qualify the bet by itself.",
     "volleyball_venue": "Exact venue/host context mandatory. Host-opponent risk must adjust aggressive favourite handicaps.",
     "odds_consensus": "PropLine B is a market reference, never sufficient evidence of value by itself.",
-    "independent_A": "Missing or unreliable independent A means NO_BET.",
+    "independent_A": "Prefer A1 internal model. When A1 coverage is missing, a documented independent A2 from reliable external data and mandatory context may qualify. Market consensus alone (A3) is never sufficient. Missing reliable A1/A2 means NO_BET.",
     "within_match_competition": "Never select the first attractive market. Compare every agreed market on the same match before ranking.",
     "top10": "Rank the 10 strongest validated values across football and volleyball after within-match comparison; no quotas by sport or market.",
     "ticket": "Choose 2 or maximum 3 genuine values; target combined odds 2.00-3.00; no filler.",
@@ -237,10 +286,19 @@
     "football_goal_ceiling": "Production football goal selections may use Over 0.5 team goals or Over 1.5 match goals; never Over 2.5+ match goals for the final ticket unless this rule is explicitly revised after backtesting.",
     "fundamentals": "Prioritise simple high-coverage markets: match Over 1.5 goals maximum, validated cards, and volleyball set handicaps. Do not chase price by raising thresholds.",
     "goal_context_validation": "Before any football goal BET, validate current form/distribution, lineups and attacking absences, tactical intent/game-state expectation, opponent defensive profile, independent A, de-vig B and execution price. Historical high-scoring H2H is supporting evidence only, never a primary trigger.",
-    "daily_gate": "NO BET DAY unless the slate has at least 10 analysable football+volleyball events including at least 5 football matches, OR at least 4 fully modelled A+B candidates; after full context validation at least 3 candidates must remain qualified so the final 2-3 legs are chosen competitively.",
-    "daily_gate_quality": "Qualified candidate thresholds: independent A + de-vig B, edge >=5 percentage points, EV >=3%, context confidence >=75%, and execution odds >=1.30. If fewer than 3 qualified candidates remain, NO BET DAY.",
+    "daily_gate": "Method v2: 2 independently qualified candidates are sufficient for a 2-leg selection; 3 are required only for 3 legs. One qualified candidate means NO BET. If A1 coverage is missing, attempt documented A2 completion on the strongest candidates before concluding NO BET.",
+    "daily_gate_quality": "Method v2 STANDARD: independent A1 or reliable A2 + de-vig B, edge >=3 percentage points, EV >=3%, context confidence >=75%, execution odds >=1.30 and Lesson Compliance PASS. PREMIUM: edge >=5pp, EV >=5%, confidence >=80%.",
     "combined_odds": "Combined odds >=2.00 is an objective after qualification, never a reason to add a weaker leg.",
-    "national_team_goal_validation": "For national-team team Over 1.5, require current-cycle attacking form, recent goals/shots/xG where available, attacking absences/lineup, opponent defensive form and an independent goal projection. Long-window scoring frequency and PropLine B cannot qualify the leg by themselves. A material conflict between current-cycle data and long-window history must downgrade confidence; independent expected goals below 2.0 is a warning requiring additional evidence before BET."
+    "national_team_goal_validation": "For national-team team Over 1.5, require current-cycle attacking form, recent goals/shots/xG where available, attacking absences/lineup, opponent defensive form and a quantified independent goal projection A. Long-window scoring frequency, favourite status and PropLine B cannot qualify the leg by themselves. Missing independent A or opponent-defence PASS = NO_BET.",
+    "lesson_compliance_gate": "Before BET, map each candidate to every applicable historical lesson and hard filter and record explicit PASS evidence. Any missing mandatory check = NO_BET; qualitative judgement cannot override it. Never combine two legs that each have unresolved mandatory checks.",
+    "goal_fallback_scan": "Before declaring NO BET, explicitly compare PropLine team Over 0.5 goals and match Over 1.5 goals for every football match against the team Over 1.5 candidates. These are core production markets, not optional extras.",
+    "cards_manual_completion": "Automated missing card A must trigger mandatory manual completion, not automatic dismissal: both-team card distributions + referee + match context + independent exact-line A + de-vig B. Only after this completion may the line become BET/WATCH/NO_BET.",
+    "challenger_mode": "Experimental parallel audit only. Standard remains official. Challenger requires at least 2 fully validated independent candidates, edge >=3pp, EV >=3%, context confidence >=75%, execution odds >=1.30. It never overrides independent A/B, cards completion, venue/host, goal context, national-team validation or Lesson Compliance Gate. Combined odds >=2.00 remains a target, never a reason to add a weaker leg.",
+    "volleyball_preseason_adjustment": "For volleyball A2, preseason/friendly results are secondary evidence and must be heavily discounted when rosters were incomplete or materially different. Before an aggressive -1.5/-2.5 set handicap, compare friendly rosters with expected competitive rosters, account for returning internationals, and re-estimate opponent set resistance. Weak roster comparability requires a confidence cap and WATCH/NO BET.",
+    "product_output_mode": "Official outputs: COMBO when >=2 STANDARD/PREMIUM candidates qualify; SINGLE_PREMIUM when exactly one candidate qualifies at PREMIUM level (independent A, de-vig B, edge >=5pp, EV >=5%, context confidence >=80%, execution odds >=1.30, Lesson Compliance PASS); otherwise NO_BET. Never downgrade thresholds to create content.",
+    "single_premium": "A lone STANDARD candidate is never publishable. A lone candidate may be published only as SINGLE_PREMIUM when every PREMIUM threshold and every applicable historical hard filter explicitly PASS.",
+    "cards_before_daily_verdict": "HARD STOP: cards are a first-class production market. Before COMBO, SINGLE_PREMIUM or NO_BET, every materially relevant detected match/team card line must complete both-team disciplinary profiles + referee when available + context + exact-line independent A + de-vig B + Edge/EV + Lesson Compliance. CARD_MANUAL_A_REQUIRED means analysis is INCOMPLETE, not NO_BET.",
+    "no_bet_requires_card_completion": "Never issue final NO_BET while relevant card candidates remain uncompleted. Missing card data must be actively completed manually/A2; if genuinely unavailable, explicitly reject DATA_INSUFFICIENT before closing the day."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -252,38 +310,172 @@
       "calibration",
       "Brier_or_log_loss",
       "CLV_when_available"
+    ],
+    "historical_backtest": "Retrospective simulations may use only preserved pre-match snapshots of A/B, price, context and rejected candidates. Missing snapshots are INSUFFICIENT_HISTORICAL_DATA; never backfill A from final results.",
+    "output_mode_metrics": [
+      "days_with_combo",
+      "days_with_single_premium",
+      "no_bet_days",
+      "hit_rate_by_output_mode",
+      "ROI_yield_by_output_mode",
+      "max_drawdown",
+      "max_losing_streak",
+      "calibration",
+      "Brier_or_log_loss",
+      "CLV_when_available"
     ]
   },
   "daily_pipeline": [
-    "PropLine full scan",
-    "complete per-match table",
-    "independent A context/model",
-    "A-vs-B de-vig comparison",
-    "within-match market competition",
-    "global Top 10 values",
-    "Daily Gate: depth + >=3 qualified candidates or NO BET DAY",
-    "2-3 leg final proposal",
+    "PropLine full football + volleyball scan",
+    "Complete per-match market table",
+    "Football goals A1/A2 completion",
+    "MANDATORY CARD COMPLETION before any daily verdict: both-team card profiles + referee/context + independent exact-line A + de-vig B for relevant match/team card lines",
+    "Volleyball set-handicap A1/A2 completion including venue/host and preseason adjustment",
+    "Mandatory goal fallback comparison: team Over 0.5 + match Over 1.5 + team Over 1.5",
+    "A-vs-B de-vig comparison for goals + cards + volleyball",
+    "Within-match competition across all production markets",
+    "Lesson Compliance Gate: explicit PASS against every applicable historical lesson/hard filter",
+    "Global Top 10 values with no market quota",
+    "Daily Gate v2.1: >=2 STANDARD/PREMIUM => COMBO; exactly 1 PREMIUM => SINGLE PREMIUM; otherwise NO BET",
     "Betano availability/price validation",
-    "official ticket",
-    "post-settlement audit"
+    "Official ticket or validated NO BET",
+    "Post-settlement + shadow audit"
   ],
   "current_series": {
-    "series": "L",
+    "series": "O",
     "objective": "5 consecutive wins",
     "progress": "0/5",
     "results": {
-      "K3": "WON",
-      "K4": "WON",
-      "K5": "LOST"
+      "L1": "WON",
+      "L2": "WON",
+      "L3": "LOST",
+      "M1": "LOST",
+      "N1": "WON",
+      "N2": "WON",
+      "N3": "LOST"
     },
-    "ended": "2026-09-26",
-    "next_ticket": "L1"
+    "ended_previous_series": "2026-10-01",
+    "next_ticket": "O1",
+    "last_ticket": {
+      "ticket": "N3",
+      "date": "2026-10-06",
+      "selection": "Iceland O1.5 team @1.75 + Croatia O0.5 team @1.62",
+      "combined_odds": 2.84,
+      "result": "LOST"
+    }
   },
   "engine_state": {
     "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
     "B_definition": "PropLine market odds transformed to implied/de-vig probability.",
     "ab_rule": "Only label BET when independent A exists, paired/de-vig B exists, edge/EV thresholds pass and confidence is sufficient. Missing required A context remains NO_BET.",
     "within_match": "Markets compete within each match before global Top 10.",
-    "betano": "Final availability/price validation only; not the primary discovery source."
+    "betano": "Final availability/price validation only; not the primary discovery source.",
+    "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology.",
+    "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence.",
+    "daily_verdict_guard": "Final verdict is blocked while any materially relevant card line remains CARD_MANUAL_A_REQUIRED. Such state is INCOMPLETE_ANALYSIS, never NO_BET."
+  },
+  "shadow_audit": {
+    "enabled": true,
+    "purpose": "Audit NO BET days without changing official series results. Store only candidates identified pre-match; settle them later against actual results. Never create hindsight candidates.",
+    "days": {
+      "2026-10-03": {
+        "official": "NO BET DAY",
+        "pre_match_shadow_candidates": [
+          {
+            "selection": "Estonia-Luxembourg over 1.5 match goals",
+            "odds": 1.53,
+            "result": "LOST",
+            "final_score": "Estonia 1-0 Luxembourg"
+          }
+        ],
+        "conclusion": "Protective NO BET: the strongest retained pre-match shadow candidate lost."
+      },
+      "2026-10-04": {
+        "official": "NO BET DAY",
+        "pre_match_shadow_candidates": [
+          {
+            "selection": "Novara -1.5 sets vs Busto Arsizio",
+            "odds": 1.49,
+            "result": "LOST",
+            "final_score": "Busto Arsizio 2-3 Novara"
+          },
+          {
+            "selection": "Kosovo-Austria over 1.5 match goals",
+            "odds": 1.35,
+            "result": "WON",
+            "final_score": "Kosovo 1-1 Austria"
+          }
+        ],
+        "hypothetical_two_leg_combo": {
+          "odds": 2.0115,
+          "result": "LOST",
+          "reason": "Novara -1.5 lost despite Kosovo-Austria O1.5 winning"
+        },
+        "conclusion": "Protective NO BET: forcing the two strongest shadow legs into a combo would have lost."
+      }
+    },
+    "rules": [
+      "Official NO BET remains NO BET and never changes series progress.",
+      "Only candidates documented before kickoff may enter shadow settlement.",
+      "Record WON/LOST, execution/reference odds when preserved, hypothetical combo result and reason for original rejection.",
+      "Do not use final score to reconstruct pre-match A.",
+      "Track protective NO BET versus over-restrictive NO BET over a meaningful sample."
+    ]
+  },
+  "full_coverage_gate": {
+    "mandatory": true,
+    "rule": "No COMBO, SINGLE PREMIUM or NO BET verdict before all relevant production families have been inventoried and analysed. Missing/manual unresolved blocks => INCOMPLETE_ANALYSIS.",
+    "football": [
+      "match_goals",
+      "home_team_over_0_5",
+      "home_team_over_1_5",
+      "away_team_over_0_5",
+      "away_team_over_1_5",
+      "match_cards",
+      "home_team_cards",
+      "away_team_cards"
+    ],
+    "volleyball": [
+      "set_handicap"
+    ],
+    "team_goal_rule": "O0.5 and O1.5 are permanent complementary branches. O1.5 remains a core historical market and always receives Defensive Opposition Gate.",
+    "odds_rule": "No universal minimum odds prefilter. Qualification depends on independent A, de-vig B, Edge, EV, context and Lesson Compliance.",
+    "betano_rule": "Betano is final execution price. If screenshots are required, request every missing execution line together after completing the available scan."
+  },
+  "protective_line_gate": {
+    "mandatory": true,
+    "scope": "football_team_goals_over_0_5",
+    "origin": "N2 construction review - Montenegro team O0.5 was considered but correctly excluded from the final ticket",
+    "rule": "A team Over 0.5 goal must be analysed as an independent market. It must never be selected merely because the same team's Over 1.5 failed a Gate or because lowering the line appears safer.",
+    "principle": "Lower line does not equal safer value.",
+    "requirements": [
+      "independent A for team Over 0.5",
+      "de-vigged B from both sides when available",
+      "positive Edge and EV meeting the active qualification thresholds",
+      "recent attacking production and current-cycle evidence",
+      "opponent defensive quality",
+      "lineups/absences and tactical intent",
+      "market-specific context and Lesson Compliance"
+    ],
+    "hard_filter": "If the fundamental attacking case is weak or unresolved, lowering O1.5 to O0.5 does not rescue the selection. Mark WATCH/REJECT/INCOMPLETE_ANALYSIS as appropriate.",
+    "relation_to_existing_lessons": "Complements the low-priced-cards lesson: neither a low price nor a low goal line is evidence of safety.",
+    "historical_reference": "I1 Elche/Millwall O0.5 remains a useful winning structural example, but is not proof that future O0.5 selections are safe."
+  },
+  "repeat_failure_gate": {
+    "mandatory": true,
+    "scope": "same_team_same_market_same_opponent",
+    "origin": "K5 and N3 both selected Iceland team Over 1.5 vs Estonia and both lost",
+    "rule": "A selection on the same team, same market/line family and same opponent that has already failed recently cannot qualify STANDARD or PREMIUM again unless the analysis explicitly demonstrates what has materially changed since the prior failure.",
+    "required_change_evidence": [
+      "lineup/personnel",
+      "recent xG/shots/on-target production",
+      "tactical/system change",
+      "venue/context",
+      "opponent defensive deterioration",
+      "execution price/value change"
+    ],
+    "hard_filter": "If no material change is demonstrated, REJECT regardless of apparent Edge/EV or intervening results against other opponents.",
+    "lesson_compliance": "Prior same-matchup failures must be searched before candidate ranking. A missed applicable prior failure is LESSON_COMPLIANCE_FAIL.",
+    "historical_case": "K5 Iceland O1.5 vs Estonia lost; N3 repeated Iceland O1.5 vs Estonia and lost 0-0. N3 should have been blocked before ranking."
   }
 }
