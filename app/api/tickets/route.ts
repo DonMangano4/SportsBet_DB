@@ -727,6 +727,35 @@ async function importOctoberN1N2(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+
+async function settleN2AndImportN3(owner: string) {
+  const importKey = "october-n2-settled-n3-v35";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+
+  const n2 = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND external_id = ?").bind(owner, "daily-2026-10-05").first<{ id: number }>();
+  if (n2) {
+    await env.DB.prepare("UPDATE tickets SET status = ?, note = ? WHERE id = ?").bind("won", "Neymar 2 gagnant · Italie 3-1 Turquie · Bosnie-Herzégovine–Pologne : 6 jaunes, Over 4,5 validé", n2.id).run();
+    await env.DB.prepare("UPDATE selections SET status = 'won', score = CASE WHEN selection_label LIKE 'Italie%' THEN 'Italie 3-1 Turquie' ELSE '6 cartons jaunes' END WHERE ticket_id = ?").bind(n2.id).run();
+  }
+
+  await insertTicket(owner, {
+    externalId: "daily-2026-10-06",
+    ticketDate: "2026-10-06",
+    title: "Combiné N3",
+    status: "lost",
+    totalOdds: 2.84,
+    source: "conversation",
+    note: "Neymar 3 perdu · Croatie +0,5 validé, Islande +1,5 perdu. Post-mortem : répétition du même échec K5 contre l'Estonie ; Repeat Failure Gate ajouté.",
+    selections: [
+      { sport: "Football", league: "UEFA Nations League", eventName: "Estonie – Islande", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Islande +1,5 but", odds: 1.75, status: "lost", score: "0-0", rationale: "✕ Perdu : Islande 0 but. Erreur méthodologique majeure : K5 avait déjà perdu sur Islande +1,5 contre ce même adversaire. Le Lesson Compliance Gate aurait dû exiger une preuve de changement matériel avant de requalifier ce marché." },
+      { sport: "Football", league: "UEFA Nations League", eventName: "Croatie – Espagne", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "Croatie +0,5 but", odds: 1.62, status: "won", score: "1-2", rationale: "✓ Réussi : la Croatie a marqué. Protective Line Gate respecté : le O0,5 avait une justification propre et n'était pas un simple rabattement depuis O1,5." },
+    ],
+  });
+
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -777,6 +806,7 @@ export async function GET() {
   await updateL3DefensiveOppositionLesson(owner);
   await importSettledM1(owner);
   await importOctoberN1N2(owner);
+  await settleN2AndImportN3(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
