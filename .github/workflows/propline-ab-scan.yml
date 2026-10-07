@@ -1,5 +1,5 @@
 name: PropLine A-B complete daily scan
-# manual-relaunch: 2026-09-21
+# manual-relaunch: 2026-10-07 O1 full coverage
 
 'on':
   workflow_dispatch:
