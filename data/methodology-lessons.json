@@ -342,24 +342,26 @@
     "Post-settlement + shadow audit"
   ],
   "current_series": {
-    "series": "N",
+    "series": "O",
     "objective": "5 consecutive wins",
-    "progress": "1/5",
+    "progress": "0/5",
     "results": {
       "L1": "WON",
       "L2": "WON",
       "L3": "LOST",
       "M1": "LOST",
-      "N1": "WON"
+      "N1": "WON",
+      "N2": "WON",
+      "N3": "LOST"
     },
     "ended_previous_series": "2026-10-01",
-    "next_ticket": "N2",
+    "next_ticket": "O1",
     "last_ticket": {
-      "ticket": "N1",
-      "date": "2026-10-02",
-      "selection": "Bosnia-Sweden under 4.5 cards @1.78 + Latvia-Montenegro over 1.5 match goals @1.37",
-      "combined_odds": 2.44,
-      "result": "WON"
+      "ticket": "N3",
+      "date": "2026-10-06",
+      "selection": "Iceland O1.5 team @1.75 + Croatia O0.5 team @1.62",
+      "combined_odds": 2.84,
+      "result": "LOST"
     }
   },
   "engine_state": {
@@ -458,5 +460,22 @@
     "hard_filter": "If the fundamental attacking case is weak or unresolved, lowering O1.5 to O0.5 does not rescue the selection. Mark WATCH/REJECT/INCOMPLETE_ANALYSIS as appropriate.",
     "relation_to_existing_lessons": "Complements the low-priced-cards lesson: neither a low price nor a low goal line is evidence of safety.",
     "historical_reference": "I1 Elche/Millwall O0.5 remains a useful winning structural example, but is not proof that future O0.5 selections are safe."
+  },
+  "repeat_failure_gate": {
+    "mandatory": true,
+    "scope": "same_team_same_market_same_opponent",
+    "origin": "K5 and N3 both selected Iceland team Over 1.5 vs Estonia and both lost",
+    "rule": "A selection on the same team, same market/line family and same opponent that has already failed recently cannot qualify STANDARD or PREMIUM again unless the analysis explicitly demonstrates what has materially changed since the prior failure.",
+    "required_change_evidence": [
+      "lineup/personnel",
+      "recent xG/shots/on-target production",
+      "tactical/system change",
+      "venue/context",
+      "opponent defensive deterioration",
+      "execution price/value change"
+    ],
+    "hard_filter": "If no material change is demonstrated, REJECT regardless of apparent Edge/EV or intervening results against other opponents.",
+    "lesson_compliance": "Prior same-matchup failures must be searched before candidate ranking. A missed applicable prior failure is LESSON_COMPLIANCE_FAIL.",
+    "historical_case": "K5 Iceland O1.5 vs Estonia lost; N3 repeated Iceland O1.5 vs Estonia and lost 0-0. N3 should have been blocked before ranking."
   }
 }
