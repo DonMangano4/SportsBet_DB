@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-10-05",
+  "updated_at": "2026-10-08",
   "history_start": "2026-08-28",
   "objective": "5 winning combined tickets in a row",
   "purpose": "Persistent post-mortem memory for the daily engine. A historical loss must change future validation when the failure mode is generalisable.",
@@ -298,7 +298,10 @@
     "product_output_mode": "Official outputs: COMBO when >=2 STANDARD/PREMIUM candidates qualify; SINGLE_PREMIUM when exactly one candidate qualifies at PREMIUM level (independent A, de-vig B, edge >=5pp, EV >=5%, context confidence >=80%, execution odds >=1.30, Lesson Compliance PASS); otherwise NO_BET. Never downgrade thresholds to create content.",
     "single_premium": "A lone STANDARD candidate is never publishable. A lone candidate may be published only as SINGLE_PREMIUM when every PREMIUM threshold and every applicable historical hard filter explicitly PASS.",
     "cards_before_daily_verdict": "HARD STOP: cards are a first-class production market. Before COMBO, SINGLE_PREMIUM or NO_BET, every materially relevant detected match/team card line must complete both-team disciplinary profiles + referee when available + context + exact-line independent A + de-vig B + Edge/EV + Lesson Compliance. CARD_MANUAL_A_REQUIRED means analysis is INCOMPLETE, not NO_BET.",
-    "no_bet_requires_card_completion": "Never issue final NO_BET while relevant card candidates remain uncompleted. Missing card data must be actively completed manually/A2; if genuinely unavailable, explicitly reject DATA_INSUFFICIENT before closing the day."
+    "no_bet_requires_card_completion": "Never issue final NO_BET while relevant card candidates remain uncompleted. Missing card data must be actively completed manually/A2; if genuinely unavailable, explicitly reject DATA_INSUFFICIENT before closing the day.",
+    "series_transition": "After any losing ticket the next ticket advances to the next letter and starts at 1 (N3 lost -> O1; O1 lost -> P1). After two consecutive losses, STOP/AUDIT overrides publication.",
+    "full_coverage_publication_block": "INCOMPLETE_ANALYSIS is a hard prohibition on ticket validation. Never verbally approve COMBO/SINGLE PREMIUM while any mandatory family, card manual review, venue, independent A or Lesson Compliance check is unresolved.",
+    "pre_match_approval_evidence": "A candidate may be recommended only when independently evidenced exact-line A, paired de-vig B, execution odds, Edge, EV, context and every applicable lesson gate are recorded. Estimated ranges crossing qualification thresholds fail conservative qualification; verbal override forbidden."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -342,7 +345,7 @@
     "Post-settlement + shadow audit"
   ],
   "current_series": {
-    "series": "O",
+    "series": "P",
     "objective": "5 consecutive wins",
     "progress": "0/5",
     "results": {
@@ -352,17 +355,21 @@
       "M1": "LOST",
       "N1": "WON",
       "N2": "WON",
-      "N3": "LOST"
+      "N3": "LOST",
+      "O1": "LOST"
     },
     "ended_previous_series": "2026-10-01",
-    "next_ticket": "O1",
+    "next_ticket": "P1",
     "last_ticket": {
-      "ticket": "N3",
-      "date": "2026-10-06",
-      "selection": "Iceland O1.5 team @1.75 + Croatia O0.5 team @1.62",
-      "combined_odds": 2.84,
-      "result": "LOST"
-    }
+      "ticket": "O1",
+      "date": "2026-10-07",
+      "selection": "Botafogo-Vasco over 4.5 cards @1.47 + LP Kangasala -1.5 sets @1.67",
+      "combined_odds": 2.45,
+      "result": "LOST",
+      "legs_won": 0
+    },
+    "consecutive_losses": 2,
+    "publication_status": "STOP_AUDIT_REQUIRED"
   },
   "engine_state": {
     "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
@@ -372,7 +379,10 @@
     "betano": "Final availability/price validation only; not the primary discovery source.",
     "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology.",
     "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence.",
-    "daily_verdict_guard": "Final verdict is blocked while any materially relevant card line remains CARD_MANUAL_A_REQUIRED. Such state is INCOMPLETE_ANALYSIS, never NO_BET."
+    "daily_verdict_guard": "Final verdict is blocked while any materially relevant card line remains CARD_MANUAL_A_REQUIRED. Such state is INCOMPLETE_ANALYSIS, never NO_BET.",
+    "publication_status": "STOP_AUDIT_REQUIRED",
+    "next_ticket": "P1",
+    "reason": "N3 and O1 consecutive losses; O1 was approved while Full Coverage INCOMPLETE_ANALYSIS; no next ticket before documented audit and all gates PASS."
   },
   "shadow_audit": {
     "enabled": true,
@@ -477,5 +487,39 @@
     "hard_filter": "If no material change is demonstrated, REJECT regardless of apparent Edge/EV or intervening results against other opponents.",
     "lesson_compliance": "Prior same-matchup failures must be searched before candidate ranking. A missed applicable prior failure is LESSON_COMPLIANCE_FAIL.",
     "historical_case": "K5 Iceland O1.5 vs Estonia lost; N3 repeated Iceland O1.5 vs Estonia and lost 0-0. N3 should have been blocked before ranking."
+  },
+  "audit_O1": {
+    "date": "2026-10-08",
+    "ticket": "O1",
+    "result": "LOST",
+    "legs": [
+      {
+        "event": "Botafogo-Vasco",
+        "market": "Over 4.5 cards",
+        "odds": 1.47,
+        "result": "LOST",
+        "pre_match_A_range": [
+          0.7,
+          0.71
+        ],
+        "issue": "Estimated A relied on referee/derby and average cards without validated independent exact-line distribution; EV at A=0.70 only 2.9%, below STANDARD 3%."
+      },
+      {
+        "event": "LP Kangasala-LP Vampula",
+        "market": "Kangasala -1.5 sets",
+        "odds": 1.67,
+        "result": "LOST",
+        "pre_match_A": 0.63,
+        "issue": "A2 lacked sufficiently demonstrated current competitive roster/venue/set resistance; preseason evidence inconsistent."
+      }
+    ],
+    "root_causes": [
+      "Approved despite INCOMPLETE_ANALYSIS on scan #85",
+      "Misclassified fragile qualitative estimates as qualified A2",
+      "Failed explicit documented PASS per mandatory market-specific gate",
+      "No independently verified robust pre-match calibration"
+    ],
+    "limits": "Final scores and exact referee/set statistics not yet independently verified; do not invent details or claim completed quantitative postmortem.",
+    "publication_policy": "P1 blocked until independent postmortem and explicit mandatory PASS evidence; no assurance that third loss can be prevented."
   }
 }
