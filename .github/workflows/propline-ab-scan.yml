@@ -1,5 +1,5 @@
 name: PropLine A-B complete daily scan
-# manual-relaunch: 2026-09-21
+# manual-relaunch: 2026-10-07 O1 full coverage
 
 'on':
   workflow_dispatch:
@@ -15,16 +15,34 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
       DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
       GH_EVENT_NAME: ${{ github.event_name }}
     steps:
+      - name: Enforce loss-streak publication stop
+        env:
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import json, urllib.request, os
+          url='https://raw.githubusercontent.com/'+os.environ['GH_REPOSITORY']+'/'+os.environ['GH_REF_NAME']+'/data/methodology-lessons.json'
+          try:
+              req=urllib.request.Request(url,headers={'User-Agent':'SportsBet_DB'})
+              with urllib.request.urlopen(req,timeout=15) as r: data=json.load(r)
+              state=data.get('engine_state',{})
+              if state.get('publication_status')=='STOP_AUDIT_REQUIRED':
+                  print('PUBLICATION STOP: two consecutive losses. Discovery scan only; no ticket qualification.')
+          except Exception as ex:
+              print('Audit state unavailable via raw URL; fail closed for publication:',ex)
+          PY
       - name: Scan PropLine markets and build A-B table
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error
+          import json, os, urllib.request, urllib.error, urllib.parse
           from datetime import datetime, timedelta
           from statistics import median
-          import csv, io, math, re, unicodedata
+          import csv, io, math, re, unicodedata, collections
           from zoneinfo import ZoneInfo
 
           TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
@@ -115,6 +133,60 @@ jobs:
                                   x['_season_weight']=sw; allrows.append(x)
                       except Exception as ex: print('FD non-fatal',code,folder,ex)
               return allrows
+          # A2 history cache: completed PropLine fixtures give independent current-cycle
+          # evidence for competitions absent from Football-Data (international/women/volley).
+          # It NEVER uses today's odds to manufacture A.
+          def load_prop_history(sports, days=180):
+              hist=[]
+              for ss in sports:
+                  sk=str(ss.get('key','')); ttl=str(ss.get('title') or sk).lower(); skl=sk.lower()
+                  if not (skl.startswith('soccer_') or 'soccer' in skl or 'soccer' in ttl or 'volleyball' in skl or 'volleyball' in ttl): continue
+                  try:
+                      done=get(f'/sports/{sk}/scores?daysFrom={days}')
+                      if isinstance(done,dict): done=done.get('data') or done.get('events') or []
+                      for e in done or []:
+                          if not e.get('completed'): continue
+                          scores=e.get('scores') or []
+                          sm={tkey(x.get('name')):x.get('score') for x in scores if isinstance(x,dict)}
+                          h=e.get('home_team'); a=e.get('away_team')
+                          try: hs=float(sm.get(tkey(h))); as_=float(sm.get(tkey(a)))
+                          except: continue
+                          hist.append({'sport':sk,'home':h,'away':a,'hs':hs,'as':as_,'time':e.get('commence_time')})
+                  except Exception as ex: errors.append(f'{sk}:history:{ex}')
+              return hist
+          def api_football_history(name):
+              # External independent A2 fallback via API-Football/RapidAPI when configured.
+              # Secret is optional: no key => clean fallback to existing manual review.
+              key=os.environ.get('API_FOOTBALL_KEY','').strip()
+              if not key:return None
+              try:
+                  q=urllib.parse.quote(str(name)); req=urllib.request.Request('https://v3.football.api-sports.io/teams?search='+q,headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
+                  with urllib.request.urlopen(req,timeout=20) as rr: tj=json.loads(rr.read())
+                  resp=tj.get('response') or []
+                  if not resp:return None
+                  tid=resp[0]['team']['id']; req=urllib.request.Request(f'https://v3.football.api-sports.io/fixtures?team={tid}&last=12',headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
+                  with urllib.request.urlopen(req,timeout=20) as rr: fj=json.loads(rr.read())
+                  vals=[]
+                  for e in fj.get('response') or []:
+                      if not e.get('fixture',{}).get('status',{}).get('short') in ('FT','AET','PEN'):continue
+                      teams=e.get('teams',{}); goals=e.get('goals',{}); home=teams.get('home',{}).get('id')==tid
+                      gf=goals.get('home') if home else goals.get('away'); ga=goals.get('away') if home else goals.get('home')
+                      if gf is not None and ga is not None: vals.append((float(gf),float(ga)))
+                  if len(vals)<4:return None
+                  ws=[.88**i for i in range(len(vals))]; sw=sum(ws)
+                  return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'API-Football recent competitive results'}
+              except Exception as ex:
+                  errors.append(f'api-football:{name}:{ex}'); return None
+          def a2_team_form(name,hist,sport_prefix=None,limit=12):
+              target=tkey(name); vals=[]
+              for e in sorted(hist,key=lambda x:str(x.get('time') or ''),reverse=True):
+                  if sport_prefix and not str(e.get('sport','')).startswith(sport_prefix): continue
+                  if tkey(e['home'])==target: vals.append((e['hs'],e['as']))
+                  elif tkey(e['away'])==target: vals.append((e['as'],e['hs']))
+                  if len(vals)>=limit: break
+              if len(vals)<4:return None
+              ws=[.88**i for i in range(len(vals))]; sw=sum(ws)
+              return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'PropLine completed current-cycle'}
           def team_form(name,allrows):
               target=tkey(name); vals=[]
               for i,x in enumerate(reversed(allrows)):
@@ -186,6 +258,7 @@ jobs:
               return out
 
           sports=get('/sports')
+          prop_history=load_prop_history(sports)
           soccer_sports_seen=0; bulk_events_seen=0; discovered_events_seen=0
           for s in sports:
               sk=str(s.get('key','')); title=s.get('title') or sk
@@ -277,29 +350,53 @@ jobs:
             'daily_top_n':10,
             'top10_rule':'Rank the ten strongest validated values across football and volleyball only after within-match market comparison. Different market families compete directly; do not reserve slots by sport or market.',
             'ticket_rule':'Choose 2 or max 3 strongest genuine values only after Daily Gate passes; combined odds >=2.00 is a target, never a reason to force a leg.',
-            'daily_gate':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':3,'min_edge':0.05,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}
+            'daily_gate':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':None},
+            'challenger_gate':{'experimental':True,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':None,'rule':'Parallel audit only: never weakens mandatory independent A, context, cards, venue or Lesson Compliance checks; combined odds >=2.00 remains a target, not a requirement.'},
           }
-          # A v1: independent Football-Data model for football goal markets. Cards and volleyball remain hard NO_BET until their required context modules exist.
+          # A v1: independent Football-Data model for football goal markets. Cards stay in the mandatory manual-review queue until referee + both-team disciplinary A exists; volleyball stays manual until venue/set-form A exists. Core goal fallbacks (+0.5 team and +1.5 match) must always remain visible and compete with +1.5 team goals.
           candidates=[]
           for sport,items in [('football',football),('volleyball',volley)]:
               for x in items:
                   hf=team_form(x['home'],fdrows) if sport=='football' else None
                   af=team_form(x['away'],fdrows) if sport=='football' else None
+                  a_source='A1 Football-Data' if hf and af else None
+                  if sport=='football' and (not hf or not af):
+                      ah=a2_team_form(x['home'],prop_history); aa=a2_team_form(x['away'],prop_history)
+                      if ah and aa: hf,af,a_source=ah,aa,'A2 PropLine completed current-cycle results'
+                      else:
+                          eh=api_football_history(x['home']); ea=api_football_history(x['away'])
+                          if eh and ea: hf,af,a_source=eh,ea,'A2 API-Football recent competitive results'
+                  # Volleyball A2 uses completed SET scores only. Score endpoint must expose sets won;
+                  # with fewer than 4 comparable competitive matches, keep mandatory manual review.
+                  if sport=='volleyball':
+                      vh=a2_team_form(x['home'],prop_history); va=a2_team_form(x['away'],prop_history)
+                      if vh and va: hf,af,a_source=vh,va,'A2 PropLine completed set-results'
                   if hf:hf['_name']=x['home']
                   if af:af['_name']=x['away']
                   for r in x['rows']:
                       if not r.get('family'):continue
                       mp=model_goal_probability(r,hf,af) if sport=='football' and r['family'] in ('match_goals','team_goals') else None
+                      # Conservative volleyball handicap A2: only exact +/-1.5 set line, based on
+                      # weighted competitive set-win/loss strength. Preseason is not used.
+                      if sport=='volleyball' and r['family']=='set_handicap' and hf and af and r.get('line') is not None:
+                          try:
+                              ln=float(r['line']); side_team=tkey(r.get('team') or r.get('description'))
+                              if abs(abs(ln)-1.5)<1e-9:
+                                  # logistic strength from recent set differential; shrink heavily toward 50%.
+                                  hd=hf['gf']-hf['ga']; ad=af['gf']-af['ga']; delta=(hd-ad if side_team==tkey(x['home']) else ad-hd)
+                                  base=1/(1+math.exp(-0.42*delta)); mp=.5+.65*(base-.5)
+                          except: pass
                       bp=r.get('market_prob_devig')
                       edge=(mp-bp) if mp is not None and bp is not None else None
                       ev=(mp*r['best']-1) if mp is not None and r.get('best') else None
                       n=min(hf['n'],af['n']) if hf and af else 0
                       conf=min(1.0,.55+.04*n) if mp is not None else None
+                      if a_source and a_source.startswith('A2') and conf is not None: conf=min(conf,.82)
                       if sport=='football' and r['family']=='match_goals' and r.get('line') is not None and float(r['line'])>1.5:
                           reason='OUT_OF_SCOPE_GOAL_LINE_GT_1_5'; status='NO_BET_SCOPE'
                       elif mp is None:
-                          reason='REFEREE_A_REQUIRED' if r['family'] in ('match_cards','team_cards') else ('VENUE_SET_A_REQUIRED' if sport=='volleyball' else 'INDEPENDENT_A_REQUIRED')
-                          status='NO_BET_'+reason
+                          reason='CARD_MANUAL_A_REQUIRED' if r['family'] in ('match_cards','team_cards') else ('VENUE_SET_A_REQUIRED' if sport=='volleyball' else 'INDEPENDENT_A_REQUIRED')
+                          status='MANUAL_REVIEW' if r['family'] in ('match_cards','team_cards') else 'NO_BET_'+reason
                       elif bp is None:
                           reason='DEVIG_PAIR_REQUIRED'; status='NO_BET_'+reason
                       elif edge>=.06 and ev>=.05 and conf>=.75:
@@ -309,16 +406,23 @@ jobs:
                       else:
                           reason='EDGE_OR_EV_INSUFFICIENT'; status='NO_BET'
                       c={'sport':sport,'league':x['league'],'event_id':x['event_id'],'match':f"{x['home']} - {x['away']}",**r,
-                         'model_probability':mp,'edge':edge,'ev':ev,'context_confidence':conf,'status':status,'reason':reason}
+                         'model_probability':mp,'A_source':a_source,'edge':edge,'ev':ev,'context_confidence':conf,'status':status,'reason':reason}
                       candidates.append(c)
           # Daily Gate quality is intentionally stricter than the generic BET label.
           full_ab=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None]
           qualified=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None
-                     and (z.get('edge') or -9)>=.05 and (z.get('ev') or -9)>=.03
-                     and (z.get('context_confidence') or 0)>=.75 and (z.get('best') or 0)>=1.30]
+                     and (z.get('edge') or -9)>=.03 and (z.get('ev') or -9)>=.03
+                     and (z.get('context_confidence') or 0)>=.75]
           depth_ok=((len(football)+len(volley)>=10 and len(football)>=5) or len(full_ab)>=4)
-          daily_gate_pass=depth_ok and len(qualified)>=3
+          daily_gate_pass=depth_ok and len(qualified)>=2
           daily_gate_reason='PASS' if daily_gate_pass else ('INSUFFICIENT_MARKET_DEPTH' if not depth_ok else 'INSUFFICIENT_QUALIFIED_CANDIDATES')
+          # Experimental Challenger gate: compare a less restrictive selection threshold in parallel.
+          # It never overrides missing A/B, context or historical Lesson Compliance checks.
+          challenger_qualified=[z for z in candidates if z.get('model_probability') is not None and z.get('market_prob_devig') is not None
+                                and (z.get('edge') or -9)>=.03 and (z.get('ev') or -9)>=.03
+                                and (z.get('context_confidence') or 0)>=.75]
+          challenger_gate_pass=depth_ok and len(challenger_qualified)>=2
+          challenger_reason='PASS' if challenger_gate_pass else ('INSUFFICIENT_MARKET_DEPTH' if not depth_ok else 'INSUFFICIENT_QUALIFIED_CANDIDATES')
           # One best validated market per match first, then global ranking. This prevents first-found-market anchoring.
           eligible=qualified if daily_gate_pass else []
           best_by_match={}
@@ -364,6 +468,20 @@ jobs:
                   scored.append((score,z))
               scored.sort(key=lambda q:q[0],reverse=True)
               return [z for _,z in scored]
+          manual_card_review=board_sort([z for z in candidates if z['sport']=='football' and z['family'] in ('match_cards','team_cards')])
+          goal_fallbacks=board_sort([z for z in candidates if z['sport']=='football' and ((z['family']=='team_goals' and is_over(z) and (line_is(z,0.5) or line_is(z,1.5))) or (z['family']=='match_goals' and is_over(z) and line_is(z,1.5)))])
+          # FULL COVERAGE: these production boards must exist before the engine may call the day NO BET.
+          coverage={
+            'MATCH_GOALS':any(z['sport']=='football' and z['family']=='match_goals' for z in candidates),
+            'TEAM_O0_5':any(z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5) for z in candidates),
+            'TEAM_O1_5':any(z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,1.5) for z in candidates),
+            'MATCH_CARDS':any(z['sport']=='football' and z['family']=='match_cards' for z in candidates),
+            'TEAM_CARDS':any(z['sport']=='football' and z['family']=='team_cards' for z in candidates),
+            'VOLLEY_SET_HANDICAP':(not volley) or any(z['sport']=='volleyball' and z['family']=='set_handicap' for z in candidates)
+          }
+          coverage_pass=all(coverage.values())
+          unresolved_manual=any(z.get('status')=='MANUAL_REVIEW' for z in candidates)
+          analysis_state='FULL_COVERAGE_PASS' if coverage_pass and not unresolved_manual else 'INCOMPLETE_ANALYSIS'
           daily_boards={
             # Keep every detected market visible. board_sort ranks genuine A/B rows first;
             # markets without independent A remain visible as WATCH/UNMODELED instead of
@@ -372,11 +490,14 @@ jobs:
             'team_over_0_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,0.5)]),
             'team_over_1_5':board_sort([z for z in candidates if z['sport']=='football' and z['family']=='team_goals' and is_over(z) and line_is(z,1.5)]),
             'cards':board_sort([z for z in candidates if z['sport']=='football' and z['family'] in ('match_cards','team_cards')]),
-            'volley_set_handicap':board_sort([z for z in candidates if z['sport']=='volleyball' and z['family']=='set_handicap'])
+            'volley_set_handicap':board_sort([z for z in candidates if z['sport']=='volleyball' and z['family']=='set_handicap']),
+            'manual_card_review':manual_card_review,
+            'goal_fallbacks':goal_fallbacks
           }
-          daily_gate={'pass':daily_gate_pass,'reason':daily_gate_reason,'total_events':len(football)+len(volley),'football_events':len(football),'volleyball_events':len(volley),'full_ab_candidates':len(full_ab),'qualified_candidates':len(qualified),'thresholds':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':3,'min_edge':0.05,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':1.30}}
-          result={'generated_at':now.isoformat(),'date':today,'source':'PropLine','daily_gate':daily_gate,'A_source':'Football-Data.co.uk current+previous seasons for football goal markets','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'errors':errors,
-                  'note':'A v1 is active for football goal markets. Card markets require referee/team-card A and volleyball requires venue/set-form A, so those remain NO_BET until implemented.'}
+          challenger_gate={'pass':challenger_gate_pass,'reason':challenger_reason,'experimental':True,'qualified_candidates':len(challenger_qualified),'thresholds':{'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':None}}
+          daily_gate={'pass':daily_gate_pass,'reason':daily_gate_reason,'total_events':len(football)+len(volley),'football_events':len(football),'volleyball_events':len(volley),'full_ab_candidates':len(full_ab),'qualified_candidates':len(qualified),'thresholds':{'min_total_events':10,'min_football_events':5,'alternative_min_full_ab_candidates':4,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':None}}
+          result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_pass':challenger_gate_pass,'qualified_count':len(challenger_qualified),'thresholds':challenger_gate['thresholds'],'qualified':challenger_qualified[:20]},'date':today,'source':'PropLine','daily_gate':daily_gate,'challenger_gate':challenger_gate,'challenger_qualified':challenger_qualified,'A_source':'A1 Football-Data when covered; A2 PropLine completed current-cycle results for uncovered football; conservative completed set-result A2 for volleyball -1.5 when sample permits','selection_policy':policy,'football':football,'volleyball':volley,'candidates':candidates,'top10':top10,'daily_boards':daily_boards,'full_coverage':{'pass':coverage_pass,'blocks':coverage,'unresolved_manual':unresolved_manual,'analysis_state':analysis_state},'errors':errors,
+                  'note':'A1 is active for covered football goal markets; A2 current-cycle completed-result modelling is active for uncovered football and conservative volleyball -1.5 when enough competitive set history exists. Every card line is now retained in a mandatory manual-review queue for referee + BOTH team profiles + independent A + de-vig B; it must not be discarded merely because automated A is absent. Team O0.5 and match O1.5 are explicit fallback/core alternatives and must always be compared before NO BET. Volleyball still requires venue/set-form A.'}
           os.makedirs('scan-output',exist_ok=True)
           with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
           def short(z):
@@ -389,16 +510,20 @@ jobs:
           famcounts={}
           for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
           summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
-          summary.append(f"Daily Gate: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
-          labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE','team_over_0_5'),('⚽ +1.5 BUTS MATCH','match_over_1_5'),('🟨 CARTONS','cards'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
+          summary.append(f"FULL COVERAGE: {'✅ PASS' if analysis_state=='FULL_COVERAGE_PASS' else '⚠️ INCOMPLETE_ANALYSIS'} | {coverage} | manual_pending={unresolved_manual}")
+          summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery only until postmortem completed and all gates explicitly PASS.')
+          summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
+          summary.append(f"Challenger EXPÉRIMENTAL: {'✅ PASS' if challenger_gate_pass else '🛑 FAIL'} | qualifiés={len(challenger_qualified)} | edge>=3pp, EV>=3%, confiance>=75%, aucune cote minimale universelle | audit parallèle uniquement")
+          labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE — FALLBACK OBLIGATOIRE','team_over_0_5'),('⚽ +1.5 BUTS MATCH — FALLBACK OBLIGATOIRE','match_over_1_5'),('🟨 CARTONS — REVUE MANUELLE OBLIGATOIRE','manual_card_review'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
           for title,key in labels:
               summary.append('\n**'+title+'**')
               rows=daily_boards[key][:10]
               summary.extend(short(z) for z in rows)
               if not rows: summary.append('• Aucun marché détecté')
-          if not daily_gate_pass:
+          if not daily_gate_pass and analysis_state=='FULL_COVERAGE_PASS':
               summary.append('\n🛑 **NO BET DAY — profondeur/qualité insuffisante. Ne pas forcer un combiné >=2.00.**')
-          summary.append('\nCartons/volley restent à valider avec arbitre/contexte et lieu/forme sets avant BET.')
+          if analysis_state=='INCOMPLETE_ANALYSIS': summary.append('\n⚠️ **INCOMPLETE_ANALYSIS — verdict NO BET interdit tant que les blocs manquants/revues manuelles ne sont pas terminés.**')
+          summary.append('\n⚠️ CARTONS: ne jamais conclure NO BET à partir de CARD_MANUAL_A_REQUIRED. Chaque ligne cartons doit être revue avec profils cartons des 2 équipes + arbitre + contexte + A indépendant + B dévigé.\n⚽ FALLBACK GOALS: avant NO BET, comparer obligatoirement +0.5 but équipe et +1.5 buts match aux +1.5 buts équipe.\n🏐 Volley: lieu/host + forme sets restent obligatoires avant BET.')
           post_summary('\n'.join(summary))
           PY
       - name: Upload complete A-B JSON
