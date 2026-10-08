@@ -517,9 +517,29 @@
       "Approved despite INCOMPLETE_ANALYSIS on scan #85",
       "Misclassified fragile qualitative estimates as qualified A2",
       "Failed explicit documented PASS per mandatory market-specific gate",
-      "No independently verified robust pre-match calibration"
+      "No independently verified robust pre-match calibration",
+      "Botafogo-Vasco ended with only 1 player yellow despite derby/referee narrative; high referee mean cannot replace exact-line tail probability.",
+      "Kangasala lost 2-3 at home to an opponent that also opened season with a competitive win; early-season handicap certainty was overstated."
     ],
     "limits": "Final scores and exact referee/set statistics not yet independently verified; do not invent details or claim completed quantitative postmortem.",
-    "publication_policy": "P1 blocked until independent postmortem and explicit mandatory PASS evidence; no assurance that third loss can be prevented."
+    "publication_policy": "P1 blocked until independent postmortem and explicit mandatory PASS evidence; no assurance that third loss can be prevented.",
+    "verified_results": {
+      "botafogo_vasco": {
+        "score": "1-2",
+        "yellow_cards_players": 1,
+        "red_cards_players": 0,
+        "coach_red_card": "Tite",
+        "settlement_note": "Coach red card is not a player yellow card; check bookmaker terms; O4.5 lost",
+        "sources": [
+          "https://www.fogaonet.com/noticias-do-botafogo/botafogo-vasco-campeonato-brasileiro-2026/",
+          "https://www.lance.com.br/temporeal/partida/brasileirao-serie-a-2026-07-10-2026-botafogoxvasco"
+        ]
+      },
+      "kangasala_vampula": {
+        "score_sets": "2-3",
+        "winner": "LP-Vampula",
+        "source": "https://mestaruusliiga.fi/uutiset/vampula-voitti-kangasalan-viisieraisessa/"
+      }
+    }
   }
 }
