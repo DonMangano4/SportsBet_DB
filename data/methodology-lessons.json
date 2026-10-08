@@ -300,7 +300,8 @@
     "cards_before_daily_verdict": "HARD STOP: cards are a first-class production market. Before COMBO, SINGLE_PREMIUM or NO_BET, every materially relevant detected match/team card line must complete both-team disciplinary profiles + referee when available + context + exact-line independent A + de-vig B + Edge/EV + Lesson Compliance. CARD_MANUAL_A_REQUIRED means analysis is INCOMPLETE, not NO_BET.",
     "no_bet_requires_card_completion": "Never issue final NO_BET while relevant card candidates remain uncompleted. Missing card data must be actively completed manually/A2; if genuinely unavailable, explicitly reject DATA_INSUFFICIENT before closing the day.",
     "series_transition": "After any losing ticket the next ticket advances to the next letter and starts at 1 (N3 lost -> O1; O1 lost -> P1). After two consecutive losses, STOP/AUDIT overrides publication.",
-    "full_coverage_publication_block": "INCOMPLETE_ANALYSIS is a hard prohibition on ticket validation. Never verbally approve COMBO/SINGLE PREMIUM while any mandatory family, card manual review, venue, independent A or Lesson Compliance check is unresolved."
+    "full_coverage_publication_block": "INCOMPLETE_ANALYSIS is a hard prohibition on ticket validation. Never verbally approve COMBO/SINGLE PREMIUM while any mandatory family, card manual review, venue, independent A or Lesson Compliance check is unresolved.",
+    "pre_match_approval_evidence": "A candidate may be recommended only when independently evidenced exact-line A, paired de-vig B, execution odds, Edge, EV, context and every applicable lesson gate are recorded. Estimated ranges crossing qualification thresholds fail conservative qualification; verbal override forbidden."
   },
   "data_quality_rules": {
     "small_samples": "Do not allow five-match or promoted-team samples to create artificial high confidence without prior/lower-division context.",
@@ -486,5 +487,39 @@
     "hard_filter": "If no material change is demonstrated, REJECT regardless of apparent Edge/EV or intervening results against other opponents.",
     "lesson_compliance": "Prior same-matchup failures must be searched before candidate ranking. A missed applicable prior failure is LESSON_COMPLIANCE_FAIL.",
     "historical_case": "K5 Iceland O1.5 vs Estonia lost; N3 repeated Iceland O1.5 vs Estonia and lost 0-0. N3 should have been blocked before ranking."
+  },
+  "audit_O1": {
+    "date": "2026-10-08",
+    "ticket": "O1",
+    "result": "LOST",
+    "legs": [
+      {
+        "event": "Botafogo-Vasco",
+        "market": "Over 4.5 cards",
+        "odds": 1.47,
+        "result": "LOST",
+        "pre_match_A_range": [
+          0.7,
+          0.71
+        ],
+        "issue": "Estimated A relied on referee/derby and average cards without validated independent exact-line distribution; EV at A=0.70 only 2.9%, below STANDARD 3%."
+      },
+      {
+        "event": "LP Kangasala-LP Vampula",
+        "market": "Kangasala -1.5 sets",
+        "odds": 1.67,
+        "result": "LOST",
+        "pre_match_A": 0.63,
+        "issue": "A2 lacked sufficiently demonstrated current competitive roster/venue/set resistance; preseason evidence inconsistent."
+      }
+    ],
+    "root_causes": [
+      "Approved despite INCOMPLETE_ANALYSIS on scan #85",
+      "Misclassified fragile qualitative estimates as qualified A2",
+      "Failed explicit documented PASS per mandatory market-specific gate",
+      "No independently verified robust pre-match calibration"
+    ],
+    "limits": "Final scores and exact referee/set statistics not yet independently verified; do not invent details or claim completed quantitative postmortem.",
+    "publication_policy": "P1 blocked until independent postmortem and explicit mandatory PASS evidence; no assurance that third loss can be prevented."
   }
 }
