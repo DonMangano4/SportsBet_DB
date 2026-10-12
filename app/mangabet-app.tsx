@@ -36,12 +36,15 @@ const goalValidationSteps = [
   "Comparaison avec la cote réellement disponible",
 ];
 const noBetDays = [
-  { date: "2026-09-21", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
-  { date: "2026-09-22", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
-  { date: "2026-09-23", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
-  { date: "2026-09-28", reason: "Journée trop peu fournie et aucune statistique suffisamment exploitable." },
-  { date: "2026-10-03", reason: "Aucun candidat avec couverture A + B complète et moins de trois candidats qualifiés ; les rencontres de 18 h avaient déjà commencé." },
-  { date: "2026-10-04", reason: "Novara -1,5 set était la seule sélection qualifiée : aucune seconde jambe suffisamment solide pour construire le combiné." },
+  { date: "2026-09-21", reason: "Journée pas assez riche." },
+  { date: "2026-09-22", reason: "Journée pas assez riche." },
+  { date: "2026-09-23", reason: "Journée pas assez riche." },
+  { date: "2026-09-28", reason: "Journée pas assez riche." },
+  { date: "2026-10-03", reason: "Journée pas assez riche." },
+  { date: "2026-10-04", reason: "Journée pas assez riche." },
+  { date: "2026-10-08", reason: "Journée pas assez riche." },
+  { date: "2026-10-09", reason: "Journée pas assez riche." },
+  { date: "2026-10-11", reason: "Journée pas assez riche." },
 ];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
 const footballLogoSource = "football-logos.cc";
@@ -159,12 +162,18 @@ const teamLogos: Record<string, string> = {
   "1. FC Magdeburg":"https://commons.wikimedia.org/wiki/Special:FilePath/1._FC_Magdeburg_Logo.svg",
   "CA Lanús":"https://w7.pngwing.com/pngs/237/503/png-transparent-club-atletico-lanus-superliga-argentina-de-futbol-logo-football-text-logo-sports.png",
   "Estudiantes de La Plata":"https://www.vhv.rs/dpng/d/609-6098279_estudiantes-de-la-plata-logo-vector-logo-estudiantes.png",
+  "Botafogo":"https://commons.wikimedia.org/wiki/Special:FilePath/Botafogo%20de%20Futebol%20e%20Regatas%20logo.svg",
+  "Vasco da Gama":"https://commons.wikimedia.org/wiki/Special:FilePath/CR%20Vasco%20da%20Gama%20logo.svg",
+  "FC Augsburg":"https://commons.wikimedia.org/wiki/Special:FilePath/FC%20Augsburg%20logo.svg",
+  "Parme":"https://commons.wikimedia.org/wiki/Special:FilePath/Parma%20Calcio%201913%20logo.svg",
+  "Arsenal":"https://commons.wikimedia.org/wiki/Special:FilePath/Arsenal%20FC.svg",
 };
 const volleyTeamCountryCodes: Record<string, string> = {
   "Anioły Toruń": "pl",
   "Anioly Torun": "pl",
   "KPS Płock": "pl",
   "KPS Plock": "pl",
+  "Kangasala": "fi",
 };
 const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", referee: "", refereeRate: "", rationale: "" });
 const isCardMarket = (market: string) => /carton/i.test(market);
@@ -254,7 +263,7 @@ function TeamLogos({ selection, compact = false }: { selection: Selection; compa
       const normalizedTeam = team.replace(/\s+\((?:F|H)\)$/i, "").trim();
       const countryCode = nationalTeamCodes[normalizedTeam] || (isVolley ? volleyTeamCountryCodes[team] : undefined);
       return countryCode
-      ? <img className="country-flag-direct" key={team} src={`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.3.2/flags/4x3/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} referrerPolicy="no-referrer" />
+      ? <img className="country-flag-direct" key={team} src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} referrerPolicy="no-referrer" />
       : teamLogos[team]
       ? <ClubLogo key={team} team={team} />
       : <span className={`team-crest-fallback ${isVolley ? "country-crest" : ""}`} key={team} title={team}>{isVolley ? <Volleyball size={compact ? 17 : 18} /> : team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3)}</span>})}
