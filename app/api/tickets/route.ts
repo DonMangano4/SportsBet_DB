@@ -756,6 +756,40 @@ async function settleN2AndImportN3(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+
+async function importOctoberO1AndP1(owner: string) {
+  const importKey = "october-o1-p1-verified-v37";
+  const existing = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (existing) return;
+
+  await insertTicket(owner, {
+    externalId: "daily-2026-10-07", ticketDate: "2026-10-07", title: "Combiné O1", status: "lost", totalOdds: 2.45,
+    source: "conversation", sport: "Multi-sports", note: "Oscar 1 perdu · 0/2",
+    selections: [
+      { sport: "Football", league: "Brasileirão Série A", eventName: "Botafogo – Vasco da Gama", marketType: "Cartons match", direction: "Plus de", line: 4.5, selectionLabel: "Plus de 4,5 cartons", odds: 1.47, status: "lost", score: "1-2 · 1 carton jaune joueur", referee: "Bruno Arleu de Araujo · 5,86 cartons/match", rationale: "✕ Perdu : Botafogo 1-2 Vasco, avec un seul carton jaune joueur (Ferraresi).\n• Erreur : la moyenne élevée de Bruno Arleu de Araujo (5,86 cartons/match) a été surpondérée face au profil réel de l’affiche.\n• Leçon : l’arbitre ne valide jamais seul un Over cartons ; exiger les profils disciplinaires des deux équipes, une probabilité A indépendante, le marché B dévigé et le scénario du match." },
+      { sport: "Volleyball", league: "Finlande", eventName: "Kangasala – adversaire non documenté", marketType: "Handicap sets", direction: "Pour", line: -1.5, selectionLabel: "Kangasala -1,5 set", odds: 1.67, status: "lost", score: "2-3", rationale: "✕ Perdu : Kangasala s’est incliné 2-3 et n’a pas couvert le handicap de -1,5 set.\n• Leçon : intégrer lieu, forme récente, rotations et probabilité d’un match en quatre ou cinq sets." },
+    ],
+  });
+  await insertTicket(owner, {
+    externalId: "daily-2026-10-10", ticketDate: "2026-10-10", title: "Combiné P1", status: "won", totalOdds: 2.08,
+    source: "conversation", note: "Pelé 1 gagnant · 3/3 validé",
+    selections: [
+      { sport: "Football", league: "Bundesliga", eventName: "FC Augsburg – FC Bayern München", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Bayern +1,5 but", odds: 1.12, status: "won", score: "2-2", rationale: "✓ Réussi : le Bayern a inscrit 2 buts." },
+      { sport: "Football", league: "Serie A", eventName: "Inter Milan – Parme", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Inter +1,5 but", odds: 1.20, status: "won", score: "3-0", rationale: "✓ Réussi : l’Inter a inscrit 3 buts." },
+      { sport: "Football", league: "Premier League", eventName: "Arsenal – Leeds United", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Arsenal +1,5 but", odds: 1.55, status: "won", score: "2-1", rationale: "✓ Réussi : Arsenal a inscrit les 2 buts nécessaires." },
+    ],
+  });
+
+  const o1 = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND external_id = ?").bind(owner, "daily-2026-10-07").first<{ id: number }>();
+  if (o1) {
+    await env.DB.prepare("UPDATE tickets SET status = 'lost', total_odds = 2.45, note = 'Oscar 1 perdu · 0/2' WHERE id = ?").bind(o1.id).run();
+    await env.DB.prepare("UPDATE selections SET league = 'Brasileirão Série A', event_name = 'Botafogo – Vasco da Gama', status = 'lost', score = '1-2 · 1 carton jaune joueur', referee = 'Bruno Arleu de Araujo · 5,86 cartons/match', rationale = ? WHERE ticket_id = ? AND sort_order = 0").bind("✕ Perdu : Botafogo 1-2 Vasco, avec un seul carton jaune joueur (Ferraresi).\n• Erreur : la moyenne élevée de l’arbitre a été surpondérée.\n• Leçon : l’arbitre ne valide jamais seul un Over cartons ; exiger les profils des deux équipes, une probabilité A indépendante et le marché B dévigé.", o1.id).run();
+    await env.DB.prepare("UPDATE selections SET league = 'Finlande', event_name = 'Kangasala – adversaire non documenté', status = 'lost', score = '2-3', rationale = ? WHERE ticket_id = ? AND sort_order = 1").bind("✕ Perdu : Kangasala s’est incliné 2-3 et n’a pas couvert le handicap de -1,5 set.\n• Leçon : intégrer lieu, forme récente, rotations et probabilité d’un match en quatre ou cinq sets.", o1.id).run();
+  }
+
+  await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -807,6 +841,7 @@ export async function GET() {
   await importSettledM1(owner);
   await importOctoberN1N2(owner);
   await settleN2AndImportN3(owner);
+  await importOctoberO1AndP1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
