@@ -2,7 +2,7 @@ import json, os, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timedelta
 import csv, io, math, re, unicodedata, collections
 from zoneinfo import ZoneInfo
-from scripts.daily_preparation import day_window, build_preparation, write_preparation
+from daily_preparation import day_window, build_preparation, write_preparation
 
 TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
 manual=os.environ.get('GH_EVENT_NAME') in ('workflow_dispatch','push')
