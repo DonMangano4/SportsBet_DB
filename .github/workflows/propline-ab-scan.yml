@@ -3,10 +3,6 @@ name: PropLine A-B complete daily scan
 
 'on':
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/propline-ab-scan.yml'
   schedule:
     - cron: '0 8,9 * * *'
 
@@ -41,7 +37,6 @@ jobs:
           python - <<'PY'
           import json, os, urllib.request, urllib.error, urllib.parse
           from datetime import datetime, timedelta
-          from statistics import median
           import csv, io, math, re, unicodedata, collections
           from zoneinfo import ZoneInfo
 
@@ -80,28 +75,57 @@ jobs:
                   req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.3'})
                   try: urllib.request.urlopen(req,timeout=30).read()
                   except urllib.error.HTTPError as e: print(f'Discord non-fatal HTTP {e.code}')
-          def market_rows(payload,wanted):
+          BOOK_PRIORITY = ('pinnacle', 'bet365')
+          def book_rank(key):
+              return (BOOK_PRIORITY.index(key) if key in BOOK_PRIORITY else len(BOOK_PRIORITY), key)
+          
+          def market_rows(payload, wanted):
               rows=[]
               for b in payload.get('bookmakers') or []:
                   book=b.get('title') or b.get('key') or '?'
+                  book_key=str(b.get('key') or book).strip().lower()
                   for m in b.get('markets') or []:
                       mk=m.get('key','')
-                      if mk not in wanted:continue
-                      team=m.get('team'); mdesc=m.get('description')
+                      if mk not in wanted: continue
                       for o in m.get('outcomes') or []:
                           price=dec(o.get('price'))
-                          if not price:continue
-                          rows.append({'market':mk,'team':team,'market_description':mdesc,'side':o.get('name'),'description':o.get('description'),'line':o.get('point'),'odds':price,'book':book})
+                          if not price or price <= 1: continue
+                          rows.append({'market':mk,'team':m.get('team'),'market_description':m.get('description'),
+                              'side':o.get('name'),'description':o.get('description'),'line':o.get('point'),
+                              'odds':price,'book':book,'book_key':book_key})
               return rows
+          
           def summarize(rows):
-              groups={}
+              # Stable bookmaker priority, never selection by the highest price.
+              markets={}
               for r in rows:
-                  k=(r['market'],r['team'],r['market_description'],r['side'],r['description'],r['line']);groups.setdefault(k,[]).append(r)
+                  k=(r['market'],r['team'],r['market_description'],r['line'])
+                  markets.setdefault(k,{}).setdefault(r['book_key'],{})[str(r['side']).lower()]=r
               out=[]
-              for k,v in groups.items():
-                  prices=[x['odds'] for x in v]
-                  out.append({'market':k[0],'team':k[1],'market_description':k[2],'side':k[3],'description':k[4],'line':k[5],'books':len(v),'ref':median(prices),'best':max(prices)})
-              return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['description']),str(x['line']),str(x['side'])))
+              for identity, books in markets.items():
+                  keys=sorted(books,key=book_rank)[:2]
+                  sides=sorted({side for key in keys for side in books[key]})
+                  for side in sides:
+                      selected=[books[key][side] for key in keys if side in books[key]]
+                      if not selected: continue
+                      r=selected[0]; prices=[v['odds'] for v in selected]; fair=[]
+                      for v in selected:
+                          opposite=[o for s,o in books[v['book_key']].items() if s!=side]
+                          # Only binary complementary outcomes can be de-vigged here.
+                          if len(opposite)==1 and {side,str(opposite[0]['side']).lower()}=={'over','under'}:
+                              q=1/v['odds']; qo=1/opposite[0]['odds']; fair.append(q/(q+qo))
+                      out.append({k:r.get(k) for k in ('market','team','market_description','side','description','line')} | {
+                          'books':len(selected),'ref':sum(prices)/len(prices),'best':max(prices),
+                          'reference_method':'arithmetic_mean_max_2_books','reference_status':'TWO_BOOKS' if len(selected)==2 else 'SINGLE_BOOK',
+                          'bookmakers':[{'key':v['book_key'],'name':v['book'],'odds':v['odds']} for v in selected],
+                          'bookmaker_fallback':any(key not in BOOK_PRIORITY for key in keys),
+                          'devig_books':len(fair),'market_prob_devig':sum(fair)/len(fair) if fair else None,
+                          'betano_odds':None,'betano_ev':None,'execution_status':'BETANO_CHECK_REQUIRED'})
+              return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['market_description']),str(x['line']),str(x['side'])))
+          
+          def pair_devig(rows):
+              # B already averages probabilities de-vigged independently per bookmaker.
+              return rows
           def family(r,sport):
               if sport=='volleyball': return 'set_handicap'
               mk=str(r.get('market') or '').lower()
@@ -222,23 +246,6 @@ jobs:
               else:return None
               p=pois_over(lam,line)
               return p if side=='over' else 1-p
-          def pair_devig(rows):
-              # Pair opposite sides at same market/team/line. This gives B fair probability; it is NOT independent A.
-              idx={}
-              for r in rows:
-                  # Opposite outcomes must share the same market identity.
-                  # Do NOT include outcome description here: providers often put
-                  # different text on Over vs Under, which previously killed B.
-                  k=(r['market'],r.get('team'),r.get('market_description'),r.get('line'))
-                  idx.setdefault(k,[]).append(r)
-              for vals in idx.values():
-                  for r in vals:
-                      opp=[x for x in vals if str(x['side']).lower()!=str(r['side']).lower()]
-                      if opp:
-                          q=implied(r['ref']); qo=implied(opp[0]['ref']); r['market_prob_devig']=q/(q+qo) if q and qo else None
-                      else:r['market_prob_devig']=None
-              return rows
-
           today=now.date().isoformat(); football=[]; volley=[]; errors=[]
           window_start=now
           window_end=now+timedelta(hours=24)
@@ -388,7 +395,7 @@ jobs:
                           except: pass
                       bp=r.get('market_prob_devig')
                       edge=(mp-bp) if mp is not None and bp is not None else None
-                      ev=(mp*r['best']-1) if mp is not None and r.get('best') else None
+                      ev=(mp*r['ref']-1) if mp is not None and r.get('ref') else None
                       n=min(hf['n'],af['n']) if hf and af else 0
                       conf=min(1.0,.55+.04*n) if mp is not None else None
                       if a_source and a_source.startswith('A2') and conf is not None: conf=min(conf,.82)
@@ -506,10 +513,13 @@ jobs:
               ab=(f"A {z['model_probability']:.0%} / B {z['market_prob_devig']:.0%}" if z.get('model_probability') is not None and z.get('market_prob_devig') is not None else (f"B {z['market_prob_devig']:.0%}" if z.get('market_prob_devig') is not None else 'A/B à compléter'))
               rankinfo=(f"Edge {z['edge']:+.1%} / EV {z['ev']:+.1%}" if z.get('ranking_basis')=='A-B' and z.get('edge') is not None else (f"rang B {z['market_prob_devig']:.1%}" if z.get('ranking_basis')=='B' and z.get('market_prob_devig') is not None else f"rang implicite {(1/z['ref']):.1%}"))
 
-              return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} — {ab} — {rankinfo} — {z['status']}"
+              books_label=", ".join(v["name"] for v in z.get("bookmakers",[]))
+              reference="moyenne 2 books" if z.get("books")==2 else "1 book disponible"
+              return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} ({reference}: {books_label}) — {ab} — {rankinfo} — {z['status']} — Betano à vérifier"
           famcounts={}
           for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
           summary=[f'🔎 **PropLine ciblé — {now.strftime("%d/%m/%Y")}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+          summary.append("Référence: maximum 2 bookmakers par marché, priorité Pinnacle / bet365; remplacement stable si absents. B = moyenne dévigée par bookmaker. EV affichée = référence provisoire; cote et EV Betano à vérifier dans le chat.")
           summary.append(f"FULL COVERAGE: {'✅ PASS' if analysis_state=='FULL_COVERAGE_PASS' else '⚠️ INCOMPLETE_ANALYSIS'} | {coverage} | manual_pending={unresolved_manual}")
           summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery only until postmortem completed and all gates explicitly PASS.')
           summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
@@ -534,3 +544,4 @@ jobs:
           path: scan-output/propline-ab-latest.json
           if-no-files-found: warn
           retention-days: 14
+
