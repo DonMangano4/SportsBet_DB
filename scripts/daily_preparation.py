@@ -36,7 +36,8 @@ def day_window(target_date, now):
     return start, start + timedelta(days=1)
 
 def key(value):
-    text = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode().lower()
+    text = str(value or '').lower().replace('æ', 'ae').replace('ø', 'o').replace('œ', 'oe').replace('ß', 'ss')
+    text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode()
     normalized = re.sub(r'[^a-z0-9]', '', text)
     return ALIASES.get(normalized, normalized)
 

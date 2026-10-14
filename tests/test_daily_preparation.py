@@ -78,6 +78,7 @@ class PreparationTests(unittest.TestCase):
 
     def test_aliases_reconcile_providers_without_merging_men_and_women(self):
         self.assertEqual(key('AC Milan'), key('Milan'))
+        self.assertEqual(key('FC Nordsjælland'), key('Nordsjaelland'))
         self.assertEqual(key('Oudegem W'), key('Oudegem W'))
         self.assertEqual(key('VDK Gent W'), key('Gent W'))
         self.assertNotEqual(key('Gent W'), key('Gent'))
