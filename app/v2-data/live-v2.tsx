@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import CoverageDiagnostics from "./coverage-diagnostics";
 
 type League = { code: string; name: string };
 type Match = { id: number; date: string; home: string; away: string; homeGoals: number | null; awayGoals: number | null; finished: boolean };
@@ -68,6 +69,7 @@ export default function LiveV2() {
       <p>{matches.length} matchs récupérés · {finished.length} terminés et datés · {teams.length} équipes identifiées</p>
       <label>Équipe<br/><select style={{...input,minWidth:280}} value={team} onChange={e=>setTeam(e.target.value)}><option value="">Choisir une équipe</option>{teams.map(t=><option key={t}>{t}</option>)}</select></label>
     </section>
+    <CoverageDiagnostics leagues={leagues} league={league} matches={matches} loading={loading} source="OpenLigaDB" fetchedAt={updated} />
     {team && <section style={panel}>
       <h2 style={{fontSize:20,marginBottom:12}}>{team} · {lastTen.length}/10 derniers matchs</h2>
       {lastTen.length < 10 && <p style={{color:"#ffd39b"}}>Couverture incomplète : moins de 10 rencontres dans cette compétition et cette saison.</p>}
