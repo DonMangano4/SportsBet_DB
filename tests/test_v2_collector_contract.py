@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Offline checks for V2 collector and audit pipeline; no network calls."""
 import unittest
-from unittest.mock import patch
-from scripts import v2_free_collector as collector
-from scripts.v2_quality_gate import audit
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import v2_free_collector as collector
+from v2_quality_gate import audit
 
 class CollectorAndQualityTests(unittest.TestCase):
     def test_final_score_uses_regulation_result(self):
