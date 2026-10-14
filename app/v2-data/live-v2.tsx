@@ -39,7 +39,7 @@ export default function LiveV2() {
     finally { setLoading(false); }
   }
 
-  const finished = useMemo(() => matches.filter(m => m.finished && m.date && !Number.isNaN(Date.parse(m.date)) &&
+  const finished = useMemo(() => matches.filter(m => m.finished && m.homeGoals !== null && m.awayGoals !== null && m.date && !Number.isNaN(Date.parse(m.date)) &&
     Date.parse(m.date) <= Date.now()), [matches]);
   const teams = useMemo(() => Array.from(new Set(matches.flatMap(m => [m.home, m.away]))).filter(t => t !== "?").sort(), [matches]);
   const lastTen = useMemo(() => finished.filter(m => m.home === team || m.away === team)
