@@ -112,7 +112,7 @@ def collect_history(now, directory='scan-output/volleyball-history'):
         sources.append(record)
         for competition in record.get('selectors',{}).get('Campionato',[]):
             label=competition['label'].lower()
-            if not re.search(r'^(serie|lvf)\s+a[12]\b',label): continue
+            if not re.search(r'^(serie|lvf|regular season)\s+a[12]\b',label): continue
             kind='LVF_A1' if re.search(r'\ba1\b',label) else 'LVF_A2'
             for phase in (1,2):
                 jobs.append((f"{kind}_{year}_{competition['value']}_{phase}",base+'?'+urlencode({'ID':1,'Anno':year,'IdCampionato':competition['value'],'IdFase':phase}),kind))

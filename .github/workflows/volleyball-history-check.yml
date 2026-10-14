@@ -25,3 +25,5 @@ jobs:
 # Verify multiseason calendars and reconstructed volleyball H2H.
 
 # Use only regular-season IDs and preserve distinct archive snapshots.
+
+# Include older calendars labelled Regular Season A1/A2.
