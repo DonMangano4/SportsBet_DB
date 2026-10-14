@@ -20,15 +20,16 @@ export default function CoverageDiagnostics({ leagues, league, matches, loading,
   const selected = useMemo(() => {
     const now = Date.parse(today + "T00:00:00Z");
     const end = now + 24 * 60 * 60 * 1000;
+    if (!today) return [];
     return matches.filter(m => {
-      const time = Date.parse(m.date);
+      const time = Date.parse(m.date || "");
       const malformed = !m.home || m.home === "?" || !m.away || m.away === "?" ||
         !Number.isFinite(time) || (m.finished && (m.homeGoals === null || m.awayGoals === null));
       if (view === "missing") return malformed;
       if (view === "today") return Number.isFinite(time) && time >= now && time < end;
       if (view === "next") return Number.isFinite(time) && time >= end && !m.finished;
       return true;
-    }).sort((a,b) => Date.parse(a.date) - Date.parse(b.date)).slice(0,250);
+    }).sort((a,b) => Date.parse(a.date || "") - Date.parse(b.date || "")).slice(0,250);
   }, [matches, today, view]);
   const missing = matches.filter(m => !m.home || m.home === "?" || !m.away || m.away === "?" ||
     !dayKey(m.date) || (m.finished && (m.homeGoals === null || m.awayGoals === null)));
@@ -55,7 +56,7 @@ export default function CoverageDiagnostics({ leagues, league, matches, loading,
     {!league ? <p>Choisis d’abord une compétition ci-dessus.</p> : loading ? <p>Collecte en cours…</p> : selected.length === 0 ? <p>Aucun match dans ce filtre. Cela ne démontre pas que le calendrier est complet.</p> :
       <div style={{maxHeight:460,overflowY:"auto"}}>
         {selected.map(m=><div key={m.id} style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 0",borderBottom:"1px solid #263f50"}}>
-          <div><strong>{m.home} — {m.away}</strong><div style={{fontSize:12,color:"#a8bfcb"}}>{m.date ? new Date(m.date).toLocaleString("fr-BE") : "Date absente"} · {m.finished ? `Terminé ${m.homeGoals ?? "?"}–${m.awayGoals ?? "?"}` : "À jouer / non confirmé"} · ID {m.id}</div></div>
+          <div><strong>{m.home} — {m.away}</strong><div style={{fontSize:12,color:"#a8bfcb"}}>{dayKey(m.date) ? new Date(m.date).toLocaleString("fr-BE") : "Date invalide ou absente"} · {m.finished ? `Terminé ${m.homeGoals ?? "?"}–${m.awayGoals ?? "?"}` : "À jouer / non confirmé"} · ID {m.id}</div></div>
           <label style={{fontSize:12}}>Vérification <select style={input} value={reports[String(m.id)] || ""} onChange={e=>setReports(prev=>({...prev,[String(m.id)]:e.target.value as "correct" | "incorrect"}))}><option value="">Non vérifié</option><option value="correct">Correct</option><option value="incorrect">Incorrect</option></select></label>
         </div>)}
       </div>}
