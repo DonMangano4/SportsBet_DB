@@ -33,6 +33,8 @@ jobs:
           python-version: '3.11'
       - name: Validate preparation report contracts
         run: python -m unittest discover -s tests -p 'test_daily_preparation.py'
+      - name: Validate volleyball history and handicap contracts
+        run: python -m unittest discover -s tests -p 'test_volleyball_history.py'
       - name: Prepare the exact calendar day without sending messages
         run: python scripts/propline_daily_scan.py
       - name: Add preparation table to job summary
@@ -53,3 +55,5 @@ jobs:
 # Reconcile verified team aliases and include available domestic CSV histories.
 
 # Exercise referee source collection and official-confirmation gate.
+
+# Verify multiseason calendars and reconstructed volleyball H2H.

@@ -57,7 +57,7 @@ class PreparationTests(unittest.TestCase):
         history = [{'sport': 'volleyball_test', 'home': 'Roma', 'away': 'Real Madrid', 'hs': 75, 'as': 65,
                     'time': (self.now - timedelta(days=1)).isoformat()}]
         result = history_for(history, 'Roma', None, 'volleyball', self.now)
-        self.assertEqual(result[0]['score_unit'], 'unverified')
+        self.assertEqual(result, [])
 
     def test_reference_gap_and_markdown_are_explicit(self):
         reference = {'date': '2026-10-15', 'fixtures': [{'sport': 'football', 'home': 'Missing', 'away': 'Other'}]}

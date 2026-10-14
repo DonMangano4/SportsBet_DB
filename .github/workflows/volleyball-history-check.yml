@@ -15,8 +15,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_volleyball_history.py'
       - run: python scripts/volleyball_history.py
       - uses: actions/upload-artifact@v4
         with:
           name: volleyball-history-check
           path: scan-output/
+
+# Verify multiseason calendars and reconstructed volleyball H2H.

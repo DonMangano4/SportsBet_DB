@@ -42,6 +42,8 @@ def key(value):
     return ALIASES.get(normalized, normalized)
 
 def history_for(history, team, other, sport, cutoff):
+    from volleyball_history import team_key, valid_sets
+    normalize = key if sport == 'football' else team_key
     result = []
     seen = set()
     for event in history:
@@ -49,10 +51,12 @@ def history_for(history, team, other, sport, cutoff):
         event_sport = str(event.get('sport', ''))
         if not when or when >= cutoff or not event_sport.startswith('soccer_' if sport == 'football' else 'volleyball'):
             continue
-        home, away = key(event.get('home')), key(event.get('away'))
-        if key(team) not in (home, away):
+        if sport == 'volleyball' and not (event.get('score_verified') is True and event.get('score_unit') == 'sets' and valid_sets(event.get('hs'), event.get('as'))):
             continue
-        if other and {home, away} != {key(team), key(other)}:
+        home, away = normalize(event.get('home')), normalize(event.get('away'))
+        if normalize(team) not in (home, away):
+            continue
+        if other and {home, away} != {normalize(team), normalize(other)}:
             continue
         if not all(isinstance(event.get(k), (int, float)) and not isinstance(event.get(k), bool) and event[k] >= 0 for k in ('hs', 'as')):
             continue
@@ -61,7 +65,7 @@ def history_for(history, team, other, sport, cutoff):
             continue
         seen.add(identity)
         result.append({**event, 'date': when.isoformat(), 'source': event.get('source', 'PropLine completed scores'),
-                       'score_unit': 'goals' if sport == 'football' else 'unverified'})
+                       'score_unit': 'goals' if sport == 'football' else ('sets' if event.get('score_verified') is True and event.get('score_unit') == 'sets' else 'unverified')})
     return sorted(result, key=lambda e: e['date'], reverse=True)[:10]
 
 def football_data_history(rows):
@@ -110,6 +114,16 @@ def build_preparation(inventory, football, volleyball, history, target_date, now
                                       'lineups_absences': 'MANUAL_REVIEW', 'volley_score_units': 'UNVERIFIED' if sport == 'volleyball' else 'NOT_APPLICABLE'},
                          'analysis_status': 'INCOMPLETE_ANALYSIS', 'betano_odds': None,
                          'eligibility': 'ALREADY_STARTED' if parse_time(fixture['commence_time']) <= now else 'PREMATCH'})
+    from volleyball_history import handicap_profile
+    for fixture in fixtures:
+        if fixture['sport'] != 'volleyball': continue
+        fixture['volley_handicap_profiles'] = {
+            'home_form': handicap_profile(fixture['last10_home'], fixture['home']),
+            'away_form': handicap_profile(fixture['last10_away'], fixture['away']),
+            'home_h2h': handicap_profile(fixture['last10_h2h'], fixture['home']),
+            'away_h2h': handicap_profile(fixture['last10_h2h'], fixture['away'])}
+        histories = fixture['last10_home'] + fixture['last10_away'] + fixture['last10_h2h']
+        fixture['coverage']['volley_score_units'] = 'VERIFIED_SETS' if histories and all(e.get('score_unit') == 'sets' for e in histories) else 'INCOMPLETE_VERIFIED_SETS'
     fixtures.sort(key=lambda e: (e['commence_time'], e['sport'], e['home']))
     reference = reference if reference and reference.get('date') == start.date().isoformat() else None
     known = {(e['sport'], key(e['home']), key(e['away'])) for e in fixtures}
@@ -136,6 +150,14 @@ def markdown(report):
     for event in report['fixtures']:
         when = parse_time(event['commence_time']).strftime('%H:%M')
         lines.append(f"| {when} | {clean(event['sport'] + ' / ' + event['league'])} | {clean(event['home'])} – {clean(event['away'])} | {len(event['odds_rows'])} | {len(event['last10_home'])}/10 · {len(event['last10_away'])}/10 | {len(event['last10_h2h'])}/10 |")
+    volley_events = [e for e in report['fixtures'] if e['sport'] == 'volleyball']
+    if volley_events:
+        lines += ['', '## Volley : couverture des handicaps sets', '', '| Match | Forme D / E vérifiée | H2H vérifiés | D −1,5 / +1,5 | E −1,5 / +1,5 |', '|---|---|---|---|---|']
+        for e in volley_events:
+            p = e['volley_handicap_profiles']
+            h, a = p['home_form'], p['away_form']
+            lines.append(f"| {clean(e['home'])} – {clean(e['away'])} | {h['sample_size']}/10 · {a['sample_size']}/10 | {p['home_h2h']['sample_size']}/10 | {h['minus_1_5_covers']}/{h['sample_size']} · {h['plus_1_5_covers']}/{h['sample_size']} | {a['minus_1_5_covers']}/{a['sample_size']} · {a['plus_1_5_covers']}/{a['sample_size']} |")
+        lines += ['', 'Fréquences historiques descriptives, pas une probabilité A. Effectifs, adversaires et lieu restent à vérifier.']
     if report.get('referee_counts'):
         lines += ['', '## Arbitres et contrôle cartons', '', '| Match | Arbitre | Statut | Source |', '|---|---|---|---|']
         for event in report['fixtures']:

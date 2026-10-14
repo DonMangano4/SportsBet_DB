@@ -1,10 +1,13 @@
 """Verified best-of-five volleyball results from official public calendars."""
 import json
 import re
+import unicodedata
 from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlencode, urlparse, parse_qs
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo('Europe/Brussels')
@@ -20,8 +23,8 @@ class CalendarHTML(HTMLParser):
         attrs=dict(attrs)
         if tag in ('tr','br','hr','p','div'): self.parts.append('\n')
         if tag in ('td','th'): self.parts.append('|')
-        if tag=='select': self.select=attrs.get('name'); self.selects[self.select]=[]
-        if tag=='option': self.option={'value':attrs.get('value'), 'label':''}
+        if tag=='select': self.select=attrs.get('id') or attrs.get('name'); self.selects[self.select]=[]
+        if tag=='option': self.option={'value':attrs.get('value'), 'label':'', 'selected':'selected' in attrs}
     def handle_endtag(self, tag):
         if tag in ('tr','p','div'): self.parts.append('\n')
         if tag=='option' and self.option is not None:
@@ -74,22 +77,90 @@ def parse_lvf(html, url, competition, now):
 def collect_history(now, directory='scan-output/volleyball-history'):
     out=Path(directory);out.mkdir(parents=True,exist_ok=True)
     history=[];sources=[]
-    for name,url,competition in SOURCES:
+    base='https://ww5.legavolleyfemminile.it/MobileCalendario.asp'
+    season = now.year if now.month >= 7 else now.year - 1
+    def fetch(job):
+        name,url,competition=job
         record={'name':name,'url':url,'retrieved_at':now.isoformat()}
         try:
             with urlopen(Request(url,headers={'User-Agent':'MatchLens internal research/1.0'}),timeout=15) as response:
                 body=response.read(3_000_001)
                 if len(body)>3_000_000: raise ValueError('Calendar exceeds snapshot limit')
                 html=body.decode(response.headers.get_content_charset() or 'utf-8',errors='replace')
-            (out/(competition+'.html')).write_text(html)
+            filename=re.sub(r'[^a-zA-Z0-9]','_',name)+'.html'
+            (out/filename).write_text(html)
             events,selects=parse_lvf(html,url,competition,now)
-            history.extend(events)
+            requested=parse_qs(urlparse(url).query)
+            for parameter,selector in [('Anno','Anno'),('IdCampionato','Campionato'),('IdFase','Fase')]:
+                selected=[o['value'] for o in selects.get(selector,[]) if o.get('selected')]
+                if parameter in requested and selected != requested[parameter]:
+                    raise ValueError('Calendar selector does not match requested '+parameter)
             record.update(status='PARSED' if events else 'NO_VERIFIED_RESULTS',results=len(events),selectors=selects)
-        except Exception as error: record.update(status='UNAVAILABLE',error=str(error)[:250],results=0)
+            return events,record
+        except Exception as error:
+            record.update(status='UNAVAILABLE',error=str(error)[:250],results=0)
+            return [],record
+    seeds=[(f'LVF season {year}',base+'?'+urlencode({'ID':1,'Anno':year}), 'LVF_A1') for year in range(season,season-6,-1)]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        seed_results=list(pool.map(fetch,seeds))
+    jobs=[]
+    for year,(events,record) in zip(range(season,season-6,-1),seed_results):
+        # IDs are read from the public season selector, not guessed.
         sources.append(record)
+        for competition in record.get('selectors',{}).get('Campionato',[]):
+            label=competition['label'].lower()
+            if not re.search(r'\ba[12]\b',label): continue
+            kind='LVF_A1' if re.search(r'\ba1\b',label) else 'LVF_A2'
+            for phase in (1,2):
+                jobs.append((f'{kind}_{year}_{phase}',base+'?'+urlencode({'ID':1,'Anno':year,'IdCampionato':competition['value'],'IdFase':phase}),kind))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fetched=list(pool.map(fetch,jobs[:24]))
+    seen=set()
+    for events,record in fetched:
+        sources.append(record)
+        for event in events:
+            identity=(event['time'],team_key(event['home']),team_key(event['away']))
+            if identity in seen: continue
+            seen.add(identity);history.append(event)
     (out/'history.json').write_text(json.dumps(history,ensure_ascii=False,indent=2))
     (out/'sources.json').write_text(json.dumps(sources,ensure_ascii=False,indent=2))
     return history,sources
+
+
+# Explicit sponsor/provider aliases; never merge men's and women's teams.
+ALIASES = {
+ 'savinodelbenescandicci':'scandicciw', 'savinodelbenescandicciw':'scandicciw',
+ 'realemutuafenerachieri':'chieriw', 'chieriw':'chieriw',
+ 'numiaverovolleymilano':'milanow', 'verovolleymilanow':'milanow', 'milanow':'milanow',
+ 'ilbisontefirenze':'firenzew', 'megaboxondsaviovallefoglia':'vallefogliaw',
+ 'omagconsolinivolley1907':'san giovanni in marignano w',
+ 'laicacioccolatouyba':'bustoarsiziow', 'uybabustoarsiziow':'bustoarsiziow',
+ 'igorgorgonzolanovara':'novaraw', 'choruslifevolleybergamo':'bergamow',
+ 'cbfbalduccihrmacerata':'macerataw',
+ 'proseccodocacarraroimococonegliano':'coneglianow', 'imococoneglianow':'coneglianow',
+ 'grandavolleycuneo':'cuneow', 'bancavalsabbinamilleniumbrescia':'bresciaw',
+ 'cdavolleytalmassonsfvg':'talmassonsw',
+}
+def team_key(name):
+    text=unicodedata.normalize('NFKD',str(name).lower()).encode('ascii','ignore').decode()
+    normalized=re.sub(r'[^a-z0-9]','',text)
+    return re.sub(r'[^a-z0-9]','',ALIASES.get(normalized,normalized))
+
+def handicap_profile(events, team):
+    verified=[e for e in events if e.get('score_unit')=='sets' and e.get('score_verified') is True and valid_sets(e.get('hs'),e.get('as'))]
+    samples=[]
+    for e in verified:
+        if team_key(team) not in (team_key(e['home']),team_key(e['away'])): continue
+        own,other=(e['hs'],e['as']) if team_key(team)==team_key(e['home']) else (e['as'],e['hs'])
+        samples.append(own-other)
+    n=len(samples)
+    return {'sample_size':n,'minus_1_5_covers':sum(d>1.5 for d in samples),
+            'plus_1_5_covers':sum(d+1.5>0 for d in samples),
+            'minus_1_5_frequency':sum(d>1.5 for d in samples)/n if n else None,
+            'plus_1_5_frequency':sum(d+1.5>0 for d in samples)/n if n else None,
+            'status':'DESCRIPTIVE_ONLY' if n else 'MISSING_VERIFIED_SETS',
+            'independent_probability_A':None,
+            'note':'Observed frequency is not a calibrated probability. Opponent quality, roster, venue and rest still require review.'}
 
 if __name__=='__main__':
     history,sources=collect_history(datetime.now(TZ))
