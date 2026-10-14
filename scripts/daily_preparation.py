@@ -136,6 +136,14 @@ def markdown(report):
     for event in report['fixtures']:
         when = parse_time(event['commence_time']).strftime('%H:%M')
         lines.append(f"| {when} | {clean(event['sport'] + ' / ' + event['league'])} | {clean(event['home'])} – {clean(event['away'])} | {len(event['odds_rows'])} | {len(event['last10_home'])}/10 · {len(event['last10_away'])}/10 | {len(event['last10_h2h'])}/10 |")
+    if report.get('referee_counts'):
+        lines += ['', '## Arbitres et contrôle cartons', '', '| Match | Arbitre | Statut | Source |', '|---|---|---|---|']
+        for event in report['fixtures']:
+            if event['sport'] != 'football': continue
+            ref = event['referee']
+            lines.append(f"| {clean(event['home'])} – {clean(event['away'])} | {clean(ref['name'] or 'À confirmer')} | {ref['status']} | {clean(ref['source_url'] or '—')} |")
+        lines += ['', '### Disponibilité des sources', '']
+        lines += [f"- {source['name']}: {source['status']} — {source['url']}" for source in report.get('referee_sources', [])]
     if report['unmatched_reference_fixtures']:
         lines += ['', '## Rencontres Flashscore non rapprochées automatiquement', '', 'Un écart peut provenir du nom des équipes, de la couverture ou du calendrier.']
         lines += [f"- {clean(e['home'])} – {clean(e['away'])} ({e['sport']})" for e in report['unmatched_reference_fixtures']]

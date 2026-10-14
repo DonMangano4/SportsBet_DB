@@ -484,6 +484,13 @@ from pathlib import Path
 reference_path=Path('data/fixture-references') / (today+'.json')
 reference=json.loads(reference_path.read_text()) if reference_path.exists() else None
 preparation=build_preparation(inventory,football,volley,prop_history+football_data_history(fdrows),today,now,errors,reference)
+from referee_appointments import collect_sources, enrich_referees, load_appointments
+enrich_referees(preparation, load_appointments(today), collect_sources())
+referee_by_event = {str(e['event_id']): e['referee'] for e in preparation['fixtures'] if e['sport'] == 'football'}
+for card in manual_card_review:
+    card['referee'] = referee_by_event.get(str(card['event_id']), {'status': 'PENDING_OFFICIAL_CONFIRMATION'})
+    card['selection_allowed'] = False
+    card['cards_gate'] = 'PROFILE_REVIEW_REQUIRED' if card['referee']['status'] == 'CONFIRMED' else 'PENDING_OFFICIAL_CONFIRMATION'
 write_preparation(preparation)
 result['preparation']=preparation
 os.makedirs('scan-output',exist_ok=True)
@@ -501,6 +508,7 @@ famcounts={}
 for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
 summary=[f'🔎 **Préparation PropLine — {today}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
 summary.append(f"Inventaire: football={preparation['counts']['football']} | volley={preparation['counts']['volleyball']} | écarts Flashscore={len(preparation['unmatched_reference_fixtures'])}. Rapport complet JSON/Markdown dans les artifacts. Analyse dans le chat; aucun ticket publié.")
+summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirmés / {preparation['referee_counts']['PENDING_OFFICIAL_CONFIRMATION']} en attente. Cartons bloqués sans confirmation officielle; sources et snapshots dans les artifacts.")
 summary.append("Référence: maximum 2 bookmakers par marché, priorité Pinnacle / bet365; remplacement stable si absents. B = moyenne dévigée par bookmaker. EV affichée = référence provisoire; cote et EV Betano à vérifier dans le chat.")
 summary.append(f"FULL COVERAGE: {'✅ PASS' if analysis_state=='FULL_COVERAGE_PASS' else '⚠️ INCOMPLETE_ANALYSIS'} | {coverage} | manual_pending={unresolved_manual}")
 summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery only until postmortem completed and all gates explicitly PASS.')

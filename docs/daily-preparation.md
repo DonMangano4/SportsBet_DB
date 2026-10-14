@@ -29,3 +29,10 @@ Le rapport indique les rencontres non rapprochées avec PropLine. Certaines diff
 ## Préservation
 
 Seuls workflows, scripts de collecte, tests et documentation sont concernés. Aucun changement de schéma, migration, ticket ou sélection historique. La méthode de `.openai/BETTING_METHOD.md` reste la référence ; une collecte incomplète n’est pas un verdict NO BET.
+
+## Referee appointments / cards gate
+The daily scan downloads public source snapshots concurrently (UEFA, Law 5, Premier League, Ligue 1, AIA, RFEF, DFB). HTTP failures are recorded without failing the odds scan. Snapshots and their retrieval timestamps appear in scan-output/referee-sources/index.json and in the preparation report. A successful download is not a verified appointment. Automated match/name extraction is not yet implemented.
+
+Optional verified feed: data/referee-appointments/YYYY-MM-DD.json, array of objects containing event_id (PropLine), sport="football", date, name, source_url (HTTPS official host), verified_at (timezone-aware ISO timestamp) and official_verified=true. The checker rejects wrong dates/events, duplicates, nonofficial hosts, future checks and checks older than 24 hours. Recheck appointments before placing bets because substitutions remain possible.
+
+Without confirmed evidence: PENDING_OFFICIAL_CONFIRMATION. After confirmation: PROFILE_REVIEW_REQUIRED. Both statuses keep selection_allowed=false until independent referee/team profiles, A/B, context and bookmaker card-counting rules are reviewed in chat. All card market lines remain visible in the manual queue. No database or historical-ticket writes.

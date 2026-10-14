@@ -51,3 +51,5 @@ jobs:
 
 # Startup import corrected; rerun preview on the fixed source.
 # Reconcile verified team aliases and include available domestic CSV histories.
+
+# Exercise referee source collection and official-confirmation gate.

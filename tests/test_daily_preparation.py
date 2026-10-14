@@ -83,5 +83,22 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(key('VDK Gent W'), key('Gent W'))
         self.assertNotEqual(key('Gent W'), key('Gent'))
 
+class RefereeTests(PreparationTests):
+    def test_referee_requires_exact_match_recent_official_evidence(self):
+        from referee_appointments import enrich_referees
+        fixture = self.fixture('2026-10-15T18:00:00+02:00')
+        def report(): return build_preparation([fixture], [], [], [], '2026-10-15', self.now, [])
+        appointment = {'event_id': '1', 'date': '2026-10-15', 'sport': 'football', 'name': 'Test referee',
+                       'source_url': 'https://www.uefa.com/example', 'verified_at': self.now.isoformat(), 'official_verified': True}
+        confirmed = enrich_referees(report(), [appointment])['fixtures'][0]
+        self.assertEqual(confirmed['referee']['status'], 'CONFIRMED')
+        self.assertFalse(confirmed['cards_gate']['selection_allowed'])
+        for patch in [{'source_url': 'https://law5-theref.blogspot.com/'}, {'date': '2026-10-14'},
+                      {'event_id': '2'}, {'verified_at': (self.now - timedelta(days=2)).isoformat()},
+                      {'verified_at': (self.now + timedelta(hours=1)).isoformat()}, {'official_verified': False}]:
+            pending = enrich_referees(report(), [{**appointment, **patch}])['fixtures'][0]
+            self.assertEqual(pending['referee']['status'], 'PENDING_OFFICIAL_CONFIRMATION')
+        self.assertEqual(enrich_referees(report(), [appointment, appointment])['referee_counts']['CONFIRMED'], 0)
+
 if __name__ == '__main__':
     unittest.main()
