@@ -31,5 +31,7 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Generate Cloudflare worker types
+        run: npx wrangler types --env-interface CloudflareEnv
       - name: TypeScript validation
         run: npx tsc --noEmit
