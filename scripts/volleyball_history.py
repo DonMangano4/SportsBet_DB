@@ -53,6 +53,9 @@ def parse_lvf(html, url, competition, now):
                 score=re.fullmatch(r'([0-3])\s*-\s*([0-3])',cell)
                 if not score or j==0 or j+1>=len(cells): continue
                 home,away=cells[j-1],cells[j+1]
+                # Unsponsored official women's names retain explicit gender.
+                if home.lower() in ('bergamo','casalmaggiore','perugia','trentino'): home += ' W'
+                if away.lower() in ('bergamo','casalmaggiore','perugia','trentino'): away += ' W'
                 hs,as_=map(int,score.groups())
                 if not home or not away or not valid_sets(hs,as_): continue
                 tail=[]
@@ -109,12 +112,12 @@ def collect_history(now, directory='scan-output/volleyball-history'):
         sources.append(record)
         for competition in record.get('selectors',{}).get('Campionato',[]):
             label=competition['label'].lower()
-            if not re.search(r'\ba[12]\b',label): continue
+            if not re.search(r'^(serie|lvf)\s+a[12]\b',label): continue
             kind='LVF_A1' if re.search(r'\ba1\b',label) else 'LVF_A2'
             for phase in (1,2):
-                jobs.append((f'{kind}_{year}_{phase}',base+'?'+urlencode({'ID':1,'Anno':year,'IdCampionato':competition['value'],'IdFase':phase}),kind))
+                jobs.append((f"{kind}_{year}_{competition['value']}_{phase}",base+'?'+urlencode({'ID':1,'Anno':year,'IdCampionato':competition['value'],'IdFase':phase}),kind))
     with ThreadPoolExecutor(max_workers=6) as pool:
-        fetched=list(pool.map(fetch,jobs[:24]))
+        fetched=list(pool.map(fetch,jobs[:36]))
     seen=set()
     for events,record in fetched:
         sources.append(record)
@@ -129,6 +132,11 @@ def collect_history(now, directory='scan-output/volleyball-history'):
 
 # Explicit sponsor/provider aliases; never merge men's and women's teams.
 ALIASES = {
+ 'hondacuneograndavolley':'cuneow', 'euroteklaicauyba':'bustoarsiziow',
+ 'imocovolleyconegliano':'coneglianow', 'proseccodocimococonegliano':'coneglianow',
+ 'omagmtsangiovanniinmno':'sangiovanniinmarignanow',
+ 'nuvolialtafrattepadova':'padovaw', 'caldaiemelgarivbccremonese':'vbccremonesew',
+ 'valsabbinamilleniumbrescia':'bresciaw',
  'savinodelbenescandicci':'scandicciw', 'savinodelbenescandicciw':'scandicciw',
  'realemutuafenerachieri':'chieriw', 'chieriw':'chieriw',
  'numiaverovolleymilano':'milanow', 'verovolleymilanow':'milanow', 'milanow':'milanow',
