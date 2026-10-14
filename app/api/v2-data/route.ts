@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
             id: m.matchID, date: m.matchDateTimeUTC || m.matchDateTime,
             home: String(home.teamName || "?"), away: String(away.teamName || "?"),
             homeGoals, awayGoals,
-            finished: m.matchIsFinished === true && homeGoals !== null && awayGoals !== null,
+            finished: m.matchIsFinished === true,
           };
         });
       return NextResponse.json({ source: "OpenLigaDB", season, league, matches });
