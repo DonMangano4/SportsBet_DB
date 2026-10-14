@@ -7,6 +7,21 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo('Europe/Brussels')
+# Explicit aliases checked against the 15 October provider inventory.
+ALIASES = {
+    'fcsalzburg': 'salzburg', 'milan': 'acmilan', 'leverkusen': 'bayerleverkusen',
+    'royaleunionsaintgilloise': 'royaleunionsg', 'olympiacos': 'olympiacospiraeus',
+    'celta': 'celtavigo', 'viktoriaplzen': 'plzen', 'nec': 'nijmegen',
+    'staderennais': 'rennes', 'jagielloniabialystok': 'jagiellonia',
+    'ksegnatiarrogozhine': 'egnatia', 'redstarbelgrade': 'crvenazvezda',
+    'agfaarhus': 'aarhus', 'csuniversitateacraiova': 'univcraiova',
+    'fckairatalmaty': 'kairatalmaty', 'mjallbyaif': 'mjallby', 'interclubdescaldes': 'interescaldes',
+    'paphosfc': 'pafos', 'scfreiburg': 'freiburg', 'fkjablonec': 'jablonec',
+    'fkkaunozalgiris': 'kaunozalgiris', 'fctwente': 'twente', 'fcthun': 'thun',
+    'lincolnredimpsfc': 'lincolnredimps', 'sinttruidense': 'sttruiden',
+    'fcnordsjaelland': 'nordsjaelland', 'vdkgentw': 'gentw',
+}
+
 
 def parse_time(value):
     try:
@@ -22,7 +37,8 @@ def day_window(target_date, now):
 
 def key(value):
     text = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode().lower()
-    return re.sub(r'[^a-z0-9]', '', text)
+    normalized = re.sub(r'[^a-z0-9]', '', text)
+    return ALIASES.get(normalized, normalized)
 
 def history_for(history, team, other, sport, cutoff):
     result = []
@@ -43,9 +59,29 @@ def history_for(history, team, other, sport, cutoff):
         if identity in seen:
             continue
         seen.add(identity)
-        result.append({**event, 'date': when.isoformat(), 'source': 'PropLine completed scores',
+        result.append({**event, 'date': when.isoformat(), 'source': event.get('source', 'PropLine completed scores'),
                        'score_unit': 'goals' if sport == 'football' else 'unverified'})
     return sorted(result, key=lambda e: e['date'], reverse=True)[:10]
+
+def football_data_history(rows):
+    history = []
+    for row in rows:
+        try:
+            date = datetime.strptime(row.get('Date', ''), '%d/%m/%Y').replace(tzinfo=TZ)
+            home_score, away_score = int(row['FTHG']), int(row['FTAG'])
+            if home_score < 0 or away_score < 0: continue
+        except (ValueError, TypeError, KeyError):
+            continue
+        event = {'sport': 'soccer_football_data', 'home': row['HomeTeam'], 'away': row['AwayTeam'],
+                 'hs': home_score, 'as': away_score, 'time': date.isoformat(),
+                 'source': 'Football-Data.co.uk CSV', 'competition': row.get('_competition'),
+                 'coverage': 'Domestic leagues in downloaded CSVs; not all competitions.'}
+        for field, column in [('home_yellow', 'HY'), ('away_yellow', 'AY'), ('home_red', 'HR'), ('away_red', 'AR')]:
+            try: event[field] = int(row[column]) if row.get(column) not in ('', None) else None
+            except (ValueError, TypeError): event[field] = None
+        history.append(event)
+    return history
+
 
 def build_preparation(inventory, football, volleyball, history, target_date, now, errors, reference=None):
     start, end = day_window(target_date, now)
@@ -68,7 +104,8 @@ def build_preparation(inventory, football, volleyball, history, target_date, now
                          'last10_home': home, 'last10_away': away, 'last10_h2h': h2h,
                          'coverage': {'odds': 'AVAILABLE' if rows else 'MISSING', 'home_history': f'{len(home)}/10',
                                       'away_history': f'{len(away)}/10', 'h2h': f'{len(h2h)}/10',
-                                      'cards_history': 'NOT_COLLECTED', 'referee': 'NOT_COLLECTED',
+                                      'cards_history': {'home': sum(e.get('home_yellow') is not None and e.get('away_yellow') is not None for e in home),
+                                                        'away': sum(e.get('home_yellow') is not None and e.get('away_yellow') is not None for e in away)}, 'referee': 'NOT_COLLECTED',
                                       'lineups_absences': 'MANUAL_REVIEW', 'volley_score_units': 'UNVERIFIED' if sport == 'volleyball' else 'NOT_APPLICABLE'},
                          'analysis_status': 'INCOMPLETE_ANALYSIS', 'betano_odds': None,
                          'eligibility': 'ALREADY_STARTED' if parse_time(fixture['commence_time']) <= now else 'PREMATCH'})
@@ -83,7 +120,7 @@ def build_preparation(inventory, football, volleyball, history, target_date, now
             'fixtures': fixtures, 'reference': reference, 'unmatched_reference_fixtures': unmatched,
             'errors': errors, 'ticket': None,
             'limitations': ['Provider discovery is not a complete worldwide calendar.',
-                           'History limited to returned PropLine completed scores; no fabricated ten-match samples.',
+                           'History from returned PropLine scores and downloaded Football-Data league CSVs; not all competitions and no fabricated samples.',
                            'H2H absence can mean missing provider history, not no previous meetings.',
                            'Card histories, referee profiles and final lineups still require source checks.',
                            'Volleyball scores must be verified as sets before set-frequency analysis.']}

@@ -50,3 +50,4 @@ jobs:
           retention-days: 14
 
 # Startup import corrected; rerun preview on the fixed source.
+# Reconcile verified team aliases and include available domestic CSV histories.

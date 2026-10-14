@@ -2,7 +2,7 @@ import json, os, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timedelta
 import csv, io, math, re, unicodedata, collections
 from zoneinfo import ZoneInfo
-from daily_preparation import day_window, build_preparation, write_preparation
+from daily_preparation import day_window, build_preparation, write_preparation, football_data_history
 
 TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
 manual=os.environ.get('GH_EVENT_NAME') in ('workflow_dispatch','push')
@@ -120,7 +120,7 @@ def load_fd():
                 with urllib.request.urlopen(req,timeout=20) as rr: raw=rr.read().decode('utf-8-sig',errors='replace')
                 for x in csv.DictReader(io.StringIO(raw)):
                     if x.get('HomeTeam') and x.get('AwayTeam') and x.get('FTHG') not in ('',None) and x.get('FTAG') not in ('',None):
-                        x['_season_weight']=sw; allrows.append(x)
+                        x['_season_weight']=sw; x['_competition']=code; allrows.append(x)
             except Exception as ex: print('FD non-fatal',code,folder,ex)
     return allrows
 # A2 history cache: completed PropLine fixtures give independent current-cycle
@@ -483,7 +483,7 @@ result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_p
 from pathlib import Path
 reference_path=Path('data/fixture-references') / (today+'.json')
 reference=json.loads(reference_path.read_text()) if reference_path.exists() else None
-preparation=build_preparation(inventory,football,volley,prop_history,today,now,errors,reference)
+preparation=build_preparation(inventory,football,volley,prop_history+football_data_history(fdrows),today,now,errors,reference)
 write_preparation(preparation)
 result['preparation']=preparation
 os.makedirs('scan-output',exist_ok=True)

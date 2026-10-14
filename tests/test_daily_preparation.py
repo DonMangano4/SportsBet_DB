@@ -6,10 +6,10 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 try:
-    from daily_preparation import day_window, history_for, build_preparation, markdown
+    from daily_preparation import day_window, history_for, build_preparation, markdown, football_data_history, key
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from daily_preparation import day_window, history_for, build_preparation, markdown
+    from daily_preparation import day_window, history_for, build_preparation, markdown, football_data_history, key
 
 TZ = ZoneInfo('Europe/Brussels')
 
@@ -65,6 +65,22 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(len(report['unmatched_reference_fixtures']), 1)
         self.assertIn('Missing', markdown(report))
         self.assertEqual(report['status'], 'INCOMPLETE_ANALYSIS')
+
+    def test_domestic_history_preserves_card_counts_and_source(self):
+        rows = [{'Date': '11/10/2026', 'HomeTeam': 'Como', 'AwayTeam': 'Roma', 'FTHG': '0', 'FTAG': '0',
+                 'HY': '2', 'AY': '3', 'HR': '0', 'AR': '1', '_competition': 'I1'},
+                {'Date': 'invalid', 'HomeTeam': 'Bad', 'AwayTeam': 'Roma', 'FTHG': '1', 'FTAG': '1'}]
+        history = football_data_history(rows)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]['away_yellow'], 3)
+        self.assertEqual(history[0]['away_red'], 1)
+        self.assertEqual(history[0]['source'], 'Football-Data.co.uk CSV')
+
+    def test_aliases_reconcile_providers_without_merging_men_and_women(self):
+        self.assertEqual(key('AC Milan'), key('Milan'))
+        self.assertEqual(key('Oudegem W'), key('Oudegem W'))
+        self.assertEqual(key('VDK Gent W'), key('Gent W'))
+        self.assertNotEqual(key('Gent W'), key('Gent'))
 
 if __name__ == '__main__':
     unittest.main()

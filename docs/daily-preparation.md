@@ -16,7 +16,7 @@ Le workflow `Daily preparation preview (football + volleyball)` lance un test po
 - `daily-preparation.json` : inventaire de la journée entière (00 h à 24 h, Europe/Brussels), matchs sans cote inclus, historique et H2H récupérés, données manquantes et écarts de calendrier.
 - `daily-preparation.md` : tableau complet lisible dans le résumé du run GitHub et dans les artifacts.
 
-Les historiques contiennent au maximum dix matchs terminés, antérieurs à la date de collecte et à la journée analysée, dédupliqués et triés. Ils couvrent uniquement les résultats retournés par PropLine. Une absence de H2H ne signifie pas absence de confrontations passées. Les scores volley ne sont pas présumés être des sets.
+Les historiques contiennent au maximum dix matchs terminés, antérieurs à la date de collecte et à la journée analysée, dédupliqués et triés. Ils couvrent les résultats retournés par PropLine et les championnats domestiques des CSV Football-Data déjà téléchargés. Les sources et la couverture sont indiquées dans chaque historique. Une absence de H2H ne signifie pas absence de confrontations passées. Les scores volley ne sont pas présumés être des sets.
 
 Les cartes, profils d’arbitres, compositions, absences et confirmation Betano restent des vérifications de source. Aucun historique incomplet n’est complété artificiellement. Les étiquettes expérimentales BET du scanner ne constituent pas une décision finale ; le rapport de préparation reste `INCOMPLETE_ANALYSIS` tant que les contrôles ne sont pas documentés dans le chat.
 
