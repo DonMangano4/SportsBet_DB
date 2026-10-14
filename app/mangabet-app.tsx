@@ -420,7 +420,7 @@ export default function MangaBetApp({ displayName, isAdmin }: { displayName: str
       <div className={`backdrop backdrop-${view}`} />
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand"><div className="brand-mark"><ScanSearch size={25} /></div><div><strong>MatchLens</strong><span>Data sportive</span></div></div>
-        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}</nav>
+        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}<a href="/v2-data" style={{display:"flex",alignItems:"center",gap:13,padding:"12px 13px",color:"#9bdcff",textDecoration:"none",borderRadius:10,fontSize:15}}><ScanSearch size={19} /><span>Laboratoire V2</span></a></nav>
         <div className="privacy"><ShieldCheck size={18} /><div><strong>{isAdmin ? "Administrateur" : "Membre"}</strong><span>{displayName}</span></div></div>
         <a className="signout" href="/signout-with-chatgpt?return_to=/">Se déconnecter</a>
       </aside>
