@@ -23,6 +23,10 @@ jobs:
         env:
           MAX_LEAGUES: ${{ github.event.inputs.max_leagues || '12' }}
         run: python scripts/v2_free_collector.py --seasons 2025 2026 --max-leagues "$MAX_LEAGUES"
+      - name: Run statistical unit tests
+        run: python -m unittest discover -s tests -p 'test_v2_team_scan.py'
+      - name: Analyze last ten finished matches
+        run: python scripts/v2_team_scan.py
       - name: Upload coverage and normalized matches
         if: always()
         uses: actions/upload-artifact@v4
