@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CoverageDiagnostics from "./coverage-diagnostics";
 
 type League = { code: string; name: string };
@@ -8,6 +8,7 @@ type Match = { id: number; date: string; home: string; away: string; homeGoals: 
 const currentYear = new Date().getUTCFullYear();
 
 export default function LiveV2() {
+  const requestId = useRef(0);
   const [season, setSeason] = useState(currentYear);
   const [leagues, setLeagues] = useState<League[]>([]);
   const [league, setLeague] = useState("");
@@ -18,8 +19,10 @@ export default function LiveV2() {
   const [updated, setUpdated] = useState("");
   useEffect(() => {
     let cancelled = false;
+    requestId.current += 1;
+    setLoading(false); setUpdated(""); setTeam("");
     setLeague(""); setMatches([]); setLeagues([]); setError("");
-    fetch("/api/v2-data?type=leagues&season=" + season)
+    fetch("/api/v2-data?type=leagues&season=" + season, { signal: AbortSignal.timeout(20000) })
       .then(async r => { const data = await r.json(); if (!r.ok) throw new Error(data.error || "Erreur"); return data; })
       .then(data => { if (!cancelled) setLeagues(data.leagues); })
       .catch(e => { if (!cancelled) setError(e.message); });
@@ -27,16 +30,19 @@ export default function LiveV2() {
   }, [season]);
 
   async function loadMatches(code: string) {
+    const id = ++requestId.current;
+    setUpdated(""); setLoading(false);
     setLeague(code); setTeam(""); setMatches([]); setError("");
     if (!code) return;
     setLoading(true);
     try {
-      const response = await fetch("/api/v2-data?type=matches&season=" + season + "&league=" + encodeURIComponent(code));
+      const response = await fetch("/api/v2-data?type=matches&season=" + season + "&league=" + encodeURIComponent(code), { signal: AbortSignal.timeout(20000) });
       const data = await response.json();
+      if (id !== requestId.current) return;
       if (!response.ok) throw new Error(data.error || "Collecte impossible");
       setMatches(data.matches); setUpdated(new Date().toLocaleString("fr-BE"));
-    } catch (e) { setError(e instanceof Error ? e.message : "Erreur"); }
-    finally { setLoading(false); }
+    } catch (e) { if (id === requestId.current) setError(e instanceof Error ? e.message : "Erreur"); }
+    finally { if (id === requestId.current) setLoading(false); }
   }
 
   const finished = useMemo(() => matches.filter(m => m.finished && m.homeGoals !== null && m.awayGoals !== null && m.date && !Number.isNaN(Date.parse(m.date)) &&
@@ -90,3 +96,4 @@ export default function LiveV2() {
     </section>}
   </main>;
 }
+
