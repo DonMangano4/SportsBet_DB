@@ -1,0 +1,70 @@
+import sys
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+try:
+    from daily_preparation import day_window, history_for, build_preparation, markdown
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from daily_preparation import day_window, history_for, build_preparation, markdown
+
+TZ = ZoneInfo('Europe/Brussels')
+
+class PreparationTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 10, 14, 17, tzinfo=TZ)
+
+    def fixture(self, hour, event='1', sport='football'):
+        return {'sport': sport, 'event_id': event, 'home': 'Roma', 'away': 'Real Madrid',
+                'league': 'Test', 'commence_time': hour}
+
+    def test_exact_local_day_excludes_adjacent_midnights(self):
+        inventory = [self.fixture('2026-10-14T21:59:00Z', 'before'),
+                     self.fixture('2026-10-14T22:00:00Z', 'start'),
+                     self.fixture('2026-10-15T21:59:00Z', 'end'),
+                     self.fixture('2026-10-15T22:00:00Z', 'after')]
+        report = build_preparation(inventory, [], [], [], '2026-10-15', self.now, [])
+        self.assertEqual([e['event_id'] for e in report['fixtures']], ['start', 'end'])
+
+    def test_inventory_keeps_unpriced_events_and_sport_identity(self):
+        inventory = [self.fixture('2026-10-15T18:00:00+02:00'), self.fixture('2026-10-15T18:00:00+02:00'),
+                     self.fixture('2026-10-15T18:00:00+02:00', sport='volleyball')]
+        report = build_preparation(inventory, [], [], [], '2026-10-15', self.now, [])
+        self.assertEqual(report['counts'], {'football': 1, 'volleyball': 1})
+        self.assertTrue(all(e['coverage']['odds'] == 'MISSING' for e in report['fixtures']))
+        self.assertIsNone(report['ticket'])
+        self.assertFalse(report['worldwide_coverage_verified'])
+
+    def test_last_ten_deduplicates_and_excludes_future_or_unknown_scores(self):
+        history = [{'sport': 'soccer_test', 'home': 'Roma', 'away': 'Opponent', 'hs': 2, 'as': 1,
+                    'time': (self.now - timedelta(days=i)).isoformat()} for i in range(1, 13)]
+        history += [history[0], {'sport': 'soccer_test', 'home': 'Roma', 'away': 'Opponent', 'hs': None, 'as': 1, 'time': self.now.isoformat()},
+                    {'sport': 'soccer_test', 'home': 'Roma', 'away': 'Opponent', 'hs': 2, 'as': 1, 'time': (self.now + timedelta(days=1)).isoformat()}]
+        result = history_for(history, 'Roma', None, 'football', self.now)
+        self.assertEqual(len(result), 10)
+        self.assertEqual(result[0]['time'], history[0]['time'])
+
+    def test_h2h_includes_both_venues_and_rejects_other_opponents(self):
+        history = [{'sport': 'soccer_test', 'home': h, 'away': a, 'hs': 2, 'as': 1,
+                    'time': (self.now - timedelta(days=i+1)).isoformat()}
+                   for i, (h, a) in enumerate([('Roma', 'Real Madrid'), ('Real Madrid', 'Roma'), ('Roma', 'Other')])]
+        self.assertEqual(len(history_for(history, 'Roma', 'Real Madrid', 'football', self.now)), 2)
+
+    def test_volley_scores_never_assumed_to_be_sets(self):
+        history = [{'sport': 'volleyball_test', 'home': 'Roma', 'away': 'Real Madrid', 'hs': 75, 'as': 65,
+                    'time': (self.now - timedelta(days=1)).isoformat()}]
+        result = history_for(history, 'Roma', None, 'volleyball', self.now)
+        self.assertEqual(result[0]['score_unit'], 'unverified')
+
+    def test_reference_gap_and_markdown_are_explicit(self):
+        reference = {'date': '2026-10-15', 'fixtures': [{'sport': 'football', 'home': 'Missing', 'away': 'Other'}]}
+        report = build_preparation([], [], [], [], '2026-10-15', self.now, [], reference)
+        self.assertEqual(len(report['unmatched_reference_fixtures']), 1)
+        self.assertIn('Missing', markdown(report))
+        self.assertEqual(report['status'], 'INCOMPLETE_ANALYSIS')
+
+if __name__ == '__main__':
+    unittest.main()

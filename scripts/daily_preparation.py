@@ -1,0 +1,111 @@
+"""Read-only daily collection report. No ticket selection or database writes."""
+import json
+import re
+import unicodedata
+from datetime import datetime, time, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo('Europe/Brussels')
+
+def parse_time(value):
+    try:
+        parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        return parsed.astimezone(TZ) if parsed.tzinfo else None
+    except (ValueError, TypeError):
+        return None
+
+def day_window(target_date, now):
+    day = datetime.strptime(target_date, '%Y-%m-%d').date() if target_date else now.astimezone(TZ).date()
+    start = datetime.combine(day, time.min, TZ)
+    return start, start + timedelta(days=1)
+
+def key(value):
+    text = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]', '', text)
+
+def history_for(history, team, other, sport, cutoff):
+    result = []
+    seen = set()
+    for event in history:
+        when = parse_time(event.get('time'))
+        event_sport = str(event.get('sport', ''))
+        if not when or when >= cutoff or not event_sport.startswith('soccer_' if sport == 'football' else 'volleyball'):
+            continue
+        home, away = key(event.get('home')), key(event.get('away'))
+        if key(team) not in (home, away):
+            continue
+        if other and {home, away} != {key(team), key(other)}:
+            continue
+        if not all(isinstance(event.get(k), (int, float)) and not isinstance(event.get(k), bool) and event[k] >= 0 for k in ('hs', 'as')):
+            continue
+        identity = (event_sport, when.isoformat(), home, away)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        result.append({**event, 'date': when.isoformat(), 'source': 'PropLine completed scores',
+                       'score_unit': 'goals' if sport == 'football' else 'unverified'})
+    return sorted(result, key=lambda e: e['date'], reverse=True)[:10]
+
+def build_preparation(inventory, football, volleyball, history, target_date, now, errors, reference=None):
+    start, end = day_window(target_date, now)
+    priced = {(sport, str(e['event_id'])): e for sport, events in [('football', football), ('volleyball', volleyball)] for e in events}
+    unique = {}
+    for fixture in inventory:
+        when = parse_time(fixture.get('commence_time'))
+        if not when or not start <= when < end:
+            continue
+        unique[(fixture['sport'], str(fixture['event_id']))] = fixture
+    fixtures = []
+    for identity, fixture in unique.items():
+        event = priced.get(identity, {})
+        sport = fixture['sport']
+        home = history_for(history, fixture['home'], None, sport, min(now, start))
+        away = history_for(history, fixture['away'], None, sport, min(now, start))
+        h2h = history_for(history, fixture['home'], fixture['away'], sport, min(now, start))
+        rows = event.get('rows', [])
+        fixtures.append({**fixture, 'odds_rows': rows, 'market_families': sorted({r.get('family') for r in rows if r.get('family')}),
+                         'last10_home': home, 'last10_away': away, 'last10_h2h': h2h,
+                         'coverage': {'odds': 'AVAILABLE' if rows else 'MISSING', 'home_history': f'{len(home)}/10',
+                                      'away_history': f'{len(away)}/10', 'h2h': f'{len(h2h)}/10',
+                                      'cards_history': 'NOT_COLLECTED', 'referee': 'NOT_COLLECTED',
+                                      'lineups_absences': 'MANUAL_REVIEW', 'volley_score_units': 'UNVERIFIED' if sport == 'volleyball' else 'NOT_APPLICABLE'},
+                         'analysis_status': 'INCOMPLETE_ANALYSIS', 'betano_odds': None,
+                         'eligibility': 'ALREADY_STARTED' if parse_time(fixture['commence_time']) <= now else 'PREMATCH'})
+    fixtures.sort(key=lambda e: (e['commence_time'], e['sport'], e['home']))
+    reference = reference if reference and reference.get('date') == start.date().isoformat() else None
+    known = {(e['sport'], key(e['home']), key(e['away'])) for e in fixtures}
+    unmatched = [e for e in (reference or {}).get('fixtures', []) if (e['sport'], key(e['home']), key(e['away'])) not in known]
+    return {'date': start.date().isoformat(), 'timezone': str(TZ), 'generated_at': now.isoformat(),
+            'purpose': 'Preparation for analysis in chat; MatchLens only publishes and documents final decisions.',
+            'status': 'INCOMPLETE_ANALYSIS', 'worldwide_coverage_verified': False,
+            'counts': {sport: sum(e['sport'] == sport for e in fixtures) for sport in ('football', 'volleyball')},
+            'fixtures': fixtures, 'reference': reference, 'unmatched_reference_fixtures': unmatched,
+            'errors': errors, 'ticket': None,
+            'limitations': ['Provider discovery is not a complete worldwide calendar.',
+                           'History limited to returned PropLine completed scores; no fabricated ten-match samples.',
+                           'H2H absence can mean missing provider history, not no previous meetings.',
+                           'Card histories, referee profiles and final lineups still require source checks.',
+                           'Volleyball scores must be verified as sets before set-frequency analysis.']}
+
+def markdown(report):
+    def clean(value): return str(value).replace('|', '/').replace('\n', ' ')
+    lines = [f"# Préparation du {report['date']} — Europe/Brussels", '',
+             'Analyse à faire dans le chat. Aucun ticket sélectionné ou publié.', '',
+             f"Football : {report['counts']['football']} · Volley : {report['counts']['volleyball']} · INCOMPLETE_ANALYSIS", '',
+             '| Heure belge | Sport / compétition | Match | Lignes de cote | Historique D / E | H2H |',
+             '|---|---|---|---:|---|---|']
+    for event in report['fixtures']:
+        when = parse_time(event['commence_time']).strftime('%H:%M')
+        lines.append(f"| {when} | {clean(event['sport'] + ' / ' + event['league'])} | {clean(event['home'])} – {clean(event['away'])} | {len(event['odds_rows'])} | {len(event['last10_home'])}/10 · {len(event['last10_away'])}/10 | {len(event['last10_h2h'])}/10 |")
+    if report['unmatched_reference_fixtures']:
+        lines += ['', '## Rencontres Flashscore non rapprochées automatiquement', '', 'Un écart peut provenir du nom des équipes, de la couverture ou du calendrier.']
+        lines += [f"- {clean(e['home'])} – {clean(e['away'])} ({e['sport']})" for e in report['unmatched_reference_fixtures']]
+    lines += ['', '## Limites', ''] + ['- ' + item for item in report['limitations']]
+    return '\n'.join(lines) + '\n'
+
+def write_preparation(report, directory='scan-output'):
+    out = Path(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'daily-preparation.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    (out / 'daily-preparation.md').write_text(markdown(report))

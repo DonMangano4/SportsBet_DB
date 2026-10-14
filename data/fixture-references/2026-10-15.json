@@ -1,0 +1,303 @@
+{
+  "date": "2026-10-15",
+  "reviewed_at": "2026-10-14",
+  "source": "Flashscore public pages reviewed in chat",
+  "coverage": "PARTIAL_WORLDWIDE",
+  "fixtures": [
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Lech Poznan",
+      "away": "Bayer Leverkusen",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Salzburg",
+      "away": "AC Milan",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Lyon",
+      "away": "Crystal Palace",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Celje",
+      "away": "Omonia",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "AZ Alkmaar",
+      "away": "Hapoel Beer Sheva",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Royale Union SG",
+      "away": "Real Sociedad",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Sparta Prague",
+      "away": "Lillestrom",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Torreense",
+      "away": "Sunderland",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Benfica",
+      "away": "Celtic",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Marseille",
+      "away": "Olympiacos Piraeus",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Celta Vigo",
+      "away": "Juventus",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Ferencvaros",
+      "away": "Plzen",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Dinamo Zagreb",
+      "away": "Anderlecht",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Bournemouth",
+      "away": "Sturm Graz",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Hoffenheim",
+      "away": "Besiktas",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Nijmegen",
+      "away": "Levski Sofia",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Rennes",
+      "away": "OFI Crete",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Europa League",
+      "home": "Jagiellonia",
+      "away": "Ararat-Armenia",
+      "source_url": "https://www.flashscore.com/football/europe/europa-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Hajduk Split",
+      "away": "Ajax",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "CSKA Sofia",
+      "away": "Monaco",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Egnatia",
+      "away": "Midtjylland",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Lugano",
+      "away": "Crvena zvezda",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Gent",
+      "away": "Aarhus",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Panathinaikos",
+      "away": "Borac Banja Luka",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Univ. Craiova",
+      "away": "Getafe",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "KuPS",
+      "away": "Trabzonspor",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Riga FC",
+      "away": "Kairat Almaty",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Mjallby",
+      "away": "Inter Escaldes",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "FC Copenhagen",
+      "away": "Braga",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Atalanta",
+      "away": "Pafos",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Freiburg",
+      "away": "Jablonec",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Brighton",
+      "away": "Kauno Zalgiris",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Twente",
+      "away": "Thun",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Brann",
+      "away": "Lincoln Red Imps",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "St. Truiden",
+      "away": "Iberia 1999",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "football",
+      "league": "Conference League",
+      "home": "Hearts",
+      "away": "Nordsjaelland",
+      "source_url": "https://www.flashscore.com/football/europe/conference-league/fixtures/"
+    },
+    {
+      "sport": "volleyball",
+      "league": "To verify",
+      "home": "Oudegem W",
+      "away": "Gent W",
+      "source_url": "https://www.flashscore.com/match/volleyball/gent-QsCAun4e/oudegem-W08WHW8K/"
+    },
+    {
+      "sport": "volleyball",
+      "league": "To verify",
+      "home": "Anioly Torun",
+      "away": "Swidnik",
+      "source_url": "https://www.flashscore.com/match/volleyball/anioly-torun-0AcygDxf/asps-avia-swidnik-0d5sXCvD/"
+    },
+    {
+      "sport": "volleyball",
+      "league": "To verify",
+      "home": "Arctic Rovaniemi W",
+      "away": "Puijo W",
+      "source_url": "https://www.flashscore.dk/kamp/volleyball/arctic-rovaniemi-tSfckuLl/puijo-dpOzm1sd/"
+    },
+    {
+      "sport": "volleyball",
+      "league": "To verify",
+      "home": "Padova W",
+      "away": "VBC Cremonese W",
+      "source_url": "https://www.flashscore.nl/wedstrijd/volleybal/padova-4Mr7dEid/vbc-cremonese-zBaSwT9R/"
+    },
+    {
+      "sport": "volleyball",
+      "league": "To verify",
+      "home": "LKS Lodz W",
+      "away": "Mielec W",
+      "source_url": "https://www.flashscore.com/match/volleyball/lks-commercecon-lodz-Q3luU2t1/mielec-Cr6yMSqi/"
+    },
+    {
+      "sport": "volleyball",
+      "league": "To verify",
+      "home": "Kuanysh W",
+      "away": "Irtysh Pavlodar W",
+      "source_url": "https://www.flashscore.in/hi/match/volleyball/irtysh-pavlodar-4bilWEcp/kuanysh-QwPP0Qzj/"
+    }
+  ],
+  "note": "36 European football fixtures and 6 volleyball fixtures found. Not a complete worldwide slate. Times not normalized; recheck postponements and venue before analysis. This dated reference is not a recurring Flashscore scraper."
+}
