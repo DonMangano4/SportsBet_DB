@@ -27,6 +27,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_v2_team_scan.py'
       - name: Analyze last ten finished matches
         run: python scripts/v2_team_scan.py
+      - name: Audit coverage quality
+        run: python scripts/v2_quality_gate.py
       - name: Upload coverage and normalized matches
         if: always()
         uses: actions/upload-artifact@v4
