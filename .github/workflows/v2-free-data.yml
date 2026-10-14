@@ -1,0 +1,33 @@
+name: SportsBet V2 free data scan
+on:
+  workflow_dispatch:
+    inputs:
+      max_leagues:
+        description: "Maximum leagues per season (0 = all; start small)"
+        required: false
+        default: "12"
+  schedule:
+    - cron: "20 7 * * *"
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Collect free OpenLigaDB fixtures
+        env:
+          MAX_LEAGUES: ${{ github.event.inputs.max_leagues || '12' }}
+        run: python scripts/v2_free_collector.py --seasons 2025 2026 --max-leagues "$MAX_LEAGUES"
+      - name: Upload coverage and normalized matches
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sportsbet-v2-coverage
+          path: data/v2/
+          if-no-files-found: warn
+          retention-days: 14
