@@ -9,7 +9,6 @@ button, input, select, textarea { font:inherit; }
 button { cursor:pointer; }
 .app-shell { min-height:100vh; position:relative; }
 .backdrop { position:fixed; inset:0; background:linear-gradient(90deg,rgba(6,7,8,.82) 0,rgba(6,7,8,.4) 50%,rgba(6,7,8,.62) 100%),linear-gradient(0deg,rgba(4,5,6,.72),transparent 62%),url("/matchlens-stadium.jpg") center/cover no-repeat; z-index:0; }
-.backdrop-assistant { background-image:linear-gradient(90deg,rgba(3,3,3,.9),rgba(3,3,3,.43),rgba(3,3,3,.68)),linear-gradient(0deg,rgba(3,3,3,.78),transparent 55%),url("/matchlens-ai-background.png"); }
 .backdrop-create { background-position:42% center; filter:saturate(.86); }
 .backdrop-history,.backdrop-stats { background-position:66% center; }
 .backdrop-lessons,.backdrop-story,.backdrop-faq { background-position:25% center; }

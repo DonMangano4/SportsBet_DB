@@ -1,6 +1,6 @@
 # Déclencher l’analyse Discord chaque jour avec cron-job.org
 
-Cette procédure permet à **cron-job.org** de lancer le workflow GitHub Actions `propline-ab-scan.yml` chaque jour à **10 h 30 (Europe/Paris)**. Le workflow GitHub utilise ensuite les secrets du dépôt pour envoyer son analyse sur Discord.
+Cette procédure permet à **cron-job.org** de lancer le workflow GitHub Actions `propline-ab-scan.yml` chaque jour à **10 h 30 (Europe/Brussels)**. Le workflow GitHub utilise ensuite les secrets du dépôt pour envoyer son analyse sur Discord.
 
 ## 1. Prérequis
 
@@ -37,7 +37,7 @@ https://api.github.com/repos/DonMangano4/SportsBet_DB/actions/workflows/propline
 - **Activer la tâche** : oui
 - **Sauvegarder les réponses dans l’historique** : oui pendant la phase de contrôle
 - **Fréquence** : tous les jours à `10:30`
-- **Fuseau horaire individuel** : `Europe/Paris`
+- **Fuseau horaire individuel** : `Europe/Brussels`
 
 Expression cron équivalente :
 
@@ -66,7 +66,8 @@ POST
 
 ```json
 {
-  "ref": "main"
+  "ref": "main",
+  "inputs": { "send_discord": true }
 }
 ```
 
@@ -96,3 +97,5 @@ Vérifier ensuite :
 - **403** : permission `Actions: Read and write` manquante ou token non autorisé sur le dépôt.
 - **404** : nom du dépôt, branche ou fichier workflow incorrect ; peut également indiquer que le token n’a pas accès au dépôt privé.
 - **422** : le workflow ne contient pas `workflow_dispatch`, la branche `main` n’existe pas ou le corps JSON est incorrect.
+
+Le scan GitHub est déjà programmé à 10 h, heure belge. Utiliser cron-job.org comme relance facultative ; ne pas activer les deux horaires si un seul rapport est souhaité. Un lancement manuel sans `send_discord: true` prépare les artifacts sans envoyer de message.

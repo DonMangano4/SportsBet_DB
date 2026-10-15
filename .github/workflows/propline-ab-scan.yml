@@ -1,5 +1,4 @@
 name: PropLine A-B complete daily scan
-# manual-relaunch: 2026-10-07 O1 full coverage
 
 'on':
   workflow_dispatch:
@@ -45,7 +44,7 @@ jobs:
           GH_REF_NAME: ${{ github.ref_name }}
         run: |
           python - <<'PY'
-          import json, urllib.request, os
+          import json
           from pathlib import Path
           try:
               data=json.loads(Path('data/methodology-lessons.json').read_text())
@@ -71,7 +70,3 @@ jobs:
           path: scan-output/
           if-no-files-found: warn
           retention-days: 14
-
-
-
-# Verify multiseason calendars and reconstructed volleyball H2H.

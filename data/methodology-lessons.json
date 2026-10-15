@@ -541,5 +541,30 @@
         "source": "https://mestaruusliiga.fi/uutiset/vampula-voitti-kangasalan-viisieraisessa/"
       }
     }
-  }
+  },
+  "rules": [
+    {
+      "id": "defensive-opposition-gate-team-over-1-5",
+      "title": "Defensive Opposition Gate — +1,5 but équipe",
+      "originTicket": "Lúcio 3",
+      "originSelection": "Olympique Lyonnais (F) +1,5 but @1,47",
+      "result": "0-0 contre Chelsea LFC",
+      "lesson": "Forme offensive ≠ probabilité de 2+ buts. Sur un +1,5 but équipe, pondérer obligatoirement la production offensive par la qualité défensive spécifique de l’adversaire. Contre une défense élite, exiger une preuve statistique renforcée et un edge supérieur.",
+      "checks": [
+        "Production offensive récente : xG, tirs cadrés et grosses occasions, pas seulement les scores",
+        "Qualité défensive adverse : xGA, tirs cadrés concédés, clean sheets et niveau des adversaires rencontrés",
+        "Fréquence réelle de O1,5 de l’équipe contre des adversaires de niveau comparable",
+        "Game state : capacité du favori à accepter longtemps 0-0 ou 1-0 et profil d’un duel entre grosses équipes",
+        "Pénalité obligatoire sur l’estimation A lorsque l’adversaire appartient au niveau défensif élite"
+      ],
+      "pricing": {
+        "odds": 1.47,
+        "impliedProbabilityPercent": 68,
+        "requiredSafetyMarginPoints": 5,
+        "minimumIndependentProbabilityPercent": 73
+      },
+      "decisionRule": "Si A après pénalité défensive n’est pas supérieur ou égal à B dévigé plus la marge de sécurité, classer NO BET.",
+      "seriesDiscipline": "Une série en cours ne doit jamais abaisser le seuil de validation pour chercher une victoire supplémentaire. Le ticket n°5 passe exactement les mêmes gates que le ticket n°1."
+    }
+  ]
 }
