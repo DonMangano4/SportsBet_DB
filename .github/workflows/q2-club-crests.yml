@@ -1,0 +1,42 @@
+name: Prepare Q2 club crests
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/q2-club-crests.yml']
+permissions:
+  contents: read
+jobs:
+  logos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify six club logos
+        run: |
+          python - <<'PY'
+          import urllib.request,re,json
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          out=Path('q2-logos');out.mkdir()
+          clubs={'portsmouth':'england/portsmouth','sheffield-united':'england/sheffield-united','real-betis':'spain/real-betis','fc-porto':'portugal/fc-porto','feyenoord':'netherlands/feyenoord','como-1907':'italy/como-1907'}
+          def download(item):
+              slug,page=item
+              url='https://football-logos.cc/'+page+'/'
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req,timeout=25) as r: html=r.read().decode()
+              urls=re.findall(r'https://assets\.football-logos\.cc/logos/[^\s"<>]+?\.(?:png|svg)',html)
+              urls=[u for u in urls if '/'+slug+'.' in u or (slug=='como-1907' and '/como.' in u)]
+              if not urls: raise ValueError('No matching crest for '+slug)
+              asset=next((u for u in urls if u.endswith('.svg')),urls[0])
+              with urllib.request.urlopen(asset,timeout=25) as r: body=r.read()
+              ext='svg' if asset.endswith('.svg') else 'png'
+              if ext=='png' and not body.startswith(b'\x89PNG\r\n\x1a\n'): raise ValueError('Invalid PNG')
+              if ext=='svg' and b'<svg' not in body: raise ValueError('Invalid SVG')
+              (out/(slug+'.'+ext)).write_bytes(body)
+              return {'club':slug,'page':url,'asset':asset,'file':slug+'.'+ext}
+          with ThreadPoolExecutor(max_workers=6) as pool: records=list(pool.map(download,clubs.items()))
+          (out/'sources.json').write_text(json.dumps(records,indent=2))
+          print(json.dumps(records,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: q2-club-logos
+          path: q2-logos/
