@@ -66,6 +66,10 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "Como 1907":"/club-logos/como-1907.svg",
+  "Feyenoord":"/club-logos/feyenoord.svg",
+  "FC Porto":"/club-logos/fc-porto.svg",
+  "Portsmouth":"/club-logos/portsmouth.svg",
   "Olympique Lyonnais (F)":"https://upload.wikimedia.org/wikipedia/en/c/c6/Olympique_Lyonnais.svg",
   "Chelsea LFC":"https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg",
   "SL Benfica (F)":"https://upload.wikimedia.org/wikipedia/en/a/a2/SL_Benfica_logo.svg",
@@ -106,7 +110,7 @@ const teamLogos: Record<string, string> = {
   "FC Barcelona":"https://assets.football-logos.cc/logos/spain/700x700/barcelona.470254ee.png",
   "Juventus FC":"https://assets.football-logos.cc/logos/italy/700x700/juventus.35f443cb.png",
   "NEC Nijmegen":"https://assets.football-logos.cc/logos/netherlands/700x700/nec-nijmegen.0e3e1d60.png",
-  "Real Betis Balompié":"https://assets.football-logos.cc/logos/spain/700x700/real-betis.ef36b590.png",
+  "Real Betis Balompié":"/club-logos/real-betis.svg",
   "Getafe CF":"https://assets.football-logos.cc/logos/spain/700x700/getafe.666dc9cd.png",
   "FC Bayern München":"https://assets.football-logos.cc/logos/germany/700x700/bayern-munchen.90b9d770.png",
   "VfB Stuttgart":"https://assets.football-logos.cc/logos/germany/700x700/vfb-stuttgart.384702b0.png",
@@ -131,7 +135,7 @@ const teamLogos: Record<string, string> = {
   "Nottingham Forest":"https://assets.football-logos.cc/logos/england/700x700/nottingham-forest.0594f24a.png",
   "Manchester United":"https://assets.football-logos.cc/logos/england/700x700/manchester-united.7e7044cd.png",
   "Stoke City":"https://resources.premierleague.com/premierleague/badges/100/t110.png",
-  "Sheffield United":"https://resources.premierleague.com/premierleague/badges/100/t49.png",
+  "Sheffield United":"/club-logos/sheffield-united.svg",
   "Marítimo":"https://assets.football-logos.cc/logos/portugal/700x700/maritimo.9143b3fc.png",
   "SL Benfica":"https://assets.football-logos.cc/logos/portugal/700x700/benfica.373a95ac.png",
   "Middlesbrough FC":"https://assets.football-logos.cc/logos/england/700x700/middlesbrough.8e803a82.png",

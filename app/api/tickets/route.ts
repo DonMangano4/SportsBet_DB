@@ -790,6 +790,38 @@ async function importOctoberO1AndP1(owner: string) {
   await env.DB.prepare(`INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING`).bind(owner, importKey, new Date().toISOString()).run();
 }
 
+async function importSettledQ2(owner: string) {
+  const importKey = "settled-q2-2026-10-14-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+    externalId: "daily-2026-10-14", ticketDate: "2026-10-14", title: "Combiné Q2",
+    status: "lost", totalOdds: 2.42, source: "conversation",
+    note: "Quinho 2 perdu · 2/3 sélections gagnantes · résultats communiqués et confirmés par Anthony. Le cinquième but de Feyenoord–Como à 90+5 fait perdre le moins de 4,5 buts.",
+    selections: [
+      { sport: "Football", league: "Championship", eventName: "Portsmouth – Sheffield United", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.35, status: "won", score: "3-2", rationale: "✓ Gagné : cinq buts, seuil de deux buts atteint." },
+      { sport: "Football", league: "Ligue des champions", eventName: "Real Betis Balompié – FC Porto", marketType: "Buts équipe", direction: "Plus de", line: 0.5, selectionLabel: "FC Porto +0,5 but", odds: 1.37, status: "won", score: "1-2", rationale: "✓ Gagné : Porto a inscrit deux buts." },
+      { sport: "Football", league: "Ligue des champions", eventName: "Feyenoord – Como 1907", marketType: "Buts match", direction: "Moins de", line: 4.5, selectionLabel: "Moins de 4,5 buts dans le match", odds: 1.31, status: "lost", score: "2-3", rationale: "✕ Perdu : cinq buts au total, avec le cinquième à 90+5. Audit à mener sur l’estimation du risque de cinq buts ; ne pas attribuer l’échec uniquement au timing." },
+    ],
+  };
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("Q2 import could not resolve ticket");
+    ticket = { id };
+  }
+  await env.DB.prepare("UPDATE tickets SET title = ?, status = 'lost', total_odds = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.totalOdds, input.note, ticket.id, owner).run();
+  for (const [index, selection] of input.selections.entries()) {
+    await env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index).run();
+  }
+  await env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()).run();
+}
+
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -842,6 +874,7 @@ export async function GET() {
   await importOctoberN1N2(owner);
   await settleN2AndImportN3(owner);
   await importOctoberO1AndP1(owner);
+  await importSettledQ2(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
