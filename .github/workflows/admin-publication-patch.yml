@@ -1,9 +1,7 @@
 name: Apply admin publication flow
 
 on:
-  push:
-    paths:
-      - '.github/workflows/admin-publication-patch.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,7 +16,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
 
-          ui = Path('app/mangabet-app.tsx')
+          ui = Path('app/matchlens-app.tsx')
           s = ui.read_text()
 
           replacements = [
@@ -57,6 +55,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/mangabet-app.tsx app/api/tickets/route.ts
+          git add app/matchlens-app.tsx app/api/tickets/route.ts
           git commit -m "feat: separate admin validation from user publication"
           git push

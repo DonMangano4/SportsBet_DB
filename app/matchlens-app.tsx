@@ -281,7 +281,7 @@ function parseCsv(text: string): CalendarMatch[] {
     return Object.fromEntries(headers.map((h, i) => [h, values[i] ?? ""])) as unknown as CalendarMatch;
   });
 }
-export default function MangaBetApp({ displayName, isAdmin }: { displayName: string; isAdmin: boolean }) {
+export default function MatchLensApp({ displayName, isAdmin }: { displayName: string; isAdmin: boolean }) {
   const [view, setView] = useState("dashboard");
   const [mobileNav, setMobileNav] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>([]);
