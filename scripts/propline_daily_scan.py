@@ -357,6 +357,16 @@ for sport,items in [('football',football),('volleyball',volley)]:
         if af:af['_name']=x['away']
         for r in x['rows']:
             if not r.get('family'):continue
+            # BetanoSport compatibility: Asian integer/quarter goal and set lines
+            # are excluded from all exported candidates and daily rankings.
+            # Half-integer thresholds are retained (e.g. 0.5, 1.5, -1.5).
+            if r['family'] in ('match_goals','team_goals','match_cards','team_cards','set_handicap'):
+                try:
+                    ln = float(r.get('line'))
+                    if not math.isfinite(ln) or abs(ln * 2 - round(ln * 2)) > 1e-8 or int(round(ln * 2)) % 2 == 0:
+                        continue
+                except (ValueError, TypeError):
+                    continue
             mp=model_goal_probability(r,hf,af) if sport=='football' and r['family'] in ('match_goals','team_goals') else None
             # Conservative volleyball handicap A2: only exact +/-1.5 set line, based on
             # weighted competitive set-win/loss strength. Preseason is not used.
