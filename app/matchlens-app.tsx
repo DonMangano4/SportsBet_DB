@@ -124,7 +124,7 @@ const teamLogos: Record<string, string> = {
   "BSC Young Boys":"https://assets.football-logos.cc/logos/switzerland/700x700/young-boys.66617fc6.png",
   "Falkirk":"https://assets.football-logos.cc/logos/scotland/700x700/falkirk.212448ba.png",
   "St Johnstone":"https://toppng.com/uploads/preview/st-johnstone-logo-png-11536002730bc9shkrlub.png",
-  "Celtic FC":"https://icon2.cleanpng.com/20180526/as/kisspng-celtic-park-celtic-f-c-dundee-f-c-old-firm-range-5b091ac170a8b4.6732241115273233294615.jpg",
+  "Celtic FC":"/club-logos/celtic-fc.svg",
   "Rangers FC":"https://assets.football-logos.cc/logos/scotland/700x700/rangers.d9d63b89.png",
   "Galatasaray":"https://assets.football-logos.cc/logos/turkey/700x700/galatasaray.090f837e.png",
   "Konyaspor":"https://assets.football-logos.cc/logos/turkey/700x700/konyaspor.fab7f89c.png",
@@ -137,7 +137,7 @@ const teamLogos: Record<string, string> = {
   "Stoke City":"https://resources.premierleague.com/premierleague/badges/100/t110.png",
   "Sheffield United":"/club-logos/sheffield-united.svg",
   "Marítimo":"https://assets.football-logos.cc/logos/portugal/700x700/maritimo.9143b3fc.png",
-  "SL Benfica":"https://assets.football-logos.cc/logos/portugal/700x700/benfica.373a95ac.png",
+  "SL Benfica":"/club-logos/sl-benfica.svg",
   "Middlesbrough FC":"https://assets.football-logos.cc/logos/england/700x700/middlesbrough.8e803a82.png",
   "Millwall FC":"https://assets.football-logos.cc/logos/england/700x700/millwall.b51d7c25.png",
   "Paris Saint-Germain":"https://assets.football-logos.cc/logos/france/700x700/paris-saint-germain.a1c91d55.png",
@@ -173,6 +173,8 @@ const teamLogos: Record<string, string> = {
   "Arsenal":"https://commons.wikimedia.org/wiki/Special:FilePath/Arsenal%20FC.svg",
 };
 const volleyTeamCountryCodes: Record<string, string> = {
+  "Padova (F)": "it",
+  "Casalmaggiore (F)": "it",
   "Anioły Toruń": "pl",
   "Anioly Torun": "pl",
   "KPS Płock": "pl",
