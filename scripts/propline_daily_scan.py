@@ -251,7 +251,7 @@ for s in sports:
         # IMPORTANT: use PropLine BULK odds for soccer. The per-event /markets
         # discovery path was only yielding one soccer fixture (Aldosivi).
         # PropLine documents bulk /sports/{sport}/odds as returning the full slate.
-        wanted=['totals','team_totals','team_total','team_totals_alternate','alternate_team_totals','total_cards','team_total_cards','team_cards']
+        wanted=['h2h','totals','team_totals','team_total','team_totals_alternate','alternate_team_totals','total_cards','team_total_cards','team_cards']
         try:
             # Discover the event slate independently from odds. Bulk /odds only
             # contains fixtures for which the requested market keys are currently
@@ -506,6 +506,39 @@ for card in manual_card_review:
     card['cards_gate'] = 'PROFILE_REVIEW_REQUIRED' if card['referee']['status'] == 'CONFIRMED' else 'PENDING_OFFICIAL_CONFIRMATION'
 write_preparation(preparation)
 result['preparation']=preparation
+# Mandatory favourites audit: derive favourites from actual 1X2 prices, not team fame.
+# Never exclude an important match just because the independent history is absent.
+favourite_watchlist=[]
+for _event in football:
+    _h2h=[r for r in _event['rows'] if r.get('market')=='h2h']
+    _fav=[]
+    for _r in _h2h:
+        _name=str(_r.get('side') or '')
+        if tkey(_name) in (tkey(_event['home']),tkey(_event['away'])):
+            try: _price=float(_r['ref'])
+            except (ValueError,TypeError):continue
+            _fav.append((_price,_name))
+    if not _fav:continue
+    _price,_name=min(_fav)
+    if _price>1.80:continue
+    _fx=next((v for v in preparation['fixtures'] if str(v.get('event_id'))==str(_event['event_id']) and v.get('sport')=='football'),{})
+    _options=[z for z in candidates if str(z.get('event_id'))==str(_event['event_id']) and z.get('family') in ('team_goals','match_goals') and str(z.get('side','')).lower()=='over' and
+        ((z.get('family')=='team_goals' and float(z.get('line') or -1) in (0.5,1.5)) or (z.get('family')=='match_goals' and float(z.get('line') or -1)==1.5))]
+    favourite_watchlist.append({'event_id':_event['event_id'],'match':f"{_event['home']} - {_event['away']}",
+        'favourite':_name,'win_odds_reference':round(_price,3),
+        'history_home':len(_fx.get('last10_home') or []),'history_away':len(_fx.get('last10_away') or []),
+        'history_status':'COMPLETE' if len(_fx.get('last10_home') or [])>=10 and len(_fx.get('last10_away') or [])>=10 else 'MISSING_HISTORY_REVIEW_REQUIRED',
+        'goal_markets':[{'family':z['family'],'team':z.get('team'),'line':z.get('line'),
+            'odds':z.get('ref'),'model_probability':z.get('model_probability'),
+            'status':z.get('status')} for z in _options]})
+favourite_watchlist.sort(key=lambda z:z['win_odds_reference'])
+result['favourites_audit']={'rule':'Mandatory review for all 1X2 favourites priced <=1.80; missing history remains visible, never treated as a bad team',
+    'favourites_count':len(favourite_watchlist),'missing_history_count':sum(x['history_status']!='COMPLETE' for x in favourite_watchlist),
+    'fixtures':favourite_watchlist}
+os.makedirs('scan-output',exist_ok=True)
+with open('scan-output/favourites-audit.json','w',encoding='utf-8') as _favourites_file:
+    json.dump(result['favourites_audit'],_favourites_file,ensure_ascii=False,indent=2)
+
 from simple_combinations import build_combinations
 combo_board=build_combinations(candidates,preparation['fixtures'],today)
 result['daily_combinations']=combo_board
@@ -630,6 +663,10 @@ def short(z):
 famcounts={}
 for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
 summary=[f'🔎 **Préparation PropLine — {today} (09h00 Bruxelles)**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+summary.append(f"FAVORIS 1X2 <=1.80 : {len(favourite_watchlist)} matchs audités / {result['favourites_audit']['missing_history_count']} historiques incomplets (revue obligatoire).")
+for _fav in favourite_watchlist[:15]:
+    _goals=', '.join(f"{v['family']} {v['team'] or 'match'} O{v['line']} @{v['odds']:.2f}" for v in _fav['goal_markets'] if v.get('odds'))
+    summary.append(f"• {_fav['match']} — favori {_fav['favourite']} 1X2 @{_fav['win_odds_reference']:.2f} — {_fav['history_status']} — {_goals or 'marchés de buts absents'}")
 summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
 for _combo in combo_board['top_combinations'][:5]:
     _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
