@@ -248,7 +248,21 @@ def extract_event_payloads(obj):
     walk(obj)
     return out
 
-sports=get('/sports')
+try:
+    sports=get('/sports')
+except urllib.error.HTTPError as ex:
+    if ex.code != 429: raise
+    os.makedirs('scan-output',exist_ok=True)
+    report={'date':today,'status':'PROVIDER_RATE_LIMITED','analysis_state':'INCOMPLETE_ANALYSIS',
+            'publication_allowed':False,'provider':'PropLine','http_status':429,
+            'reason':'Sports catalogue unavailable due to provider rate limit; no analysis was performed',
+            'retry_after':ex.headers.get('Retry-After') if ex.headers else None}
+    with open('scan-output/provider-status.json','w',encoding='utf-8') as fp:
+        json.dump(report,fp,ensure_ascii=False,indent=2)
+    print('PROVIDER_RATE_LIMITED: PropLine /sports HTTP 429; no ticket generated. Retry after provider limit resets.')
+    raise SystemExit(0)
+if not isinstance(sports,list) or not sports:
+    raise RuntimeError('PropLine sports catalogue empty or invalid; cannot claim full coverage')
 prop_history=load_prop_history(sports)
 soccer_sports_seen=0; bulk_events_seen=0; discovered_events_seen=0
 for s in sports:
