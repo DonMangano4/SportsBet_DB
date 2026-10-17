@@ -6,7 +6,7 @@ from daily_preparation import day_window, build_preparation, write_preparation, 
 
 TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
 manual=os.environ.get('GH_EVENT_NAME') in ('workflow_dispatch','push')
-if not manual and now.hour!=10: raise SystemExit(0)
+if not manual and now.hour!=9: raise SystemExit(0)
 KEY=os.environ['PROPLINE_KEY'].strip()
 send_discord=os.environ.get('GH_EVENT_NAME')=='schedule' or os.environ.get('SEND_DISCORD','').lower()=='true'
 HOOK=os.environ.get('DISCORD_WEBHOOK','').strip() if send_discord else ''
@@ -506,6 +506,12 @@ for card in manual_card_review:
     card['cards_gate'] = 'PROFILE_REVIEW_REQUIRED' if card['referee']['status'] == 'CONFIRMED' else 'PENDING_OFFICIAL_CONFIRMATION'
 write_preparation(preparation)
 result['preparation']=preparation
+from simple_combinations import build_combinations
+combo_board=build_combinations(candidates,preparation['fixtures'],today)
+result['daily_combinations']=combo_board
+os.makedirs('scan-output',exist_ok=True)
+with open('scan-output/daily-combinations.json','w',encoding='utf-8') as _combo_file:
+    json.dump(combo_board,_combo_file,ensure_ascii=False,indent=2)
 
 # PRODUCTION POLICY: prefer simple, repeatable scenarios over spectacular EV outliers.
 # Price is a sanity gate, not a reason to escalate from team O0.5 to O1.5.
@@ -623,7 +629,11 @@ def short(z):
     return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} ({reference}: {books_label}) — {ab} — {rankinfo} — {z['status']} — Betano à vérifier"
 famcounts={}
 for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
-summary=[f'🔎 **Préparation PropLine — {today}**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+summary=[f'🔎 **Préparation PropLine — {today} (09h00 Bruxelles)**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
+summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
+for _combo in combo_board['top_combinations'][:5]:
+    _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
+    summary.append(f"• {_combo['reference_odds']:.2f} [{_combo['status']}] {_legs} — Betano à vérifier")
 summary.append(f"Inventaire: football={preparation['counts']['football']} | volley={preparation['counts']['volleyball']} | écarts Flashscore={len(preparation['unmatched_reference_fixtures'])}. Rapport complet JSON/Markdown dans les artifacts. Analyse dans le chat; aucun ticket publié.")
 summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirmés / {preparation['referee_counts']['PENDING_OFFICIAL_CONFIRMATION']} en attente. Cartons bloqués sans confirmation officielle; sources et snapshots dans les artifacts.")
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")
