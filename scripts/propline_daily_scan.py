@@ -557,6 +557,20 @@ _audit_summary={'date':today,'generated_at':now.isoformat(),
     'top5_rankable':sum(bool(x['rankable']) for x in _audit_rows[:5]),
     'top5_vs_all':'PENDING_RESULTS',
     'disclaimer':'Provisional discovery ranking; NOT approved betting recommendations. Do not calculate hit rates before verified outcomes.'}
+# A passed numeric Daily Gate does not override the persistent publication STOP.
+if _audit_stop:
+    daily_gate['pass']=False
+    daily_gate['reason']='STOP_AUDIT_REQUIRED'
+    challenger_gate['pass']=False
+    challenger_gate['reason']='STOP_AUDIT_REQUIRED'
+    result['daily_gate']=daily_gate
+    result['challenger_gate']=challenger_gate
+    result['top10']=[]
+    result['publication_status']='STOP_AUDIT_REQUIRED'
+    result['publication_allowed']=False
+else:
+    result['publication_status']='DISCOVERY_ONLY_PENDING_FULL_LESSON_COMPLIANCE'
+    result['publication_allowed']=False
 result['prematch_audit']={'summary':_audit_summary,'rows':_audit_rows}
 os.makedirs('scan-output',exist_ok=True)
 with open('scan-output/prematch-ranking-audit.json','w') as _f:
