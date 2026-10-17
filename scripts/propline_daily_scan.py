@@ -1,6 +1,6 @@
 import json, os, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timedelta
-import csv, io, math, re, unicodedata, collections
+import csv, io, math, re, unicodedata, collections, time
 from zoneinfo import ZoneInfo
 from daily_preparation import day_window, build_preparation, write_preparation, football_data_history
 
@@ -12,8 +12,20 @@ send_discord=os.environ.get('GH_EVENT_NAME')=='schedule' or os.environ.get('SEND
 HOOK=os.environ.get('DISCORD_WEBHOOK','').strip() if send_discord else ''
 BASE='https://api.prop-line.com/v1'
 def get(path):
-    req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.2'})
-    with urllib.request.urlopen(req,timeout=35) as r:return json.loads(r.read())
+    for attempt in range(3):
+        req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.2'})
+        try:
+            with urllib.request.urlopen(req,timeout=35) as r:return json.loads(r.read())
+        except urllib.error.HTTPError as ex:
+            if ex.code not in (429,500,502,503,504) or attempt==2: raise
+            delay=min(8.0,1.5*(2**attempt))
+            if ex.code==429:
+                try: delay=max(delay,min(12.0,float(ex.headers.get('Retry-After','0'))))
+                except (TypeError,ValueError): pass
+            time.sleep(delay)
+        except (TimeoutError,urllib.error.URLError):
+            if attempt==2: raise
+            time.sleep(1.5*(2**attempt))
 def dec(x):
     try:x=float(x)
     except:return None
@@ -108,7 +120,7 @@ def norm(s):
     s=unicodedata.normalize('NFKD',str(s or '')).encode('ascii','ignore').decode().lower()
     s=re.sub(r'\\b(fc|afc|cf|sc|club|calcio|football)\\b',' ',s)
     return re.sub(r'[^a-z0-9]','',s)
-ALIASES={'espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid','heartofmidlothian':'hearts','spvgggreutherfurth':'greutherfurth','1fcmagdeburg':'magdeburg'}
+ALIASES={'espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid','heartofmidlothian':'hearts','spvgggreutherfurth':'greutherfurth','1fcmagdeburg':'magdeburg','rasenballsportleipzig':'leipzig','rbleipzig':'leipzig'}
 def tkey(s): return ALIASES.get(norm(s),norm(s))
 FD_CODES=['E0','E1','E2','E3','SC0','D1','D2','I1','I2','SP1','SP2','F1','F2','N1','B1','P1','T1']
 def load_fd():
@@ -262,7 +274,12 @@ for s in sports:
                 if not isinstance(discovered,list): discovered=[]
             except Exception as dex:
                 errors.append(f'{sk}:events:{dex}'); discovered=[]
-            bulk=get(f'/sports/{sk}/odds?markets={",".join(wanted)}')
+            try:
+                bulk=get(f'/sports/{sk}/odds?markets={",".join(wanted)}')
+            except Exception as bulk_error:
+                errors.append(f'{sk}:bulk_recovered_by_events:{bulk_error}')
+                bulk=[]
+                if not discovered: errors.append(f'{sk}:UNRECOVERED_COMPETITION_NO_EVENTS')
             priced=extract_event_payloads(bulk)
             if not priced and isinstance(bulk,list): priced=[e for e in bulk if isinstance(e,dict)]
             bulk_events_seen+=len(priced)
