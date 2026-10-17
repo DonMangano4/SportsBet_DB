@@ -20,6 +20,7 @@ ALIASES = {
     'fkkaunozalgiris': 'kaunozalgiris', 'fctwente': 'twente', 'fcthun': 'thun',
     'lincolnredimpsfc': 'lincolnredimps', 'sinttruidense': 'sttruiden',
     'fcnordsjaelland': 'nordsjaelland', 'vdkgentw': 'gentw',
+    'rasenballsportleipzig': 'leipzig', 'rbleipzig': 'leipzig',
 }
 
 
