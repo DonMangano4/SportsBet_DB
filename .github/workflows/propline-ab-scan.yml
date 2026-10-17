@@ -36,6 +36,8 @@ jobs:
           python-version: "3.11"
       - name: Validate preparation report contracts
         run: python -m unittest discover -s tests -p "test_daily_preparation.py"
+      - name: Validate daily double/triple combination contracts
+        run: python -m unittest discover -s tests -p 'test_simple_combinations.py'
       - name: Validate volleyball history and handicap contracts
         run: python -m unittest discover -s tests -p 'test_volleyball_history.py'
       - name: Enforce loss-streak publication stop
