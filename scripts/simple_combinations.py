@@ -37,8 +37,18 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
           "validated":bool(evidence),"source":"PropLine reference; Betano verification required"})
     # Only one selection per match, no inflated EV outliers, no forced extra leg.
     pool.sort(key=lambda c:(c["validated"],c["probability"],-abs(c["odds"]-1.4)),reverse=True)
-    pool=pool[:65]
+    # Do not truncate the entire slate to the same 65 familiar markets.
+    # Retain the best three markets per fixture and expose coverage by league.
+    by_event={}
+    for item in pool:
+        k=item['event_id']
+        if len(by_event.get(k,[]))<3: by_event.setdefault(k,[]).append(item)
+    pool=[item for group in by_event.values() for item in group]
     output=[]
+    # Prevent runaway combinatorial explosion while retaining full fixture diversity.
+    # Build on at most 100 distinct fixtures, not 65 individual odds rows.
+    if len(by_event)>100:
+        pool=[item for group in list(by_event.values())[:100] for item in group]
     for n in (2,3):
         for legs in combinations(pool,n):
             if len({l["event_id"] for l in legs})!=n:continue
@@ -53,6 +63,6 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
     output.sort(key=lambda z:(z["all_evidence_validated"],z["model_joint_probability_independence_assumption"],-len(z["legs"])),reverse=True)
     return {"date":date,"policy":"SIMPLE_SCENARIOS_FIRST","odds_target":[min_odds,max_odds],
       "no_forced_ticket":True,"publication_allowed":False,
-      "candidates_considered":len(pool),"combinations_in_range":len(output),
+      "candidates_considered":len(pool),"distinct_fixtures_considered":len({x["event_id"] for x in pool}),"combinations_in_range":len(output),
       "validated_combinations":sum(x["all_evidence_validated"] for x in output),
       "top_combinations":output[:20]}
