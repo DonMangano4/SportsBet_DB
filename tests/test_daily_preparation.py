@@ -17,6 +17,13 @@ class PreparationTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 10, 14, 17, tzinfo=TZ)
 
+    def test_manual_date_formats_match_iso(self):
+        iso = day_window('2026-10-17', self.now)
+        self.assertEqual(day_window('17-10-2026', self.now), iso)
+        self.assertEqual(day_window('17/10/2026', self.now), iso)
+        with self.assertRaises(ValueError):
+            day_window('2026/17/10', self.now)
+
     def fixture(self, hour, event='1', sport='football'):
         return {'sport': sport, 'event_id': event, 'home': 'Roma', 'away': 'Real Madrid',
                 'league': 'Test', 'commence_time': hour}
