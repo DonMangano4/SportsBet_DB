@@ -31,7 +31,19 @@ def parse_time(value):
         return None
 
 def day_window(target_date, now):
-    day = datetime.strptime(target_date, '%Y-%m-%d').date() if target_date else now.astimezone(TZ).date()
+    if target_date:
+        raw = str(target_date).strip()
+        day = None
+        for fmt in ('%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y'):
+            try:
+                day = datetime.strptime(raw, fmt).date()
+                break
+            except ValueError:
+                continue
+        if day is None:
+            raise ValueError(f'Invalid TARGET_DATE {raw!r}; use YYYY-MM-DD or DD-MM-YYYY')
+    else:
+        day = now.astimezone(TZ).date()
     start = datetime.combine(day, time.min, TZ)
     return start, start + timedelta(days=1)
 
