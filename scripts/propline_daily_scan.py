@@ -507,6 +507,36 @@ for card in manual_card_review:
 write_preparation(preparation)
 result['preparation']=preparation
 
+# PRODUCTION POLICY: prefer simple, repeatable scenarios over spectacular EV outliers.
+# Price is a sanity gate, not a reason to escalate from team O0.5 to O1.5.
+# This is an exploratory ordering; never override independent validation.
+def _simple_market_priority(z):
+    family=z.get('family')
+    side=str(z.get('side') or '').lower()
+    try: line=float(z.get('line'))
+    except (TypeError,ValueError): line=None
+    if family=='team_goals' and side=='over' and line==0.5: return 5
+    if family=='match_goals' and side=='over' and line==1.5: return 4
+    if family=='team_goals' and side=='over' and line==1.5: return 3
+    if family=='set_handicap' and line in (-1.5,1.5,2.5,-2.5): return 2
+    if family in ('match_cards','team_cards'): return 1
+    return 0
+
+# The historic 'easy markets first' lens is a parallel discovery board, not
+# a claim of certainty. Full history, opposition quality and context remain gates.
+simple_scenarios=sorted(candidates,key=lambda z:(
+    int(z.get('status')=='BET'),
+    int(z.get('model_probability') is not None),
+    float(z.get('model_probability') or 0),
+    _simple_market_priority(z),
+    -abs(float(z.get('ref') or 1.0)-1.5)
+),reverse=True)
+result['simple_scenario_policy']={
+    'goal':'highest evidence-backed probability for a simple scenario, then acceptable price',
+    'no_forced_odds':True,'no_ev_outlier_hunting':True,
+    'status':'DISCOVERY_ONLY_UNTIL_HISTORY_CONTEXT_AUDIT',
+    'top_candidates':simple_scenarios[:50]}
+
 # Frozen pre-match audit board. Never infer success from the odds or hindsight.
 # A market is rankable only when the independent A/B model and BOTH teams'
 # complete ten-match history are present. Otherwise it is discovery-only.
