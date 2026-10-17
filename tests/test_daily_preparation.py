@@ -17,6 +17,10 @@ class PreparationTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 10, 14, 17, tzinfo=TZ)
 
+    def test_leipzig_provider_aliases(self):
+        self.assertEqual(key('RasenBallsport Leipzig'), key('RB Leipzig'))
+        self.assertEqual(key('RB Leipzig'), key('Leipzig'))
+
     def test_manual_date_formats_match_iso(self):
         iso = day_window('2026-10-17', self.now)
         self.assertEqual(day_window('17-10-2026', self.now), iso)
