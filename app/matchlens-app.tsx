@@ -66,6 +66,11 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "Wolverhampton Wanderers":"/club-logos/wolverhampton-wanderers.svg",
+  "Burnley FC":"/club-logos/burnley-fc.svg",
+  "Excelsior Rotterdam":"/club-logos/excelsior-rotterdam.svg",
+  "Toulouse FC":"/club-logos/toulouse-fc.svg",
+  "Le Mans UC 72":"/club-logos/le-mans-fc.svg",
   "Como 1907":"/club-logos/como-1907.svg",
   "Feyenoord":"/club-logos/feyenoord.svg",
   "FC Porto":"/club-logos/fc-porto.svg",
@@ -144,7 +149,7 @@ const teamLogos: Record<string, string> = {
   "RSC Anderlecht":"https://assets.football-logos.cc/logos/belgium/700x700/anderlecht.6c79b99b.png",
   "KRC Genk":"https://assets.football-logos.cc/logos/belgium/700x700/genk.c1ec310d.png",
   "KV Kortrijk":"https://assets.football-logos.cc/logos/belgium/700x700/kortrijk.4bdae7b4.png",
-  "SC Heerenveen":"https://assets.football-logos.cc/logos/netherlands/700x700/sc-heerenveen.744b5e07.png",
+  "SC Heerenveen":"/club-logos/sc-heerenveen.svg",
   "SC Telstar":"https://assets.football-logos.cc/logos/netherlands/700x700/telstar.e0e3c673.png",
   "AFC Ajax":"https://assets.football-logos.cc/logos/netherlands/700x700/ajax.c59b8b0d.png",
   "GD Estoril Praia":"https://assets.football-logos.cc/logos/portugal/700x700/estoril.a2b7ee22.png",
