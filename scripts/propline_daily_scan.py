@@ -510,29 +510,35 @@ result['preparation']=preparation
 # Never exclude an important match just because the independent history is absent.
 favourite_watchlist=[]
 for _event in football:
-    _h2h=[r for r in _event['rows'] if r.get('market')=='h2h']
     _fav=[]
-    for _r in _h2h:
-        _name=str(_r.get('side') or '')
-        if tkey(_name) in (tkey(_event['home']),tkey(_event['away'])):
-            try: _price=float(_r['ref'])
-            except (ValueError,TypeError):continue
-            _fav.append((_price,_name))
+    for _r in _event.get('rows',[]):
+        if str(_r.get('market','')).lower() not in ('h2h','moneyline','match_winner'):
+            continue
+        _name=str(_r.get('team') or _r.get('description') or _r.get('side') or '')
+        if tkey(_name) not in (tkey(_event['home']),tkey(_event['away'])):
+            continue
+        try: _price=float(_r.get('ref'))
+        except (ValueError,TypeError):continue
+        if math.isfinite(_price) and _price>1: _fav.append((_price,_name))
     if not _fav:continue
     _price,_name=min(_fav)
     if _price>1.80:continue
-    _fx=next((v for v in preparation['fixtures'] if str(v.get('event_id'))==str(_event['event_id']) and v.get('sport')=='football'),{})
-    _options=[z for z in candidates if str(z.get('event_id'))==str(_event['event_id']) and z.get('family') in ('team_goals','match_goals') and str(z.get('side','')).lower()=='over' and
-        ((z.get('family')=='team_goals' and float(z.get('line') or -1) in (0.5,1.5)) or (z.get('family')=='match_goals' and float(z.get('line') or -1)==1.5))]
+    _fx=next((v for v in preparation.get('fixtures',[]) if str(v.get('event_id'))==str(_event['event_id']) and v.get('sport')=='football'),{})
+    _options=[]
+    for z in candidates:
+        if str(z.get('event_id'))!=str(_event['event_id']) or z.get('family') not in ('team_goals','match_goals') or str(z.get('side','')).lower()!='over':continue
+        try: _line=float(z.get('line')); _odds=float(z.get('ref'))
+        except (TypeError,ValueError):continue
+        if not math.isfinite(_line) or not math.isfinite(_odds):continue
+        if not ((z['family']=='team_goals' and _line in (0.5,1.5)) or (z['family']=='match_goals' and _line==1.5)):continue
+        _options.append({'family':z['family'],'team':z.get('team'),'line':_line,'odds':_odds,'model_probability':z.get('model_probability'),'status':z.get('status')})
     favourite_watchlist.append({'event_id':_event['event_id'],'match':f"{_event['home']} - {_event['away']}",
         'favourite':_name,'win_odds_reference':round(_price,3),
         'history_home':len(_fx.get('last10_home') or []),'history_away':len(_fx.get('last10_away') or []),
         'history_status':'COMPLETE' if len(_fx.get('last10_home') or [])>=10 and len(_fx.get('last10_away') or [])>=10 else 'MISSING_HISTORY_REVIEW_REQUIRED',
-        'goal_markets':[{'family':z['family'],'team':z.get('team'),'line':z.get('line'),
-            'odds':z.get('ref'),'model_probability':z.get('model_probability'),
-            'status':z.get('status')} for z in _options]})
+        'goal_markets':_options})
 favourite_watchlist.sort(key=lambda z:z['win_odds_reference'])
-result['favourites_audit']={'rule':'Mandatory review for all 1X2 favourites priced <=1.80; missing history remains visible, never treated as a bad team',
+result['favourites_audit']={'rule':'Mandatory review for all 1X2 favourites priced <=1.80; missing history remains visible',
     'favourites_count':len(favourite_watchlist),'missing_history_count':sum(x['history_status']!='COMPLETE' for x in favourite_watchlist),
     'fixtures':favourite_watchlist}
 os.makedirs('scan-output',exist_ok=True)
