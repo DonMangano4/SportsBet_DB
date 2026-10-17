@@ -488,6 +488,8 @@ coverage={
   'TEAM_CARDS':any(z['sport']=='football' and z['family']=='team_cards' for z in candidates),
   'VOLLEY_SET_HANDICAP':(not volley) or any(z['sport']=='volleyball' and z['family']=='set_handicap' for z in candidates)
 }
+coverage['PROVIDER_COMPETITIONS']=not any('UNRECOVERED_COMPETITION' in str(e) or ':bulk:' in str(e) or ':events:' in str(e) for e in errors)
+coverage['PROVIDER_RATE_LIMITS']=not any('HTTP Error 429' in str(e) for e in errors)
 coverage_pass=all(coverage.values())
 unresolved_manual=any(z.get('status')=='MANUAL_REVIEW' for z in candidates)
 analysis_state='FULL_COVERAGE_PASS' if coverage_pass and not unresolved_manual else 'INCOMPLETE_ANALYSIS'
