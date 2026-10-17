@@ -506,6 +506,66 @@ for card in manual_card_review:
     card['cards_gate'] = 'PROFILE_REVIEW_REQUIRED' if card['referee']['status'] == 'CONFIRMED' else 'PENDING_OFFICIAL_CONFIRMATION'
 write_preparation(preparation)
 result['preparation']=preparation
+
+# Frozen pre-match audit board. Never infer success from the odds or hindsight.
+# A market is rankable only when the independent A/B model and BOTH teams'
+# complete ten-match history are present. Otherwise it is discovery-only.
+import csv
+from pathlib import Path as _AuditPath
+_audit_fixtures={str(x.get('event_id')):x for x in preparation.get('fixtures',[])}
+_audit_best={}
+for _z in candidates:
+    _fx=_audit_fixtures.get(str(_z.get('event_id')),{})
+    _h=_fx.get('last10_home') or []
+    _a=_fx.get('last10_away') or []
+    _complete=len(_h)>=10 and len(_a)>=10
+    _ab=all(_z.get(k) is not None for k in ('model_probability','market_prob_devig','edge','ev'))
+    _confidence=(_z.get('context_confidence') or 0)>=0.75
+    _rankable=_complete and _ab and _confidence and _z.get('status')=='BET'
+    _price=_z.get('ref')
+    _audit={'event_id':_z.get('event_id'),'sport':_z.get('sport'),
+        'match':_z.get('match'),'family':_z.get('family'),
+        'team':_z.get('team'),'side':_z.get('side'),'line':_z.get('line'),
+        'odds_reference':_price,'model_probability':_z.get('model_probability'),
+        'market_prob_devig':_z.get('market_prob_devig'),'edge':_z.get('edge'),
+        'ev':_z.get('ev'),'last10_home_count':len(_h),'last10_away_count':len(_a),
+        'history_complete':_complete,'independent_ab_complete':_ab,
+        'rankable':_rankable,'reason':('RANKABLE' if _rankable else
+          'INCOMPLETE_10_MATCH_HISTORY' if not _complete else
+          'MISSING_INDEPENDENT_A_B' if not _ab else 'NOT_VALIDATED'),
+        'result':'PENDING','actual_score':None}
+    # Discovery ranking only. Never present as a validated betting shortlist.
+    _key=(_z.get('sport'),str(_z.get('event_id')))
+    _score=(int(_rankable),int(_ab),int(_complete),
+            float(_z.get('ev') or -999),float(_z.get('edge') or -999))
+    if _key not in _audit_best or _score>_audit_best[_key][0]:
+        _audit_best[_key]=(_score,_audit)
+_audit_rows=[v[1] for v in sorted(_audit_best.values(),key=lambda x:x[0],reverse=True)]
+for _i,_row in enumerate(_audit_rows,1):
+    _row['prematch_rank']=_i
+    _row['top5']=_i<=5
+_audit_stop=False
+try:
+    _audit_lessons=json.loads(_AuditPath('data/methodology-lessons.json').read_text())
+    _audit_stop=_audit_lessons.get('engine_state',{}).get('publication_status')=='STOP_AUDIT_REQUIRED'
+except (OSError,ValueError):
+    _audit_stop=True  # fail closed
+_audit_summary={'date':today,'generated_at':now.isoformat(),
+    'publication_stop':_audit_stop,'ranking_type':'FROZEN_PREMATCH',
+    'total_fixtures':len(_audit_rows),
+    'rankable_fixtures':sum(bool(x['rankable']) for x in _audit_rows),
+    'top5_rankable':sum(bool(x['rankable']) for x in _audit_rows[:5]),
+    'top5_vs_all':'PENDING_RESULTS',
+    'disclaimer':'Provisional discovery ranking; NOT approved betting recommendations. Do not calculate hit rates before verified outcomes.'}
+result['prematch_audit']={'summary':_audit_summary,'rows':_audit_rows}
+os.makedirs('scan-output',exist_ok=True)
+with open('scan-output/prematch-ranking-audit.json','w') as _f:
+    json.dump(result['prematch_audit'],_f,ensure_ascii=False,indent=2)
+if _audit_rows:
+    with open('scan-output/prematch-ranking-audit.csv','w',newline='',encoding='utf-8-sig') as _f:
+        _w=csv.DictWriter(_f,fieldnames=list(_audit_rows[0]))
+        _w.writeheader();_w.writerows(_audit_rows)
+
 os.makedirs('scan-output',exist_ok=True)
 with open('scan-output/propline-ab-latest.json','w') as f:json.dump(result,f,ensure_ascii=False,indent=2)
 def short(z):
