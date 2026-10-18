@@ -929,6 +929,81 @@ async function importSettledS1(owner: string) {
 }
 
 
+async function importSettledT1(owner: string) {
+  const importKey = "settled-t1-2026-10-17-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-17",
+  "ticketDate": "2026-10-17",
+  "title": "Combiné T1",
+  "sport": "Multi-sports",
+  "status": "won",
+  "totalOdds": 2.32,
+  "stake": 50,
+  "source": "conversation",
+  "note": "T1 gagnant · 3/3 sélections validées · cote Betano 2,32 · mise 50 € · retour brut 116 € · bénéfice net 66 €. Ticket final repris de la capture du 17 octobre ; première victoire de la série T.",
+  "selections": [
+    {
+      "sport": "Volleyball",
+      "league": "France · Ligue A masculine",
+      "eventName": "Tourcoing – Narbonne",
+      "marketType": "Volleyball Handicap sets",
+      "direction": "Handicap",
+      "line": -1.5,
+      "selectionLabel": "Tourcoing −1,5 set",
+      "odds": 1.55,
+      "status": "won",
+      "score": "3-0",
+      "rationale": "✓ Gagné : Tourcoing s’impose 3–0 et couvre le handicap −1,5 set. Résultat confirmé par Anthony."
+    },
+    {
+      "sport": "Football",
+      "league": "Scottish Premiership",
+      "eventName": "Hibernian FC – Falkirk",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.24,
+      "status": "won",
+      "score": "1-2",
+      "rationale": "✓ Gagné : trois buts au total. Résultat confirmé par le calendrier officiel SPFL du 17 octobre 2026."
+    },
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "Bologna FC – Inter Milan",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.21,
+      "status": "won",
+      "score": "1-3",
+      "rationale": "✓ Gagné : quatre buts au total. Résultat confirmé par le compte rendu officiel de Bologne du 17 octobre 2026."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("T1 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -984,6 +1059,7 @@ export async function GET() {
   await importSettledQ2(owner);
   await importSettledR1(owner);
   await importSettledS1(owner);
+  await importSettledT1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));

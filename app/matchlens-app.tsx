@@ -66,6 +66,7 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "Hibernian FC":"/club-logos/hibernian-fc.svg",
   "Wolverhampton Wanderers":"/club-logos/wolverhampton-wanderers.svg",
   "Burnley FC":"/club-logos/burnley-fc.svg",
   "Excelsior Rotterdam":"/club-logos/excelsior-rotterdam.svg",
@@ -98,14 +99,14 @@ const teamLogos: Record<string, string> = {
   "Al-Ittihad":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-ittihad.31cfeda9.png",
   "Al-Nassr":"https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-nassr.364981c5.png",
   "Atalanta":"https://assets.football-logos.cc/logos/italy/700x700/atalanta.55d9b635.png",
-  "Bologna FC":"https://assets.football-logos.cc/logos/italy/700x700/bologna.577e3847.png",
+  "Bologna FC":"/club-logos/bologna-fc.svg",
   "Beşiktaş":"https://assets.football-logos.cc/logos/turkey/700x700/besiktas.c60ea853.png",
   "Borussia Dortmund":"https://assets.football-logos.cc/logos/germany/700x700/borussia-dortmund.c2e456ab.png",
   "Hamburger SV":"https://assets.football-logos.cc/logos/germany/700x700/hamburger-sv.761202ca.png",
   "Brighton":"https://assets.football-logos.cc/logos/england/700x700/brighton.0b088155.png",
   "Leeds United":"https://assets.football-logos.cc/logos/england/700x700/leeds-united.38e6a1e3.png",
   "Cagliari Calcio":"https://assets.football-logos.cc/logos/italy/700x700/cagliari.36b537b2.png",
-  "Inter Milan":"https://assets.football-logos.cc/logos/italy/700x700/inter.305ef900.png",
+  "Inter Milan":"/club-logos/inter-milan.svg",
   "Crystal Palace FC":"https://assets.football-logos.cc/logos/england/700x700/crystal-palace.85debfe9.png",
   "Manchester City":"https://assets.football-logos.cc/logos/england/700x700/manchester-city.73ad38e1.png",
   "Sunderland":"https://resources.premierleague.com/premierleague/badges/100/t56.png",
@@ -127,7 +128,7 @@ const teamLogos: Record<string, string> = {
   "PSV Eindhoven":"https://assets.football-logos.cc/logos/netherlands/700x700/psv.c5b68aa1.png",
   "FC Zurich":"https://assets.football-logos.cc/logos/switzerland/700x700/zurich.6793741b.png",
   "BSC Young Boys":"https://assets.football-logos.cc/logos/switzerland/700x700/young-boys.66617fc6.png",
-  "Falkirk":"https://assets.football-logos.cc/logos/scotland/700x700/falkirk.212448ba.png",
+  "Falkirk":"/club-logos/falkirk-fc.svg",
   "St Johnstone":"https://toppng.com/uploads/preview/st-johnstone-logo-png-11536002730bc9shkrlub.png",
   "Celtic FC":"/club-logos/celtic-fc.svg",
   "Rangers FC":"https://assets.football-logos.cc/logos/scotland/700x700/rangers.d9d63b89.png",
@@ -178,6 +179,8 @@ const teamLogos: Record<string, string> = {
   "Arsenal":"https://commons.wikimedia.org/wiki/Special:FilePath/Arsenal%20FC.svg",
 };
 const volleyTeamCountryCodes: Record<string, string> = {
+  "Tourcoing": "fr",
+  "Narbonne": "fr",
   "Padova (F)": "it",
   "Casalmaggiore (F)": "it",
   "Anioły Toruń": "pl",
