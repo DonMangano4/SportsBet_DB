@@ -81,6 +81,27 @@ def history_for(history, team, other, sport, cutoff):
                        'score_unit': 'goals' if sport == 'football' else ('sets' if event.get('score_verified') is True and event.get('score_unit') == 'sets' else 'unverified')})
     return sorted(result, key=lambda e: e['date'], reverse=True)[:10]
 
+def openligadb_history(path='data/v2/matches.json'):
+    """Normalize previously collected free OpenLigaDB final scores for daily history."""
+    try:
+        records=json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError,ValueError):
+        return []
+    output=[]
+    for row in records if isinstance(records,list) else []:
+        if not row.get('finished'):continue
+        hg,ag=row.get('home_goals'),row.get('away_goals')
+        if not all(isinstance(v,int) and not isinstance(v,bool) and v>=0 for v in (hg,ag)):
+            continue
+        if not row.get('home') or not row.get('away') or not parse_time(row.get('date')):
+            continue
+        output.append({'sport':'soccer_openligadb','home':row['home'],
+                       'away':row['away'],'hs':hg,'as':ag,
+                       'time':row['date'],'source':'OpenLigaDB',
+                       'competition':row.get('competition'),
+                       'score_unit':'goals'})
+    return output
+
 def football_data_history(rows):
     history = []
     for row in rows:
