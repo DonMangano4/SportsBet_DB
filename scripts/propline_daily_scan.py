@@ -721,7 +721,7 @@ def short(z):
 
     books_label=", ".join(v["name"] for v in z.get("bookmakers",[]))
     reference="moyenne 2 books" if z.get("books")==2 else "1 book disponible"
-    return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} ({reference}: {books_label}) — {ab} — {rankinfo} — {z['status']} — Betano à vérifier"
+    return f"• {z['match']} — {label} @ {z.get('ref',0):.2f} ({reference}: {books_label}) — {ab} — {rankinfo} — {z['status']} — exécution Betano par l'utilisateur"
 famcounts={}
 for z in candidates: famcounts[z.get('family')]=famcounts.get(z.get('family'),0)+1
 summary=[f'🔎 **Préparation PropLine — {today} (09h00 Bruxelles)**',f'Football: {len(football)} | Volley: {len(volley)} | Erreurs API: {len(errors)}',f'Sports soccer vus: {soccer_sports_seen} | Evénements découverts: {discovered_events_seen} | Evénements bulk pricés: {bulk_events_seen}',f"Dates football bulk: {dict(sorted(football_date_seen.items(), key=lambda q:str(q[0])))}",f"Familles: match_goals={famcounts.get('match_goals',0)} | team_goals={famcounts.get('team_goals',0)} | match_cards={famcounts.get('match_cards',0)} | team_cards={famcounts.get('team_cards',0)}", 'Discord = découverte complète classée numériquement: A-B si disponible, sinon B, sinon probabilité implicite. Jamais ordre API/alphabetique.']
@@ -729,7 +729,7 @@ summary.append(f"FAVORIS 1X2 <=1.80 : {len(favourite_watchlist)} matchs audités
 for _fav in favourite_watchlist[:15]:
     _goals=', '.join(f"{v['family']} {v['team'] or 'match'} O{v['line']} @{v['odds']:.2f}" for v in _fav['goal_markets'] if v.get('odds'))
     summary.append(f"• {_fav['match']} — favori {_fav['favourite']} 1X2 @{_fav['win_odds_reference']:.2f} — {_fav['history_status']} — {_goals or 'marchés de buts absents'}")
-summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 COTES BRUTES À PIOCHER** (pas un ticket, revue sportive et Betano obligatoires)")
+summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 COTES BRUTES À PIOCHER** (pas un ticket, revue sportive obligatoire)")
 for _pick in shortlist['selections']:
     _label=(_pick['team'] or 'Match')+' '+(str(_pick['side'] or '')+' ' if _pick['family']=='set_handicap' else '+')+str(_pick['line']).replace('.',',')
     summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — {_pick['sport']} / {_pick['family']} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — REVIEW_REQUIRED")
@@ -738,11 +738,11 @@ if shortlist['available']<4:
 summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
 for _combo in combo_board['top_combinations'][:5]:
     _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
-    summary.append(f"• {_combo['reference_odds']:.2f} [{_combo['status']}] {_legs} — Betano à vérifier")
+    summary.append(f"• {_combo['reference_odds']:.2f} [{_combo['status']}] {_legs} — exécution Betano par l'utilisateur")
 summary.append(f"Inventaire: football={preparation['counts']['football']} | volley={preparation['counts']['volleyball']} | écarts Flashscore={len(preparation['unmatched_reference_fixtures'])}. Rapport complet JSON/Markdown dans les artifacts. Analyse dans le chat; aucun ticket publié.")
 summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirmés / {preparation['referee_counts']['PENDING_OFFICIAL_CONFIRMATION']} en attente. Cartons bloqués sans confirmation officielle; sources et snapshots dans les artifacts.")
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")
-summary.append("Référence: maximum 2 bookmakers par marché, priorité Pinnacle / bet365; remplacement stable si absents. B = moyenne dévigée par bookmaker. EV affichée = référence provisoire; cote et EV Betano à vérifier dans le chat.")
+summary.append("Référence: maximum 2 bookmakers par marché, priorité Pinnacle / bet365; remplacement stable si absents. B = moyenne dévigée par bookmaker. EV affichée = référence provisoire; PropLine sert de référence de prix; l'utilisateur vérifie seulement la disponibilité au moment de jouer sur Betano.")
 summary.append(f"FULL COVERAGE: {'✅ PASS' if analysis_state=='FULL_COVERAGE_PASS' else '⚠️ INCOMPLETE_ANALYSIS'} | {coverage} | manual_pending={unresolved_manual}")
 summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery only until postmortem completed and all gates explicitly PASS.')
 summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
