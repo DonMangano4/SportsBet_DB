@@ -124,16 +124,36 @@ ALIASES={'espanyolbarcelona':'espanyol','atleticomadrid':'athmadrid','heartofmid
 def tkey(s): return ALIASES.get(norm(s),norm(s))
 FD_CODES=['E0','E1','E2','E3','SC0','D1','D2','I1','I2','SP1','SP2','F1','F2','N1','B1','P1','T1']
 def load_fd():
+    """Read cached Football-Data CSVs; fetch only on designated Mon/Thu refresh days.
+    GitHub Actions restores the cache between daily runs. Never re-download daily.
+    """
+    from pathlib import Path
+    cache=Path('data/cache/football-data')
+    cache.mkdir(parents=True,exist_ok=True)
     allrows=[]
+    refresh=os.environ.get('FD_REFRESH','').lower()=='true'
+    # Cold-start only: fetch on a refresh run. Other days use existing cache.
     for code in FD_CODES:
         for folder,sw in [('2627',1.0),('2526',0.72)]:
+            file=cache / (folder+'_'+code+'.csv')
+            if refresh:
+                try:
+                    req=urllib.request.Request(
+                        f'https://www.football-data.co.uk/mmz4281/{folder}/{code}.csv',
+                        headers={'User-Agent':'SportsBet_DB/personal-research-1.0'})
+                    with urllib.request.urlopen(req,timeout=20) as rr:
+                        raw=rr.read().decode('utf-8-sig',errors='replace')
+                    if 'HomeTeam' in raw and 'AwayTeam' in raw:
+                        file.write_text(raw,encoding='utf-8')
+                except Exception as ex:
+                    print('FD refresh non-fatal',code,folder,ex)
+            if not file.exists():continue
             try:
-                req=urllib.request.Request(f'https://www.football-data.co.uk/mmz4281/{folder}/{code}.csv',headers={'User-Agent':'SportsBet_DB/A-1.0'})
-                with urllib.request.urlopen(req,timeout=20) as rr: raw=rr.read().decode('utf-8-sig',errors='replace')
-                for x in csv.DictReader(io.StringIO(raw)):
+                for x in csv.DictReader(io.StringIO(file.read_text(encoding='utf-8-sig'))):
                     if x.get('HomeTeam') and x.get('AwayTeam') and x.get('FTHG') not in ('',None) and x.get('FTAG') not in ('',None):
-                        x['_season_weight']=sw; x['_competition']=code; allrows.append(x)
-            except Exception as ex: print('FD non-fatal',code,folder,ex)
+                        x['_season_weight']=sw;x['_competition']=code;allrows.append(x)
+            except Exception as ex:print('FD cache non-fatal',file,ex)
+    print('FD cached rows:',len(allrows),'refresh:',refresh)
     return allrows
 # A2 history cache: completed PropLine fixtures give independent current-cycle
 # evidence for competitions absent from Football-Data (international/women/volley).
