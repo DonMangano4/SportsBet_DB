@@ -2,7 +2,7 @@ import json, os, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timedelta
 import csv, io, math, re, unicodedata, collections, time
 from zoneinfo import ZoneInfo
-from daily_preparation import day_window, build_preparation, write_preparation, football_data_history
+from daily_preparation import day_window, build_preparation, write_preparation, football_data_history, openligadb_history
 
 TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
 manual=os.environ.get('GH_EVENT_NAME') in ('workflow_dispatch','push')
@@ -548,7 +548,7 @@ reference_path=Path('data/fixture-references') / (today+'.json')
 reference=json.loads(reference_path.read_text()) if reference_path.exists() else None
 from volleyball_history import collect_history
 volley_history, volley_sources = collect_history(now)
-preparation=build_preparation(inventory,football,volley,prop_history+football_data_history(fdrows)+volley_history,today,now,errors,reference)
+preparation=build_preparation(inventory,football,volley,prop_history+football_data_history(fdrows)+openligadb_history()+volley_history,today,now,errors,reference)
 preparation['volleyball_history_sources'] = volley_sources
 from referee_appointments import collect_sources, enrich_referees, load_appointments
 enrich_referees(preparation, load_appointments(today), collect_sources())
