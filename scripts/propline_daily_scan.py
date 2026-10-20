@@ -711,8 +711,8 @@ for _fav in favourite_watchlist[:15]:
     summary.append(f"• {_fav['match']} — favori {_fav['favourite']} 1X2 @{_fav['win_odds_reference']:.2f} — {_fav['history_status']} — {_goals or 'marchés de buts absents'}")
 summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 COTES BRUTES À PIOCHER** (pas un ticket, revue sportive et Betano obligatoires)")
 for _pick in shortlist['selections']:
-    _label=(_pick['team'] or 'Match')+' +'+str(_pick['line']).replace('.',',')
-    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — REVIEW_REQUIRED")
+    _label=(_pick['team'] or 'Match')+' '+(str(_pick['side'] or '')+' ' if _pick['family']=='set_handicap' else '+')+str(_pick['line']).replace('.',',')
+    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — {_pick['sport']} / {_pick['family']} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — REVIEW_REQUIRED")
 if shortlist['available']<4:
     summary.append("⚠️ Moins de 4 cotes éligibles disponibles : ne pas compléter artificiellement.")
 summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
