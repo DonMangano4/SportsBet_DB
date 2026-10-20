@@ -96,6 +96,8 @@ def build_daily_shortlist(candidates, fixtures, date, size=6):
         if identity in seen:continue
         seen.add(identity)
         home=f.get("last10_home") or []; away=f.get("last10_away") or []
+        # Never pad the daily shortlist with matches lacking basic evidence.
+        if goals and min(len(home),len(away))<4:continue
         ref=f.get("referee") or {}
         referee_confirmed=ref.get("status")=="CONFIRMED"
         set_verified=(f.get("coverage") or {}).get("volley_score_units")=="VERIFIED_SETS"
