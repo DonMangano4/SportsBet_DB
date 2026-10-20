@@ -68,65 +68,83 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
       "top_combinations":output[:20]}
 
 def build_daily_shortlist(candidates, fixtures, date, size=6):
-    """Four-to-six raw prices to inspect, never automatic betting approvals."""
-    lookup={str(f.get("event_id")):f for f in fixtures}
+    """Multi-sport shortlist: raw prices, transparent evidence gates, no auto-bet."""
+    lookup={(f.get("sport"),str(f.get("event_id"))):f for f in fixtures}
     now=datetime.now(ZoneInfo("Europe/Brussels"))
-    rows=[]
-    seen=set()
+    pool=[]; seen=set()
     for c in candidates:
-        if c.get("sport")!="football" or str(c.get("side","")).lower()!="over":
-            continue
-        family=c.get("family")
+        sport=c.get("sport"); family=c.get("family")
+        if sport not in ("football","volleyball"):continue
         try:
             line=float(c.get("line")); odds=float(c.get("ref"))
-        except (TypeError,ValueError):
-            continue
-        if not ((family=="team_goals" and line in (0.5,1.5)) or
-                (family=="match_goals" and line==1.5)):
-            continue
-        if not 1.10<=odds<=2.30:
-            continue
-        f=lookup.get(str(c.get("event_id")))
-        if not f or f.get("sport")!="football":
-            continue
+        except (TypeError,ValueError):continue
+        if not 1.10<=odds<=2.30:continue
+        goals=(sport=="football" and str(c.get("side","")).lower()=="over" and
+               ((family=="team_goals" and line in (0.5,1.5)) or
+                (family=="match_goals" and line==1.5)))
+        cards=(sport=="football" and family in ("match_cards","team_cards") and
+               str(c.get("side","")).lower()=="over" and line>0)
+        volley=(sport=="volleyball" and family=="set_handicap" and abs(line)==1.5)
+        if not (goals or cards or volley):continue
+        f=lookup.get((sport,str(c.get("event_id"))))
+        if not f:continue
         try:
             start=datetime.fromisoformat(str(f["commence_time"]).replace("Z","+00:00"))
-            if start.astimezone(ZoneInfo("Europe/Brussels"))<=now:
-                continue
-        except (TypeError,ValueError,KeyError):
-            continue
-        identity=(str(c.get("event_id")),family,str(c.get("team")),line)
+            if start.astimezone(ZoneInfo("Europe/Brussels"))<=now:continue
+        except (ValueError,TypeError,KeyError):continue
+        identity=(sport,str(c.get("event_id")),family,str(c.get("team")),line,str(c.get("side")))
         if identity in seen:continue
         seen.add(identity)
-        home=f.get("last10_home") or []
-        away=f.get("last10_away") or []
-        full=len(home)>=10 and len(away)>=10
-        p=c.get("model_probability")
-        confidence=c.get("context_confidence")
-        independently_checked=(full and p is not None and
-            confidence is not None and float(confidence)>=0.75 and
-            c.get("status")=="BET" and c.get("market_prob_devig") is not None)
-        rows.append({"event_id":str(c.get("event_id")),"match":c.get("match") or
-                     f.get("home","")+" - "+f.get("away",""),
-                     "league":f.get("league"),"kickoff":f.get("commence_time"),
-                     "family":family,"team":c.get("team"),"line":line,
-                     "raw_propline_odds":round(odds,3),
-                     "home_history":len(home),"away_history":len(away),
-                     "independent_analysis_complete":bool(independently_checked),
-                     "status":"REVIEW_REQUIRED",
-                     "reason":"Betano, absences, adversaires, domicile/extérieur et contexte à vérifier"})
-    # Quality of coverage before price; no forced higher goal line.
-    rows.sort(key=lambda x:(not x["independent_analysis_complete"],
-                            -(min(x["home_history"],10)+min(x["away_history"],10)),
-                            0 if x["family"]=="team_goals" and x["line"]==0.5 else
-                            1 if x["family"]=="match_goals" else 2,
-                            abs(x["raw_propline_odds"]-1.4),x["match"]))
-    chosen=[];events=set()
-    for item in rows:
-        if item["event_id"] in events:continue
-        chosen.append(item);events.add(item["event_id"])
-        if len(chosen)==size:break
-    return {"date":date,"target_size":[4,6],"available":len(chosen),
-            "status":"REVIEW_REQUIRED","publication_allowed":False,
-            "not_a_ticket":True,"selections":chosen,
-            "note":"Prix PropLine bruts; aucune sélection automatiquement validée."}
+        home=f.get("last10_home") or []; away=f.get("last10_away") or []
+        ref=f.get("referee") or {}
+        referee_confirmed=ref.get("status")=="CONFIRMED"
+        set_verified=(f.get("coverage") or {}).get("volley_score_units")=="VERIFIED_SETS"
+        history_complete=len(home)>=10 and len(away)>=10
+        # A numeric model output alone cannot replace lineups, opponent strength or referee review.
+        model_ready=(c.get("model_probability") is not None and
+                     c.get("market_prob_devig") is not None and
+                     (c.get("context_confidence") or 0)>=0.75 and
+                     c.get("status")=="BET")
+        if cards and not referee_confirmed:continue
+        if volley and not set_verified:continue
+        reasons=[]
+        if not history_complete:reasons.append("historique inférieur à 10 matchs par équipe")
+        if cards:reasons.append("arbitre confirmé; profils cartons et contexte à vérifier")
+        if volley:reasons.append("sets vérifiés; lieu, niveau adverse et effectifs à vérifier")
+        if goals:reasons.append("absences, force des adversaires et domicile/extérieur à vérifier")
+        if not model_ready:reasons.append("modèle indépendant / comparaison de value incomplets")
+        pool.append({"event_id":str(c.get("event_id")),"sport":sport,
+            "match":c.get("match") or f.get("home","")+" - "+f.get("away",""),
+            "league":f.get("league"),"kickoff":f.get("commence_time"),
+            "family":family,"team":c.get("team"),"side":c.get("side"),"line":line,
+            "raw_propline_odds":round(odds,3),"home_history":len(home),
+            "away_history":len(away),"referee":ref.get("name") if cards else None,
+            "independent_analysis_complete":False,"status":"REVIEW_REQUIRED",
+            "reasons":reasons,"_model_ready":model_ready,
+            "_history_complete":history_complete})
+    # Prefer model coverage and history, never simply the biggest price.
+    def rank(x):
+        family=x["family"]
+        priority=0 if family=="team_goals" and x["line"]==0.5 else (1 if family=="match_goals" else 2)
+        return (not x["_model_ready"],not x["_history_complete"],priority,
+                abs(x["raw_propline_odds"]-1.4),x["match"])
+    pool.sort(key=rank)
+    selected=[];events=set()
+    # Reserve exposure to each available sport/market family before filling remaining slots.
+    for group in ("team_goals","match_goals","set_handicap","match_cards","team_cards"):
+        for item in pool:
+            key=(item["sport"],item["event_id"])
+            if item["family"]==group and key not in events:
+                selected.append(item);events.add(key);break
+    for item in pool:
+        key=(item["sport"],item["event_id"])
+        if len(selected)>=size:break
+        if key in events:continue
+        selected.append(item);events.add(key)
+    selected=selected[:size]
+    for item in selected:
+        item.pop("_model_ready");item.pop("_history_complete")
+    return {"date":date,"target_size":[4,6],"available":len(selected),
+        "status":"REVIEW_REQUIRED","publication_allowed":False,"not_a_ticket":True,
+        "selections":selected,
+        "note":"Prix PropLine bruts. Cartons seulement après arbitre confirmé; volley après scores en sets vérifiés. Revue indépendante obligatoire."}
