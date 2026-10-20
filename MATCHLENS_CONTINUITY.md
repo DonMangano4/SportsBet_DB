@@ -36,3 +36,30 @@ Les tickets historiques sont consignés dans les données du dépôt ; ne pas re
 Ne jamais lire les 10 derniers résultats comme dix observations équivalentes. Pour chaque marché de buts équipe, comparer explicitement : (1) force des adversaires précédents versus adversaire du jour ; (2) domicile/extérieur ; (3) volume de création offensive xG/tirs/grosses occasions quand disponible ; (4) résultats sous-jacents versus score final ; (5) enjeu et réaction après contre-performances, comme hypothèse à tester et non bonus automatique ; (6) absences, repos et calendrier ; (7) prix PropLine et probabilité estimée indépendamment.
 Cas illustratif : Fenerbahçe 1-1 Roma puis 0-6 Aston Villa ne suffisent pas à écarter Fenerbahçe O1.5 face au Slavia Prague à domicile. Le changement de niveau d'opposition est central ; la réaction psychologique ne garantit pas deux buts.
 Comparer systématiquement les buts des favoris aux buts des outsiders et classer les deux types de scénarios. Fournir 4 à 6 propositions courtes, puis un U1 prioritaire, sans forcer des probabilités fictives. Les critères de couverture servent à moduler la confiance, pas à masquer des pistes intéressantes.
+
+## U1 du 20 octobre 2026 — choix utilisateur, statut non encore confirmé placé
+Capture Betano fournie par l'utilisateur : Fenerbahçe SK – SK Slavia Praha, Fenerbahçe total buts PLUS DE 1,5 @1,47 ; Liverpool FC – Villarreal CF, Liverpool total buts PLUS DE 1,5 @1,42 ; double affiché @2,08 (produit arrondi 2,0874). Capture avec mise 0,00 € : NE PAS déclarer « pari placé » ou « gagné » avant confirmation. Ces prix sont ceux de la capture Betano, pas une extraction PropLine. Référence ticket : U1. Après résultats officiels, classer gagné/perdu, noter le scénario et mettre à jour la série.
+
+## PRIORITÉ STRUCTURANTE : INTELLIGENCE DU CONTEXTE SPORTIF
+**Principe : comprendre le match AVANT de classer les marchés.** Le moteur ne doit plus sélectionner des buts d'outsiders à l'extérieur par défaut simplement parce qu'ils sont proposés par l'API ou que leurs probabilités implicites sont élevées. Mettre en compétition toutes les hypothèses crédibles, y compris buts des favoris O1.5, buts match, buts outsiders et handicaps volley.
+1. **Force de l'opposition corrigée :** estimer le niveau offensif/défensif des adversaires des 5–10 matchs passés (classement/ratings/compétition/qualité réelle), puis le comparer à l'adversaire du jour. Une mauvaise performance contre un adversaire d'élite ne doit pas être extrapolée mécaniquement contre un adversaire plus faible.
+2. **Domicile/extérieur et terrain :** ajuster la création offensive et la vulnérabilité défensive au lieu d'agréger tous les scores.
+3. **Création versus finition :** exploiter xG, tirs cadrés, grosses occasions et qualité des occasions si disponibles. Ne pas inventer de xG lorsqu'ils manquent.
+4. **Enjeu, calendrier, effectif :** compétition, importance du match, fatigue, rotation, absences vérifiées. Les « deux matchs sans victoire » sont un signal de contexte et de pression, **pas une preuve automatique** de rebond offensif.
+5. **Scénarios comparés :** par match, calculer explicitement la plausibilité de favori 2+ buts, favori 1+ but, outsider 1+ but, total 2+/3+ buts, et identifier pourquoi chaque option peut échouer.
+6. **Probabilité A indépendante :** à terme produire une estimation calibrée sur données historiques (avec incertitude), jamais déduite uniquement des cotes PropLine ; comparer à B (probabilité implicite dévigée) et au prix PropLine. Si données partielles, afficher confiance basse sans fabriquer une précision numérique.
+7. **Restitution compréhensible :** 4–6 marchés du jour avec match, sélection, cote PropLine, argument sportif concret en une phrase et risque principal. Proposer U1 (2–3 sélections, 2,00–2,60) quand le contexte le soutient ; ne pas encombrer l'utilisateur de détails techniques. Ne jamais présenter une recommandation comme garantie.
+
+**Exemple qui fonde cette évolution :** Fenerbahçe après Roma et Aston Villa contre Slavia Prague : adversaires précédents plus difficiles, retour à domicile, nécessité d'examiner la production offensive et le match-up défensif. Liverpool O1.5 face à Villarreal : examiner force offensive, style de l'adversaire, rotation et prix. Le pari de l'utilisateur est une hypothèse utile à tester, **pas une vérité à apprendre comme résultat**.
+
+### Critères de réussite de l'implémentation
+- Le code calcule des indicateurs de force d'opposition, domicile/extérieur, forme de création, contexte et incertitude par marché, avec sources traçables et tests unitaires.
+- Une comparaison automatique « favori 2+ » vs « outsider 1+ » existe sur les mêmes affiches ; le classement n'est pas limité aux marchés ayant les plus longues séries brutes.
+- Tests de régression sur Fenerbahçe–Slavia et Liverpool–Villarreal (fixtures historiques figées, sans présupposer le résultat).
+- Une journée test affiche U1 et 4–6 alternatives clairement motivées, ou indique honnêtement les marchés absents. Les décisions ne reposent pas sur une psychologie supposée.
+- Les changements de documentation **ne valent pas** implémentation : chaque capacité doit être marquée codée / testée / opérationnelle.
+
+### État d'avancement de cette priorité au 20 octobre
+- **Documenté : oui.**
+- **Moteur de contextualisation et tests dédiés : non encore implémentés.**
+- **U1 Betano proposé par l'utilisateur : oui ; placement non vérifié.**
