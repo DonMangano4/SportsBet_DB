@@ -37,8 +37,8 @@ Ne jamais lire les 10 derniers résultats comme dix observations équivalentes. 
 Cas illustratif : Fenerbahçe 1-1 Roma puis 0-6 Aston Villa ne suffisent pas à écarter Fenerbahçe O1.5 face au Slavia Prague à domicile. Le changement de niveau d'opposition est central ; la réaction psychologique ne garantit pas deux buts.
 Comparer systématiquement les buts des favoris aux buts des outsiders et classer les deux types de scénarios. Fournir 4 à 6 propositions courtes, puis un U1 prioritaire, sans forcer des probabilités fictives. Les critères de couverture servent à moduler la confiance, pas à masquer des pistes intéressantes.
 
-## U1 du 20 octobre 2026 — choix utilisateur, statut non encore confirmé placé
-Capture Betano fournie par l'utilisateur : Fenerbahçe SK – SK Slavia Praha, Fenerbahçe total buts PLUS DE 1,5 @1,47 ; Liverpool FC – Villarreal CF, Liverpool total buts PLUS DE 1,5 @1,42 ; double affiché @2,08 (produit arrondi 2,0874). Capture avec mise 0,00 € : NE PAS déclarer « pari placé » ou « gagné » avant confirmation. Ces prix sont ceux de la capture Betano, pas une extraction PropLine. Référence ticket : U1. Après résultats officiels, classer gagné/perdu, noter le scénario et mettre à jour la série.
+## U1 du 20 octobre 2026 — choix utilisateur, statut placé confirmé par l'utilisateur
+Capture Betano fournie par l'utilisateur : Fenerbahçe SK – SK Slavia Praha, Fenerbahçe total buts PLUS DE 1,5 @1,47 ; Liverpool FC – Villarreal CF, Liverpool total buts PLUS DE 1,5 @1,42 ; double affiché @2,08 (produit arrondi 2,0874). L'utilisateur a confirmé explicitement le 20 octobre que U1 est posté sur Betano ; le montant de la mise n'a pas été communiqué. Ne pas déclarer gagné avant résultat officiel. Ces prix sont ceux de la capture Betano, pas une extraction PropLine. Référence ticket : U1. Après résultats officiels, classer gagné/perdu, noter le scénario et mettre à jour la série.
 
 ## PRIORITÉ STRUCTURANTE : INTELLIGENCE DU CONTEXTE SPORTIF
 **Principe : comprendre le match AVANT de classer les marchés.** Le moteur ne doit plus sélectionner des buts d'outsiders à l'extérieur par défaut simplement parce qu'ils sont proposés par l'API ou que leurs probabilités implicites sont élevées. Mettre en compétition toutes les hypothèses crédibles, y compris buts des favoris O1.5, buts match, buts outsiders et handicaps volley.
@@ -62,4 +62,7 @@ Capture Betano fournie par l'utilisateur : Fenerbahçe SK – SK Slavia Praha, F
 ### État d'avancement de cette priorité au 20 octobre
 - **Documenté : oui.**
 - **Moteur de contextualisation et tests dédiés : non encore implémentés.**
-- **U1 Betano proposé par l'utilisateur : oui ; placement non vérifié.**
+- **U1 Betano proposé par l'utilisateur : oui ; placement confirmé par l'utilisateur, résultat en attente.**
+
+## Reprise prévue le 21 octobre 2026
+Reprendre le scan des matchs et des marchés PropLine avec une comparaison sportive explicite favoris/outsiders, force des adversaires, domicile/extérieur, création d'occasions et contexte. Fournir 4–6 propositions claires et U2 prioritaire si pertinent. Important : la nouvelle logique contextuelle est documentée mais **pas encore implémentée dans le code** ; ne pas prétendre qu'elle est automatiquement opérationnelle avant développement et tests. Suivre séparément le résultat officiel de U1 du 20 octobre.
