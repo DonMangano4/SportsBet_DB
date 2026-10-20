@@ -128,7 +128,7 @@ def build_daily_shortlist(candidates, fixtures, date, size=6):
     def rank(x):
         family=x["family"]
         priority=0 if family=="team_goals" and x["line"]==0.5 else (1 if family=="match_goals" else 2)
-        return (not x["_model_ready"],not x["_history_complete"],priority,
+        return (not x["_history_complete"],not x["_model_ready"],priority,
                 abs(x["raw_propline_odds"]-1.4),x["match"])
     pool.sort(key=rank)
     selected=[];events=set()
