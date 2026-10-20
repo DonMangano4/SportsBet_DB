@@ -66,3 +66,67 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
       "candidates_considered":len(pool),"distinct_fixtures_considered":len({x["event_id"] for x in pool}),"combinations_in_range":len(output),
       "validated_combinations":sum(x["all_evidence_validated"] for x in output),
       "top_combinations":output[:20]}
+
+def build_daily_shortlist(candidates, fixtures, date, size=6):
+    """Four-to-six raw prices to inspect, never automatic betting approvals."""
+    lookup={str(f.get("event_id")):f for f in fixtures}
+    now=datetime.now(ZoneInfo("Europe/Brussels"))
+    rows=[]
+    seen=set()
+    for c in candidates:
+        if c.get("sport")!="football" or str(c.get("side","")).lower()!="over":
+            continue
+        family=c.get("family")
+        try:
+            line=float(c.get("line")); odds=float(c.get("ref"))
+        except (TypeError,ValueError):
+            continue
+        if not ((family=="team_goals" and line in (0.5,1.5)) or
+                (family=="match_goals" and line==1.5)):
+            continue
+        if not 1.10<=odds<=2.30:
+            continue
+        f=lookup.get(str(c.get("event_id")))
+        if not f or f.get("sport")!="football":
+            continue
+        try:
+            start=datetime.fromisoformat(str(f["commence_time"]).replace("Z","+00:00"))
+            if start.astimezone(ZoneInfo("Europe/Brussels"))<=now:
+                continue
+        except (TypeError,ValueError,KeyError):
+            continue
+        identity=(str(c.get("event_id")),family,str(c.get("team")),line)
+        if identity in seen:continue
+        seen.add(identity)
+        home=f.get("last10_home") or []
+        away=f.get("last10_away") or []
+        full=len(home)>=10 and len(away)>=10
+        p=c.get("model_probability")
+        confidence=c.get("context_confidence")
+        independently_checked=(full and p is not None and
+            confidence is not None and float(confidence)>=0.75 and
+            c.get("status")=="BET" and c.get("market_prob_devig") is not None)
+        rows.append({"event_id":str(c.get("event_id")),"match":c.get("match") or
+                     f.get("home","")+" - "+f.get("away",""),
+                     "league":f.get("league"),"kickoff":f.get("commence_time"),
+                     "family":family,"team":c.get("team"),"line":line,
+                     "raw_propline_odds":round(odds,3),
+                     "home_history":len(home),"away_history":len(away),
+                     "independent_analysis_complete":bool(independently_checked),
+                     "status":"REVIEW_REQUIRED",
+                     "reason":"Betano, absences, adversaires, domicile/extérieur et contexte à vérifier"})
+    # Quality of coverage before price; no forced higher goal line.
+    rows.sort(key=lambda x:(not x["independent_analysis_complete"],
+                            -(min(x["home_history"],10)+min(x["away_history"],10)),
+                            0 if x["family"]=="team_goals" and x["line"]==0.5 else
+                            1 if x["family"]=="match_goals" else 2,
+                            abs(x["raw_propline_odds"]-1.4),x["match"]))
+    chosen=[];events=set()
+    for item in rows:
+        if item["event_id"] in events:continue
+        chosen.append(item);events.add(item["event_id"])
+        if len(chosen)==size:break
+    return {"date":date,"target_size":[4,6],"available":len(chosen),
+            "status":"REVIEW_REQUIRED","publication_allowed":False,
+            "not_a_ticket":True,"selections":chosen,
+            "note":"Prix PropLine bruts; aucune sélection automatiquement validée."}
