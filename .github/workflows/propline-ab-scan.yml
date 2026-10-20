@@ -34,6 +34,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Set twice-weekly Football-Data refresh policy
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now=datetime.now(ZoneInfo('Europe/Brussels'))
+          iso=now.isocalendar()
+          segment='B' if now.weekday()>=3 else 'A'
+          refresh=now.weekday() in (0,3) and os.environ.get('GH_EVENT_NAME')=='schedule'
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write(f"FD_CACHE_KEY=fd-v1-{iso.year}-{iso.week:02d}-{segment}\\n")
+              f.write(f"FD_REFRESH={'true' if refresh else 'false'}\\n")
+          PY
+      - name: Restore Football-Data research cache
+        uses: actions/cache@v4
+        with:
+          path: data/cache/football-data
+          key: ${{ env.FD_CACHE_KEY }}
+          restore-keys: |
+            fd-v1-
       - name: Validate preparation report contracts
         run: python -m unittest discover -s tests -p "test_daily_preparation.py"
       - name: Validate daily double/triple combination contracts
