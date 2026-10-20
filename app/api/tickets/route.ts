@@ -1004,6 +1004,142 @@ async function importSettledT1(owner: string) {
 }
 
 
+async function importSettledT2(owner: string) {
+  const importKey = "settled-t2-2026-10-18-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-18",
+  "ticketDate": "2026-10-18",
+  "title": "Combiné T2",
+  "sport": "Football",
+  "status": "won",
+  "totalOdds": 2.51,
+  "stake": 50,
+  "source": "conversation",
+  "note": "T2 gagnant · 3/3 sélections validées · mise 50 € · retour brut 125,50 € · bénéfice net 75,50 €. Ticket final : Utrecht marque, Cambuur marque et Milan–Atalanta plus de 1,5 but. Deuxième victoire de la série T.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Eredivisie",
+      "eventName": "FC Twente Enschede – FC Utrecht",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 0.5,
+      "selectionLabel": "FC Utrecht +0,5 but",
+      "odds": 1.47,
+      "status": "won",
+      "score": "1-2",
+      "rationale": "✓ Gagné : Utrecht inscrit deux buts. Résultat confirmé par le compte rendu officiel du FC Utrecht."
+    },
+    {
+      "sport": "Football",
+      "league": "Eredivisie",
+      "eventName": "SC Cambuur – AZ Alkmaar",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 0.5,
+      "selectionLabel": "SC Cambuur +0,5 but",
+      "odds": 1.39,
+      "status": "won",
+      "score": "2-2",
+      "rationale": "✓ Gagné : Cambuur inscrit deux buts. Résultat confirmé par le résumé officiel du club."
+    },
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "AC Milan – Atalanta",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.23,
+      "status": "won",
+      "score": "3-2",
+      "rationale": "✓ Gagné : cinq buts au total. Résultat confirmé par le compte rendu officiel de l’AC Milan."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("T2 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
+async function importSettledT3(owner: string) {
+  const importKey = "settled-t3-2026-10-19-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-19",
+  "ticketDate": "2026-10-19",
+  "title": "Combiné T3",
+  "sport": "Football",
+  "status": "lost",
+  "totalOdds": 2.22,
+  "stake": 50,
+  "source": "conversation",
+  "note": "T3 perdu · 0/2 sélections validées · mise 50 € · perte nette 50 €. Ticket final confirmé dans le chat : Parma +0,5 but et Trabzonspor–Beşiktaş plus de 2,5 buts match. La victoire 2–0 de Trabzonspor ne valide pas le marché de trois buts minimum. Fin de la série T après deux victoires.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "Parma Calcio 1913 – Torino FC",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 0.5,
+      "selectionLabel": "Parma Calcio 1913 +0,5 but",
+      "odds": 1.45,
+      "status": "lost",
+      "score": "0-3",
+      "rationale": "✕ Perdu : Parma ne marque pas. Résultat confirmé par le compte rendu officiel du Parma Calcio."
+    },
+    {
+      "sport": "Football",
+      "league": "Süper Lig",
+      "eventName": "Trabzonspor – Beşiktaş JK",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 2.5,
+      "selectionLabel": "Plus de 2,5 buts dans le match",
+      "odds": 1.53,
+      "status": "lost",
+      "score": "2-0",
+      "rationale": "✕ Perdu : seulement deux buts, trois étaient requis. La victoire de Trabzonspor ne suffisait pas à valider cette sélection. Résultat confirmé par le site officiel de Trabzonspor."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("T3 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'lost', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1060,6 +1196,8 @@ export async function GET() {
   await importSettledR1(owner);
   await importSettledS1(owner);
   await importSettledT1(owner);
+  await importSettledT2(owner);
+  await importSettledT3(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
