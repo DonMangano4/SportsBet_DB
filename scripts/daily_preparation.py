@@ -102,11 +102,20 @@ def openligadb_history(path='data/v2/matches.json'):
                        'score_unit':'goals'})
     return output
 
+def _valid_date(value, fmt):
+    try:
+        datetime.strptime(value, fmt)
+        return True
+    except ValueError:
+        return False
+
 def football_data_history(rows):
     history = []
     for row in rows:
         try:
-            date = datetime.strptime(row.get('Date', ''), '%d/%m/%Y').replace(tzinfo=TZ)
+            raw_date = str(row.get('Date', '')).strip()
+            date = next((datetime.strptime(raw_date, fmt).replace(tzinfo=TZ) for fmt in ('%d/%m/%Y', '%d/%m/%y', '%Y-%m-%d') if _valid_date(raw_date, fmt)), None)
+            if date is None: continue
             home_score, away_score = int(row['FTHG']), int(row['FTAG'])
             if home_score < 0 or away_score < 0: continue
         except (ValueError, TypeError, KeyError):
