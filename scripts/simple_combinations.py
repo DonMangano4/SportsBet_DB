@@ -34,7 +34,7 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
         pool.append({"event_id":str(c.get("event_id")),"match":c.get("match"),
           "family":fam,"team":c.get("team"),"line":line,"odds":round(odds,3),
           "probability":p,"last10_home":len(home),"last10_away":len(away),
-          "validated":bool(evidence),"source":"PropLine reference; Betano verification required"})
+          "validated":bool(evidence),"source":"PropLine reference; user executes on Betano"})
     # Only one selection per match, no inflated EV outliers, no forced extra leg.
     pool.sort(key=lambda c:(c["validated"],c["probability"],-abs(c["odds"]-1.4)),reverse=True)
     # Do not truncate the entire slate to the same 65 familiar markets.
@@ -59,7 +59,7 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
             output.append({"legs":list(legs),"reference_odds":round(price,3),
                 "model_joint_probability_independence_assumption":round(probability,4),
                 "all_evidence_validated":validated,"status":"AUDIT_READY" if validated else "DISCOVERY_ONLY",
-                "betano_check_required":True})
+                "betano_execution_by_user":True})
     output.sort(key=lambda z:(z["all_evidence_validated"],z["model_joint_probability_independence_assumption"],-len(z["legs"])),reverse=True)
     return {"date":date,"policy":"SIMPLE_SCENARIOS_FIRST","odds_target":[min_odds,max_odds],
       "no_forced_ticket":True,"publication_allowed":False,
