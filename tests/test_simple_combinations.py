@@ -52,4 +52,25 @@ class DailyCombosTests(unittest.TestCase):
             "side":"Over","line":1.5,"ref":1.5}]
         self.assertEqual(build_daily_shortlist(c,f,"2026-10-20")["available"],0)
 
+    def test_cards_require_confirmed_referee_and_volley_verified_sets(self):
+        start=(datetime.now(ZoneInfo("Europe/Brussels"))+timedelta(days=1)).isoformat()
+        fixtures=[
+            {"sport":"football","event_id":"card","commence_time":start,
+             "referee":{"status":"PENDING_OFFICIAL_CONFIRMATION"}},
+            {"sport":"volleyball","event_id":"volley","commence_time":start,
+             "coverage":{"volley_score_units":"UNVERIFIED"}}]
+        candidates=[
+            {"sport":"football","event_id":"card","family":"match_cards",
+             "side":"Over","line":4.5,"ref":1.5},
+            {"sport":"volleyball","event_id":"volley","family":"set_handicap",
+             "side":"Home","line":-1.5,"ref":1.5}]
+        self.assertEqual(build_daily_shortlist(candidates,fixtures,"2026-10-20")["available"],0)
+        fixtures[0]["referee"]={"status":"CONFIRMED","name":"Test referee"}
+        fixtures[1]["coverage"]["volley_score_units"]="VERIFIED_SETS"
+        result=build_daily_shortlist(candidates,fixtures,"2026-10-20")
+        self.assertEqual(result["available"],2)
+        self.assertEqual({x["family"] for x in result["selections"]},
+                         {"match_cards","set_handicap"})
+        self.assertTrue(all(x["status"]=="REVIEW_REQUIRED" for x in result["selections"]))
+
 if __name__=="__main__":unittest.main()
