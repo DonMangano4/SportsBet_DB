@@ -31,3 +31,8 @@ Analyser chaque journée football + volleyball, trouver des valeurs indépendamm
 
 ## Résultats et discipline
 Les tickets historiques sont consignés dans les données du dépôt ; ne pas reconstituer une série de victoires par supposition. L'objectif 5/5 est une ambition de suivi, pas une probabilité garantie.
+
+## Principe d'analyse contextuelle (validé le 20 octobre)
+Ne jamais lire les 10 derniers résultats comme dix observations équivalentes. Pour chaque marché de buts équipe, comparer explicitement : (1) force des adversaires précédents versus adversaire du jour ; (2) domicile/extérieur ; (3) volume de création offensive xG/tirs/grosses occasions quand disponible ; (4) résultats sous-jacents versus score final ; (5) enjeu et réaction après contre-performances, comme hypothèse à tester et non bonus automatique ; (6) absences, repos et calendrier ; (7) prix PropLine et probabilité estimée indépendamment.
+Cas illustratif : Fenerbahçe 1-1 Roma puis 0-6 Aston Villa ne suffisent pas à écarter Fenerbahçe O1.5 face au Slavia Prague à domicile. Le changement de niveau d'opposition est central ; la réaction psychologique ne garantit pas deux buts.
+Comparer systématiquement les buts des favoris aux buts des outsiders et classer les deux types de scénarios. Fournir 4 à 6 propositions courtes, puis un U1 prioritaire, sans forcer des probabilités fictives. Les critères de couverture servent à moduler la confiance, pas à masquer des pistes intéressantes.
