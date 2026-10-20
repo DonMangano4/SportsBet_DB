@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 try:
-    from daily_preparation import day_window, history_for, build_preparation, markdown, football_data_history, key
+    from daily_preparation import day_window, history_for, build_preparation, markdown, football_data_history, openligadb_history, key
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from daily_preparation import day_window, history_for, build_preparation, markdown, football_data_history, key
@@ -16,6 +16,23 @@ TZ = ZoneInfo('Europe/Brussels')
 class PreparationTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 10, 14, 17, tzinfo=TZ)
+
+    def test_football_data_short_year_and_openligadb(self):
+        from tempfile import TemporaryDirectory
+        import json
+        rows=[{'Date':'19/10/26','HomeTeam':'Wolves','AwayTeam':'Portsmouth',
+               'FTHG':'2','FTAG':'1'}]
+        self.assertEqual(len(football_data_history(rows)),1)
+        with TemporaryDirectory() as d:
+            path=Path(d)/'matches.json'
+            path.write_text(json.dumps([
+                {'finished':True,'home':'Wolves','away':'Portsmouth',
+                 'home_goals':2,'away_goals':1,'date':'2026-10-19T18:00:00Z'},
+                {'finished':False,'home':'A','away':'B',
+                 'home_goals':1,'away_goals':0,'date':'2026-10-20T18:00:00Z'}]))
+            history=openligadb_history(path)
+            self.assertEqual(len(history),1)
+            self.assertEqual(history[0]['score_unit'],'goals')
 
     def test_leipzig_provider_aliases(self):
         self.assertEqual(key('RasenBallsport Leipzig'), key('RB Leipzig'))
