@@ -578,7 +578,10 @@ os.makedirs('scan-output',exist_ok=True)
 with open('scan-output/favourites-audit.json','w',encoding='utf-8') as _favourites_file:
     json.dump(result['favourites_audit'],_favourites_file,ensure_ascii=False,indent=2)
 
-from simple_combinations import build_combinations
+from simple_combinations import build_combinations, build_daily_shortlist
+shortlist=build_daily_shortlist(candidates,preparation['fixtures'],today)
+with open('scan-output/daily-shortlist.json','w',encoding='utf-8') as _shortlist_file:
+    json.dump(shortlist,_shortlist_file,ensure_ascii=False,indent=2)
 combo_board=build_combinations(candidates,preparation['fixtures'],today)
 result['daily_combinations']=combo_board
 os.makedirs('scan-output',exist_ok=True)
@@ -706,6 +709,12 @@ summary.append(f"FAVORIS 1X2 <=1.80 : {len(favourite_watchlist)} matchs audités
 for _fav in favourite_watchlist[:15]:
     _goals=', '.join(f"{v['family']} {v['team'] or 'match'} O{v['line']} @{v['odds']:.2f}" for v in _fav['goal_markets'] if v.get('odds'))
     summary.append(f"• {_fav['match']} — favori {_fav['favourite']} 1X2 @{_fav['win_odds_reference']:.2f} — {_fav['history_status']} — {_goals or 'marchés de buts absents'}")
+summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 COTES BRUTES À PIOCHER** (pas un ticket, revue sportive et Betano obligatoires)")
+for _pick in shortlist['selections']:
+    _label=(_pick['team'] or 'Match')+' +'+str(_pick['line']).replace('.',',')
+    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — REVIEW_REQUIRED")
+if shortlist['available']<4:
+    summary.append("⚠️ Moins de 4 cotes éligibles disponibles : ne pas compléter artificiellement.")
 summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
 for _combo in combo_board['top_combinations'][:5]:
     _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
