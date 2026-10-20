@@ -4,14 +4,14 @@ name: PropLine A-B complete daily scan
   workflow_dispatch:
     inputs:
       target_date:
-        description: 'Date du jour Bruxelles automatique si vide (AAAA-MM-JJ)'
-        required: true
+        description: 'Laisser vide : date du jour automatique (Europe/Brussels, AAAA-MM-JJ)'
+        required: false
         default: ''
         type: string
       send_discord:
         description: 'Envoyer le rapport de préparation dans Discord'
         required: false
-        default: false
+        default: true
         type: boolean
   schedule:
     - cron: '0 7,8 * * *' # 09:00 Europe/Brussels CET/CEST; script guards local hour
