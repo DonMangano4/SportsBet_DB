@@ -66,6 +66,8 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "SK Slavia Praha":"/club-logos/sk-slavia-praha.svg",
+  "Fenerbahçe SK":"/club-logos/fenerbahce-sk.svg",
   "Beşiktaş JK":"/club-logos/besiktas-jk.svg",
   "Trabzonspor":"/club-logos/trabzonspor.svg",
   "Parma Calcio 1913":"/club-logos/parma-calcio.svg",
@@ -91,7 +93,7 @@ const teamLogos: Record<string, string> = {
   "Frosinone":"https://assets.football-logos.cc/logos/italy/700x700/frosinone.c62d1243.png",
   "AC Milan":"/club-logos/ac-milan.svg",
   "Villarreal":"/club-logos/villarreal-cf.png?v=2",
-  "Villarreal CF":"/club-logos/villarreal-cf.png?v=2",
+  "Villarreal CF":"/club-logos/villarreal-cf.svg",
   "Villareal":"/club-logos/villarreal-cf.png?v=2",
   "Venezia FC":"https://assets.football-logos.cc/logos/italy/700x700/venezia.3fe6664e.png",
   "AS Monaco":"https://assets.football-logos.cc/logos/france/700x700/as-monaco.b63e9cff.png",
@@ -142,7 +144,7 @@ const teamLogos: Record<string, string> = {
   "Grasshoppers":"https://assets.football-logos.cc/logos/switzerland/700x700/grasshoppers.3a5297cf.png",
   "FC St. Gallen":"https://assets.football-logos.cc/logos/switzerland/700x700/st-gallen.a8315cc8.png",
   "Ipswich Town":"https://assets.football-logos.cc/logos/england/700x700/ipswich.b79854fa.png",
-  "Liverpool FC":"https://assets.football-logos.cc/logos/england/700x700/liverpool.868c28cb.png",
+  "Liverpool FC":"/club-logos/liverpool-fc.svg",
   "Nottingham Forest":"https://assets.football-logos.cc/logos/england/700x700/nottingham-forest.0594f24a.png",
   "Manchester United":"https://assets.football-logos.cc/logos/england/700x700/manchester-united.7e7044cd.png",
   "Stoke City":"https://resources.premierleague.com/premierleague/badges/100/t110.png",

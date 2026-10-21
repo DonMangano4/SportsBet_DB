@@ -1140,6 +1140,68 @@ async function importSettledT3(owner: string) {
 }
 
 
+async function importSettledU1(owner: string) {
+  const importKey = "settled-u1-2026-10-20-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-20",
+  "ticketDate": "2026-10-20",
+  "title": "Combiné U1",
+  "sport": "Football",
+  "status": "won",
+  "totalOdds": 2.08,
+  "stake": 50,
+  "source": "conversation",
+  "note": "U1 gagnant · 2/2 sélections validées · cote Betano 2,08 · mise habituelle 50 € · retour brut 104 € · bénéfice net 54 €. Ticket joué repris de la capture finale : Fenerbahçe +1,5 but équipe et Liverpool +1,5 but équipe. Première victoire de la série U.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Ligue des champions",
+      "eventName": "Fenerbahçe SK – SK Slavia Praha",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Fenerbahçe SK +1,5 but",
+      "odds": 1.47,
+      "status": "won",
+      "score": "2-2",
+      "rationale": "✓ Gagné : Fenerbahçe marque deux buts, seuil atteint dès la 11e minute. Score final 2–2 confirmé par le compte rendu officiel du Slavia Praha. Le pari portait sur les buts de Fenerbahçe, pas sur sa victoire."
+    },
+    {
+      "sport": "Football",
+      "league": "Ligue des champions",
+      "eventName": "Liverpool FC – Villarreal CF",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Liverpool FC +1,5 but",
+      "odds": 1.42,
+      "status": "won",
+      "score": "4-3",
+      "rationale": "✓ Gagné : Liverpool marque quatre buts, avec déjà deux buts à la mi-temps. Score final 4–3 confirmé par le compte rendu officiel du Liverpool FC."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("U1 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1198,6 +1260,7 @@ export async function GET() {
   await importSettledT1(owner);
   await importSettledT2(owner);
   await importSettledT3(owner);
+  await importSettledU1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
