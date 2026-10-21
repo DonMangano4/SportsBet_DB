@@ -66,3 +66,7 @@ Capture Betano fournie par l'utilisateur : Fenerbahçe SK – SK Slavia Praha, F
 
 ## Reprise prévue le 21 octobre 2026
 Reprendre le scan des matchs et des marchés PropLine avec une comparaison sportive explicite favoris/outsiders, force des adversaires, domicile/extérieur, création d'occasions et contexte. Fournir 4–6 propositions claires et U2 prioritaire si pertinent. Important : la nouvelle logique contextuelle est documentée mais **pas encore implémentée dans le code** ; ne pas prétendre qu'elle est automatiquement opérationnelle avant développement et tests. Suivre séparément le résultat officiel de U1 du 20 octobre.
+
+## Retour utilisateur du 21 octobre — double validation des scénarios du 20 octobre
+L'utilisateur signale que les deux jambes du combiné alternatif proposé initialement (Portsmouth O0.5 but équipe contre Wolves @1.617 et Bodø/Glimt O0.5 but équipe contre Napoli @1.408 ; cote indicative 2.28) ont également marqué, en plus de son U1 Fenerbahçe O1.5 + Liverpool O1.5 @2.08. **Le combiné alternatif n'a pas été signalé comme joué** : conserver en observation / simulation, pas dans les gains réels. Scores officiels à vérifier avant d'enregistrer comme résultat certifié.
+Leçon essentielle : ne pas basculer vers un biais automatique « favoris uniquement ». Tester côte à côte favoris 2+ buts et outsiders 1+ but, comparer contexte, probabilité indépendante, risques et prix. Deux combinaisons gagnantes sur une journée ne démontrent pas une méthode prédictive fiable ; conserver aussi les échecs pour un suivi non biaisé.
