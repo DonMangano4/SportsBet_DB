@@ -1079,7 +1079,7 @@ async function importSettledT2(owner: string) {
 }
 
 async function importSettledT3(owner: string) {
-  const importKey = "settled-t3-2026-10-19-v1";
+  const importKey = "settled-t3-2026-10-19-v2";
   const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
   if (done) return;
   const input: TicketInput = {
@@ -1131,6 +1131,11 @@ async function importSettledT3(owner: string) {
   const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'lost', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
     .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
   for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
     updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
       .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
   }
