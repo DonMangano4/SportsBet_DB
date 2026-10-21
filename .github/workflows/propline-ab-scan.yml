@@ -46,8 +46,8 @@ jobs:
           segment='B' if now.weekday()>=3 else 'A'
           refresh=now.weekday() in (0,3) and os.environ.get('GH_EVENT_NAME')=='schedule'
           with open(os.environ['GITHUB_ENV'],'a') as f:
-              f.write(f"FD_CACHE_KEY=fd-v1-{iso.year}-{iso.week:02d}-{segment}\\n")
-              f.write(f"FD_REFRESH={'true' if refresh else 'false'}\\n")
+              f.write(f"FD_CACHE_KEY=fd-v1-{iso.year}-{iso.week:02d}-{segment}\n")
+              f.write(f"FD_REFRESH={'true' if refresh else 'false'}\n")
           PY
       - name: Restore Football-Data research cache
         uses: actions/cache@v4
