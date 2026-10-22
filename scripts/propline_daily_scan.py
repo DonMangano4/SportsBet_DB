@@ -361,12 +361,19 @@ for s in sports:
             avail=get(f'/sports/{sk}/events/{eid}/markets')
             raw=(avail.get('markets') or avail.get('data') or []) if isinstance(avail,dict) else avail
             keys=[x.get('key') if isinstance(x,dict) else str(x) for x in (raw or [])]; keys=[x for x in keys if x]
-            wanted=[k for k in keys if ('spread' in k or 'handicap' in k)]
-            if not wanted:continue
+            wanted=[k for k in keys if ('spread' in k.lower() or 'handicap' in k.lower())]
+            # Never erase a discovered fixture simply because PropLine has no
+            # handicap key/price yet. The daily inventory must expose that gap.
+            if not wanted:
+                errors.append(f'{sk}:{eid}:VOLLEY_HANDICAP_MARKET_MISSING:{home} vs {away}')
+                volley.append({'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':[],'rows':[],'market_gap':'HANDICAP_NOT_OFFERED'})
+                continue
             odds=get(f'/sports/{sk}/events/{eid}/odds?markets={",".join(wanted)}')
             rows=pair_devig(summarize(market_rows(odds,set(wanted))))
             for r in rows:r['family']=family(r,'volleyball')
-            if rows: volley.append({'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':rows})
+            if not rows:
+                errors.append(f'{sk}:{eid}:VOLLEY_HANDICAP_ODDS_MISSING:{home} vs {away}')
+            volley.append({'sport':sk,'league':title,'event_id':eid,'home':home,'away':away,'available':keys,'wanted':wanted,'rows':rows,'market_gap':None if rows else 'HANDICAP_UNPRICED'})
         except Exception as ex:errors.append(f'{sk}:{eid}:{ex}')
 
 # Selection policy is persisted with every scan so downstream model/admin cannot silently revert to first-found-market logic.
