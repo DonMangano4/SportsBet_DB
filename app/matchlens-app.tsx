@@ -119,7 +119,9 @@ const teamLogos: Record<string, string> = {
   "Manchester City":"https://assets.football-logos.cc/logos/england/700x700/manchester-city.73ad38e1.png",
   "Sunderland":"https://resources.premierleague.com/premierleague/badges/100/t56.png",
   "Elche CF":"https://assets.football-logos.cc/logos/spain/700x700/elche.991f1992.png",
-  "Real Madrid":"https://assets.football-logos.cc/logos/spain/700x700/real-madrid.81d3d699.png",
+  "Real Madrid":"/club-logos/real-madrid.svg",
+  "RB Leipzig":"/club-logos/rb-leipzig.svg",
+  "Shakhtar Donetsk":"/club-logos/shakhtar-donetsk.svg",
   "FC Arouca":"https://assets.football-logos.cc/logos/portugal/700x700/arouca.06d468a7.png",
   "FC Barcelona":"https://assets.football-logos.cc/logos/spain/700x700/barcelona.470254ee.png",
   "Juventus FC":"https://assets.football-logos.cc/logos/italy/700x700/juventus.35f443cb.png",
@@ -187,6 +189,8 @@ const teamLogos: Record<string, string> = {
   "Arsenal":"https://commons.wikimedia.org/wiki/Special:FilePath/Arsenal%20FC.svg",
 };
 const volleyTeamCountryCodes: Record<string, string> = {
+  "Lublin": "pl",
+  "Trefl Gdańsk": "pl",
   "Tourcoing": "fr",
   "Narbonne": "fr",
   "Padova (F)": "it",

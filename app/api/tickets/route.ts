@@ -1207,6 +1207,87 @@ async function importSettledU1(owner: string) {
 }
 
 
+async function importSettledU2(owner: string) {
+  const importKey = "settled-u2-2026-10-21-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-21",
+  "ticketDate": "2026-10-21",
+  "title": "Combiné U2",
+  "sport": "Multi-sports",
+  "status": "lost",
+  "totalOdds": 2.42,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Uvini 2 perdu · 1/3 sélections validées · cote finale confirmée 2,42 · mise habituelle 50 € · retour 0 € · perte nette 50 €. Résultats communiqués par Anthony dans le chat : Lublin 3–0, deux cartons jaunes sur Real–Leipzig, Inter 1–0. Fin de la série U après une victoire.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Ligue des champions",
+      "eventName": "Real Madrid – RB Leipzig",
+      "marketType": "Cartons match",
+      "direction": "Plus de",
+      "line": 2.5,
+      "selectionLabel": "Plus de 2,5 cartons dans le match",
+      "odds": 1.35,
+      "status": "lost",
+      "score": "2 cartons jaunes",
+      "referee": "István Kovács · 4,63 cartons/match",
+      "rationale": "✕ Perdu : deux cartons jaunes au total, trois étaient requis. Résultat communiqué par Anthony. Arbitre et ratio historique repris de l’analyse avant match."
+    },
+    {
+      "sport": "Volley",
+      "league": "PlusLiga · Pologne",
+      "eventName": "Lublin – Trefl Gdańsk",
+      "marketType": "Handicap sets",
+      "direction": "Handicap",
+      "line": -1.5,
+      "selectionLabel": "Lublin −1,5 set",
+      "odds": 1.45,
+      "status": "won",
+      "score": "3-0",
+      "rationale": "✓ Gagné : Lublin remporte le match 3–0 et couvre le handicap de −1,5 set. Résultat communiqué par Anthony."
+    },
+    {
+      "sport": "Football",
+      "league": "Ligue des champions",
+      "eventName": "Inter Milan – Shakhtar Donetsk",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.24,
+      "status": "lost",
+      "score": "1-0",
+      "rationale": "✕ Perdu : un seul but au total, deux étaient requis. Résultat communiqué par Anthony. La victoire de l’Inter ne valide pas le marché de buts."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("U2 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'lost', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("UPDATE selections SET referee = ? WHERE ticket_id = ? AND sort_order = 0").bind(input.selections[0].referee, ticket.id));
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1266,6 +1347,7 @@ export async function GET() {
   await importSettledT2(owner);
   await importSettledT3(owner);
   await importSettledU1(owner);
+  await importSettledU2(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
