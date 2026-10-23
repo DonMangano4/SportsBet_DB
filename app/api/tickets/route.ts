@@ -1288,6 +1288,138 @@ async function importSettledU2(owner: string) {
   await env.DB.batch(updates);
 }
 
+async function importSettledV1(owner: string) {
+  const importKey = "settled-v1-2026-10-22-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-22",
+  "ticketDate": "2026-10-22",
+  "title": "Combiné V1",
+  "sport": "Football",
+  "status": "lost",
+  "totalOdds": 2.01,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Vini Jr 1 perdu · 1/2 sélections validées · cote confirmée 2,01 · mise habituelle 50 € · perte nette 50 €. Résultats communiqués par Anthony : Juventus 2–2, Milan battu 0–3 avec une expulsion à la 28e minute. Ticket final confirmé, fin de la série V.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Europa League",
+      "eventName": "Juventus FC – Stade Rennais",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Juventus FC +1,5 but",
+      "odds": 1.47,
+      "status": "won",
+      "score": "2-2",
+      "rationale": "✓ Gagné : la Juventus marque deux buts et atteint le seuil demandé. Score final 2–2 communiqué par Anthony. Le pari portait sur ses buts, pas sur sa victoire."
+    },
+    {
+      "sport": "Football",
+      "league": "Europa League",
+      "eventName": "AC Milan – AFC Bournemouth",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 0.5,
+      "selectionLabel": "AC Milan +0,5 but",
+      "odds": 1.37,
+      "status": "lost",
+      "score": "0-3",
+      "rationale": "✕ Perdu : Milan ne marque pas lors de sa défaite 0–3. Anthony signale une expulsion milanaise à la 28e minute, fait de match ayant dégradé le contexte offensif."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("V1 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'lost', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
+async function importSettledW1(owner: string) {
+  const importKey = "settled-w1-2026-10-23-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-23",
+  "ticketDate": "2026-10-23",
+  "title": "Combiné W1",
+  "sport": "Multi-sports",
+  "status": "won",
+  "totalOdds": 2.19,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Willian 1 gagnant · 2/2 sélections validées · cote affichée confirmée 2,19 (produit des cotes 2,1875) · mise habituelle 50 €. Stuttgart marque deux buts malgré sa défaite 2–3 ; Frýdek-Místek gagne 3–1 et couvre −1,5 set. Résultats communiqués par Anthony. Première victoire de la série W.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Bundesliga",
+      "eventName": "VfB Stuttgart – Borussia Mönchengladbach",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "VfB Stuttgart +1,5 but",
+      "odds": 1.25,
+      "status": "won",
+      "score": "2-3",
+      "rationale": "✓ Gagné : Stuttgart inscrit deux buts, ce qui valide le plus de 1,5 but d’équipe malgré la défaite 2–3. Résultat communiqué par Anthony."
+    },
+    {
+      "sport": "Volley",
+      "league": "Extraliga féminine · Tchéquie",
+      "eventName": "Frýdek-Místek (F) – České Budějovice (F)",
+      "marketType": "Handicap sets",
+      "direction": "Handicap",
+      "line": -1.5,
+      "selectionLabel": "Frýdek-Místek (F) −1,5 set",
+      "odds": 1.75,
+      "status": "won",
+      "score": "3-1",
+      "rationale": "✓ Gagné : Frýdek-Místek remporte le match 3–1, soit deux sets d’écart, et couvre le handicap −1,5 set. Résultat communiqué par Anthony."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("W1 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1348,6 +1480,8 @@ export async function GET() {
   await importSettledT3(owner);
   await importSettledU1(owner);
   await importSettledU2(owner);
+  await importSettledV1(owner);
+  await importSettledW1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
