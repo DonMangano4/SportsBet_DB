@@ -91,3 +91,7 @@ Ticket W1 confirmé joué par l'utilisateur : double mixte Betano, Stuttgart–B
 
 ## W2 — 24 octobre 2026 — placé, en attente des résultats
 L'utilisateur confirme explicitement « C'est joué » pour le triple Betano figurant sur sa capture : Karlovarsko–Dukla Liberec, Karlovarsko handicap sets -1.5 @1.47 ; Portsmouth–Millwall, plus de 1.5 but dans le match @1.32 ; RB Leipzig–SV Elversberg, RB Leipzig plus de 1.5 but équipe @1.28. Cote combinée affichée Betano @2.48. Statut EN COURS ; aucune issue présumée. La dernière capture avant placement indiquait 0.00 EUR ; mise effectivement placée NON CONFIRMÉE, malgré la mise habituelle de 50 EUR. À titre de simulation uniquement, 50 EUR × 2.48 = 124 EUR de retour et +74 EUR de profit. Les prix sont issus de la capture Betano. Ne pas déclarer la base live ou la page d'accueil synchronisées sur la seule base de cette note.
+
+
+## W3 — 25 octobre 2026 — confirmé joué
+L'utilisateur confirme W3 « validé comme d'habitude » : mise habituelle 50 EUR, statut EN COURS. Triple Betano selon les cotes transmises : Inter–Fiorentina Inter plus de 1.5 but équipe @1.34 ; Marseille–Le Havre Marseille plus de 1.5 but équipe @1.45 ; Genoa–Venezia plus de 1.5 but dans le match @1.33. Cote calculée 1.34×1.45×1.33=2.58419, soit environ @2.58 ; cote combinée effectivement affichée au placement non communiquée. À @2.58 : retour potentiel 129 EUR et profit potentiel 79 EUR. Résultats non encore communiqués, ne pas clôturer avant vérification. Ce document ne garantit pas synchronisation avec API/site MatchLens.
