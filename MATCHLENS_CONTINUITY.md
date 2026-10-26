@@ -99,3 +99,7 @@ L'utilisateur confirme W3 « validé comme d'habitude » : mise habituelle 50 EU
 
 ## Clôture W3 — 25 octobre 2026 — résultats communiqués par utilisateur
 W3 PERDANT, mise 50 EUR, résultat net -50 EUR. Inter–Fiorentina 2-1 : Inter plus de 1.5 but équipe @1.34 GAGNANT. Marseille–Le Havre 4-3 : Marseille plus de 1.5 but équipe @1.45 GAGNANT. Genoa–Venezia 1-0 : plus de 1.5 but match @1.33 PERDANT. Résultats déclarés par l'utilisateur, non présentés comme vérification officielle indépendante. Leçon : le troisième choix Genoa avait été signalé comme fragile, sans avantage probabiliste fiable démontré ; ne pas compléter mécaniquement un triple pour atteindre une cote cible. W3 est clôturé comme perdant dans ce suivi documentaire, sans présumer de la synchronisation du site MatchLens.
+
+
+## X1 — 26 octobre 2026 — confirmé joué, résultats en attente
+L'utilisateur confirme explicitement « X1 VALIDÉ » pour son dernier triple Betano : Séville–Osasuna plus de 1.5 but dans le match @1.42 ; Walsall–Salford Walsall plus de 0.5 but équipe @1.32 ; PSG–Lyon PSG plus de 1.5 but équipe @1.28. Cote combinée affichée @2.39. Statut EN COURS. Dernière capture avant placement indiquait 0 EUR ; mise réelle non encore confirmée (mise habituelle 50 EUR). À 50 EUR, retour potentiel 119.50 EUR, profit potentiel +69.50 EUR. Ne pas présumer des résultats ni de la synchronisation de la base live MatchLens.
