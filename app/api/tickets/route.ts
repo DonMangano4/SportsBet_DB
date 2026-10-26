@@ -1420,6 +1420,164 @@ async function importSettledW1(owner: string) {
   await env.DB.batch(updates);
 }
 
+async function importSettledW2(owner: string) {
+  const importKey = "settled-w2-2026-10-24-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-24",
+  "ticketDate": "2026-10-24",
+  "title": "Combiné W2",
+  "sport": "Multi-sports",
+  "status": "won",
+  "totalOdds": 2.48,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Willian 2 gagnant · 3/3 sélections validées · cote confirmée 2,48 · mise habituelle 50 € · retour de référence 124 € · bénéfice net 74 €. Ticket final joué, résultats communiqués par Anthony. Deuxième victoire de la série W.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Bundesliga",
+      "eventName": "RB Leipzig – SV Elversberg",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "RB Leipzig +1,5 but",
+      "odds": 1.28,
+      "status": "won",
+      "score": "4-0",
+      "rationale": "✓ Gagné : Leipzig marque quatre buts et dépasse les deux buts requis. Score final communiqué par Anthony."
+    },
+    {
+      "sport": "Football",
+      "league": "Championship",
+      "eventName": "Portsmouth – Millwall FC",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.32,
+      "status": "won",
+      "score": "2-1",
+      "rationale": "✓ Gagné : trois buts au total, pour un minimum requis de deux. Score final communiqué par Anthony."
+    },
+    {
+      "sport": "Volley",
+      "league": "Extraliga masculine · Tchéquie",
+      "eventName": "Karlovarsko – Dukla Liberec",
+      "marketType": "Handicap sets",
+      "direction": "Handicap",
+      "line": -1.5,
+      "selectionLabel": "Karlovarsko −1,5 set",
+      "odds": 1.47,
+      "status": "won",
+      "score": "3-0",
+      "rationale": "✓ Gagné : Karlovarsko s’impose 3–0 et couvre le handicap −1,5 set. Résultat communiqué par Anthony."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("W2 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
+async function importSettledW3(owner: string) {
+  const importKey = "settled-w3-2026-10-25-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-25",
+  "ticketDate": "2026-10-25",
+  "title": "Combiné W3",
+  "sport": "Football",
+  "status": "lost",
+  "totalOdds": 2.58,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Willian 3 perdu · 2/3 sélections validées · cote affichée 2,58 · mise habituelle 50 € · perte nette 50 €. Inter et Marseille valident leurs buts d’équipe ; Genoa–Venezia reste à 1–0, en dessous des deux buts requis. Résultats communiqués par Anthony. Fin de la série W après deux victoires.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "Inter Milan – AC Fiorentina",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Inter Milan +1,5 but",
+      "odds": 1.34,
+      "status": "won",
+      "score": "2-1",
+      "rationale": "✓ Gagné : l’Inter marque deux buts et valide le plus de 1,5 but d’équipe. Score final communiqué par Anthony."
+    },
+    {
+      "sport": "Football",
+      "league": "Ligue 1",
+      "eventName": "Olympique Marseille – Le Havre AC",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Olympique Marseille +1,5 but",
+      "odds": 1.45,
+      "status": "won",
+      "score": "4-3",
+      "rationale": "✓ Gagné : Marseille inscrit quatre buts, au-delà des deux buts requis. Score final communiqué par Anthony."
+    },
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "Genoa CFC – Venezia FC",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.33,
+      "status": "lost",
+      "score": "1-0",
+      "rationale": "✕ Perdu : un seul but au total, deux étaient requis. La victoire de Genoa ne valide pas ce marché de buts match. Score final communiqué par Anthony."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("W3 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'lost', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1482,6 +1640,8 @@ export async function GET() {
   await importSettledU2(owner);
   await importSettledV1(owner);
   await importSettledW1(owner);
+  await importSettledW2(owner);
+  await importSettledW3(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
