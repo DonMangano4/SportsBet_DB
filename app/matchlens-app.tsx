@@ -377,6 +377,15 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
     currentWinStreak++;
   }
   const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : -1), 0);
+  const settledStake = settled.length * 50;
+  const realizedNet = settled.reduce((total, ticket) => total + (ticket.status === "won" ? (Number(ticket.total_odds) - 1) * 50 : -50), 0);
+  const realizedRoi = settledStake ? (realizedNet / settledStake) * 100 : 0;
+  const byTicketSize = [2, 3, 4].map((size) => {
+    const group = settled.filter((ticket) => size === 4 ? ticket.selections.length >= 4 : ticket.selections.length === size);
+    const wins = group.filter((ticket) => ticket.status === "won").length;
+    const net = group.reduce((total, ticket) => total + (ticket.status === "won" ? (Number(ticket.total_odds) - 1) * 50 : -50), 0);
+    return { label: size === 4 ? "4+ sélections" : size === 2 ? "Doubles" : "Triples", count: group.length, wins, net };
+  });
   const startingCapital = 150;
   const fixedStake = 50;
   const projectedCapital = startingCapital + ticketUnits * fixedStake;
@@ -485,6 +494,16 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
           <section className="tracking-banner">
             <div className="tracking-capital"><span className="eyebrow">SUIVI DEPUIS AOÛT 2026</span><h2><em>{formatMoney(startingCapital)}</em> au départ</h2><p>Trois réserves de 50 €, avec une mise fixe de 50 € par combiné.</p><div className="capital-balance"><strong>{formatMoney(projectedCapital)} <small>capital théorique actuel</small></strong><strong className={theoreticalProfit >= 0 ? "positive" : "negative"}>{theoreticalProfit >= 0 ? "+" : ""}{formatMoney(theoreticalProfit)} <small>bénéfice théorique actuel</small></strong></div><small className="disclaimer">Projection fondée sur les résultats enregistrés. Les performances passées ne garantissent pas les résultats futurs.</small></div>
             <div className="tracking-metrics"><article><span>Série gagnante</span><strong>{currentWinStreak}</strong><small>record {visibleWinStreak}</small></article><article><span>Forme · 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} terminés</small></article><article className={currentLossStreak >= 2 ? "alert" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>maximum {maxLossStreak}</small></article></div>
+          </section>
+          <section className="glass-card" aria-label="Bilan des combinés enregistrés">
+            <div className="section-head"><div><span className="eyebrow">BILAN DES TICKETS CLÔTURÉS</span><h3>Performance réelle des sélections</h3></div><button onClick={() => setView("stats")}>Statistiques détaillées</button></div>
+            <div className="kpi-grid stats-kpi">
+              <article><span>Résultat net théorique</span><strong className={realizedNet >= 0 ? "positive" : "negative"}>{realizedNet >= 0 ? "+" : ""}{formatMoney(realizedNet)}</strong><small>{settled.length} tickets clôturés · 50 € par ticket</small></article>
+              <article><span>ROI théorique</span><strong>{realizedRoi >= 0 ? "+" : ""}{realizedRoi.toFixed(1).replace(".", ",")}%</strong><small>Sur {formatMoney(settledStake)} de mises supposées</small></article>
+              <article><span>Objectif 5 victoires</span><strong>{currentWinStreak}/5</strong><small>Record enregistré : {visibleWinStreak}</small></article>
+            </div>
+            <div className="stat-table"><div className="stat-row head"><span>Format</span><span>Tickets</span><span>Gagnés</span><span>Résultat net</span><span>Réussite</span></div>{byTicketSize.map((group) => <div className="stat-row" key={group.label}><span>{group.label}</span><span>{group.count}</span><span>{group.wins}</span><span className={group.net >= 0 ? "positive" : "negative"}>{group.net >= 0 ? "+" : ""}{formatMoney(group.net)}</span><span>{group.count ? Math.round(group.wins / group.count * 100) : 0}%</span></div>)}</div>
+            <small className="disclaimer">Calcul indicatif à mise fixe de 50 € et aux cotes enregistrées. Les tickets non publiés ou absents de la base ne sont pas comptabilisés. Une série gagnante ne démontre pas une valeur prédictive.</small>
           </section>
           {current && <section className="glass-card current-ticket">
             <div className="section-head"><div><span className="eyebrow"><Clock3 size={14} /> COMBINÉ DU JOUR</span><h3 className="ticket-name"><FileText size={19} />{displayTicketTitle(current.title, current.ticket_date)}</h3></div><strong className="odds">{formatOdds(current.total_odds)}</strong></div>
