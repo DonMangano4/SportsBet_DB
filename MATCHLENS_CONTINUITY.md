@@ -107,3 +107,7 @@ L'utilisateur confirme explicitement « X1 VALIDÉ » pour son dernier triple Be
 
 ## Clôture X1 — résultats communiqués le 27 octobre 2026
 X1 GAGNANT selon les résultats rapportés par l'utilisateur : Séville–Osasuna 2-0, plus de 1.5 but match @1.42 GAGNANT ; Walsall–Salford 2-4, Walsall plus de 0.5 but équipe @1.32 GAGNANT ; PSG–Lyon 2-0, PSG plus de 1.5 but équipe @1.28 GAGNANT. Cote combinée affichée Betano @2.39. Mise réelle toujours non confirmée explicitement : 50 EUR est la mise habituelle et non une preuve de règlement. Si mise 50 EUR, retour 119.50 EUR et bénéfice net +69.50 EUR. Leçon : évaluer le seuil de buts d'équipe, non le résultat de victoire/défaite ; Walsall marque deux buts malgré la défaite. Résultats fournis par l'utilisateur, sans vérification officielle indépendante. Suivi documentaire uniquement, ne pas présumer de la mise à jour de la base du site.
+
+
+## Confirmation mise X1 — 27 octobre 2026
+L'utilisateur répond « Toujours » à la demande de confirmation de la mise de 50 EUR : mise X1 CONFIRMÉE 50 EUR. X1 gagnant à la cote combinée Betano affichée @2.39 : retour 119.50 EUR, bénéfice net +69.50 EUR. Conserver la mise habituelle à 50 EUR sans augmentation automatique. Ne pas présumer que le site live est synchronisé.
