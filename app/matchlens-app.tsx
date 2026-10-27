@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Ban, BarChart3, BookOpen, CalendarDays, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { monthlyProfitData, recentSettledTickets } from "@/lib/ticket-history";
+import { ticketPerformance } from "@/lib/ticket-performance";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
 type Selection = { id: number; sport: string; league?: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[] };
@@ -45,7 +46,6 @@ const noBetDays = [
   { date: "2026-10-04", reason: "Journée pas assez riche." },
   { date: "2026-10-08", reason: "Journée pas assez riche." },
   { date: "2026-10-09", reason: "Journée pas assez riche." },
-  { date: "2026-10-11", reason: "Journée pas assez riche." },
 ];
 const countryFlags: Record<string, string> = { England:"🇬🇧", Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", France:"🇫🇷", Germany:"🇩🇪", Italy:"🇮🇹", Spain:"🇪🇸", Portugal:"🇵🇹", Belgium:"🇧🇪", Netherlands:"🇳🇱", Denmark:"🇩🇰", Austria:"🇦🇹", Turkey:"🇹🇷", Switzerland:"🇨🇭", Sweden:"🇸🇪", Norway:"🇳🇴", Europe:"🇪🇺", "Saudi Arabia":"🇸🇦" };
 const footballLogoSource = "football-logos.cc";
@@ -61,12 +61,17 @@ const nationalTeamCodes: Record<string, string> = {
   Israël: "il", Israel: "il", Italie: "it", Italy: "it", Kosovo: "xk", Lettonie: "lv", Latvia: "lv",
   Liechtenstein: "li", Lituanie: "lt", Lithuania: "lt", Luxembourg: "lu", Macédoine: "mk", "Macédoine du Nord": "mk",
   Malte: "mt", Malta: "mt", Moldavie: "md", Moldova: "md", Monténégro: "me", Montenegro: "me",
+  Kazakhstan: "kz", Kazakstan: "kz",
   Norvège: "no", Norway: "no", "Pays-Bas": "nl", Netherlands: "nl", "Pays de Galles": "gb-wls", Wales: "gb-wls",
   Pologne: "pl", Poland: "pl", Portugal: "pt", Roumanie: "ro", Romania: "ro", Serbie: "rs", Serbia: "rs",
   Slovaquie: "sk", Slovakia: "sk", Slovénie: "si", Slovenia: "si", Suède: "se", Sweden: "se",
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "CA Osasuna":"/club-logos/ca-osasuna.svg",
+  "Walsall FC":"/club-logos/walsall-fc.svg",
+  "Salford City":"/club-logos/salford-city.svg",
+  "Olympique Lyonnais":"/club-logos/olympique-lyonnais.svg",
   "SV Elversberg":"/club-logos/sv-elversberg.svg",
   "Le Havre AC":"/club-logos/le-havre-ac.svg",
   "SK Slavia Praha":"/club-logos/sk-slavia-praha.svg",
@@ -161,7 +166,7 @@ const teamLogos: Record<string, string> = {
   "SL Benfica":"/club-logos/sl-benfica.svg",
   "Middlesbrough FC":"https://assets.football-logos.cc/logos/england/700x700/middlesbrough.8e803a82.png",
   "Millwall FC":"/club-logos/millwall-fc.svg",
-  "Paris Saint-Germain":"https://assets.football-logos.cc/logos/france/700x700/paris-saint-germain.a1c91d55.png",
+  "Paris Saint-Germain":"/club-logos/paris-saint-germain.svg",
   "RSC Anderlecht":"https://assets.football-logos.cc/logos/belgium/700x700/anderlecht.6c79b99b.png",
   "KRC Genk":"https://assets.football-logos.cc/logos/belgium/700x700/genk.c1ec310d.png",
   "KV Kortrijk":"https://assets.football-logos.cc/logos/belgium/700x700/kortrijk.4bdae7b4.png",
@@ -188,10 +193,20 @@ const teamLogos: Record<string, string> = {
   "CA Lanús":"https://w7.pngwing.com/pngs/237/503/png-transparent-club-atletico-lanus-superliga-argentina-de-futbol-logo-football-text-logo-sports.png",
   "Estudiantes de La Plata":"https://www.vhv.rs/dpng/d/609-6098279_estudiantes-de-la-plata-logo-vector-logo-estudiantes.png",
   "Botafogo":"https://commons.wikimedia.org/wiki/Special:FilePath/Botafogo%20de%20Futebol%20e%20Regatas%20logo.svg",
-  "Vasco da Gama":"https://commons.wikimedia.org/wiki/Special:FilePath/CR%20Vasco%20da%20Gama%20logo.svg",
-  "FC Augsburg":"https://commons.wikimedia.org/wiki/Special:FilePath/FC%20Augsburg%20logo.svg",
-  "Parme":"https://commons.wikimedia.org/wiki/Special:FilePath/Parma%20Calcio%201913%20logo.svg",
-  "Arsenal":"https://commons.wikimedia.org/wiki/Special:FilePath/Arsenal%20FC.svg",
+  "Vasco da Gama":"https://www.futbox.com/img/v1/726/cc3/b58/687/937b4674a11d4ec6e293_zoom.png",
+  "FC Augsburg":"/club-logos/fc-augsburg.svg",
+  "SC Freiburg":"/club-logos/sc-freiburg.svg",
+  "FC Schalke 04":"/club-logos/fc-schalke-04.svg",
+  "Vitória Guimarães":"/club-logos/vitoria-guimaraes.svg",
+  "Parme":"https://cdn.prod.website-files.com/68f550992570ca0322737dc2/68f591c871c3891858936f5c_parma-footballlogos-org.png",
+  "Arsenal":"https://resources.premierleague.com/premierleague/badges/100/t3.png",
+  "Levante UD":"/club-logos/levante-ud.svg",
+  "Sevilla FC":"/club-logos/sevilla-fc.svg",
+  "Coventry City":"https://commons.wikimedia.org/wiki/Special:FilePath/Coventry%20City%20FC%20logo.svg",
+  "Newcastle United":"https://resources.premierleague.com/premierleague/badges/100/t4.png",
+  "Birmingham City":"/club-logos/birmingham-city.svg",
+  "Preston North End":"/club-logos/preston-north-end.svg",
+  "Viking FK":"https://commons.wikimedia.org/wiki/Special:FilePath/Viking%20FK%20logo.svg",
 };
 const volleyTeamCountryCodes: Record<string, string> = {
   "Karlovarsko": "cz",
@@ -209,7 +224,34 @@ const volleyTeamCountryCodes: Record<string, string> = {
   "KPS Płock": "pl",
   "KPS Plock": "pl",
   "Kangasala": "fi",
+  "Radom": "pl",
+  "Wrocław": "pl",
 };
+const clubCountryCodes: Record<string, string> = {
+  "Al-Diriyah":"sa", "Al-Fayha":"sa", "Al-Hazem":"sa", "Al-Ittihad FC":"sa", "Al-Khaleej":"sa", "NEOM SC":"sa",
+  "Başakşehir":"tr", "Erzurumspor":"tr", "Estoril Praia":"pt", "Rayo Vallecano":"es",
+  "SC Paderborn":"de", "SV Elversberg":"de", "Sparta Rotterdam":"nl", "Willem II":"nl",
+  "SpVgg Greuther Fürth":"de", "1. FC Magdeburg":"de",
+  "Anioły Toruń":"pl", "Anioly Torun":"pl", "KPS Płock":"pl", "KPS Plock":"pl", "Kangasala":"fi",
+  "Levante UD":"es", "Sevilla FC":"es", "Torino FC":"it", "Udinese Calcio":"it",
+  "Coventry City":"gb-eng", "Newcastle United":"gb-eng", "Birmingham City":"gb-eng", "Preston North End":"gb-eng", "Viking FK":"no",
+};
+function leagueCountryCode(league?: string) {
+  if (!league) return undefined;
+  if (/Bundesliga/i.test(league)) return "de";
+  if (/Pologne/i.test(league)) return "pl";
+  if (/Finlande/i.test(league)) return "fi";
+  if (/Liga Portugal/i.test(league)) return "pt";
+  if (/Premier|Championship/i.test(league)) return "gb-eng";
+  if (/Serie A|Coppa Italia/i.test(league)) return "it";
+  if (/La Liga/i.test(league)) return "es";
+  if (/Eredivisie/i.test(league)) return "nl";
+  if (/Ligue 1/i.test(league)) return "fr";
+  if (/Süper Lig/i.test(league)) return "tr";
+  if (/Saudi/i.test(league)) return "sa";
+  if (/Jupiler/i.test(league)) return "be";
+  return undefined;
+}
 const blankSelection = (): DraftSelection => ({ sport: "Football", league: "Toutes", eventName: "", teamChoice: "Les deux", marketType: "Buts équipe", direction: "Plus de", line: "1.5", selectionLabel: "", odds: "", referee: "", refereeRate: "", rationale: "" });
 const isCardMarket = (market: string) => /carton/i.test(market);
 
@@ -217,6 +259,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value + "T12:00:00"));
 }
 function formatOdds(value: number) { return Number(value).toFixed(2).replace(".", ","); }
+function formatPerformanceMoney(value: number) { return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value); }
 function formatMoney(value: number) { return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value); }
 function nextSeriesLetter(value: string) {
   const chars = value.toUpperCase().split("");
@@ -271,7 +314,8 @@ function leagueFlag(league?: string) {
 }
 function selectionOutcome(selection: Selection) {
   if (isCardMarket(selection.market_type)) {
-    const cardCount = selection.rationale?.match(/(?:reçu|atteint|avec|produit|distribué|eu|total(?: de)?)\s*(\d+)\s*cartons?/i)?.[1]
+    const cardCount = selection.score?.match(/(?:·|avec|total(?: de)?)\s*(\d+)\s*cartons?/i)?.[1]
+      ?? selection.rationale?.match(/(?:reçu|atteint|avec|produit|distribué|eu|total(?: de)?)\s*(\d+)\s*cartons?/i)?.[1]
       ?? selection.rationale?.match(/(\d+)\s*cartons?/i)?.[1];
     if (cardCount) return `${cardCount} carton${cardCount === "1" ? "" : "s"}`;
   }
@@ -284,24 +328,45 @@ function teamsFromSelection(selection: Selection) {
   const teams = selection.event_name.split(/\s+[–-]\s+/).map((team) => team.trim()).filter(Boolean);
   return teams.length ? teams : [selection.event_name];
 }
-function ClubLogo({ team }: { team: string }) {
+function ClubLogo({ team, countryCode }: { team: string; countryCode?: string }) {
   const [failed, setFailed] = useState(false);
   const initials = team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3);
+  if (failed && countryCode) return <img className="country-flag-direct" src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} />;
   if (failed) return <span className="team-crest-fallback" title={team}>{initials}</span>;
-  return <span className="team-logo-wrap"><img src={teamLogos[team]} alt={`Écusson ${team}`} title={team} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} /></span>;
+  return <span className={`team-logo-wrap ${/Juventus/i.test(team) ? "logo-white-backdrop" : ""}`}><img src={teamLogos[team]} alt={`Écusson ${team}`} title={team} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} /></span>;
 }
 function TeamLogos({ selection, compact = false }: { selection: Selection; compact?: boolean }) {
   const teams = teamsFromSelection(selection).slice(0, 2);
   const isVolley = selection.sport === "Volley" || selection.sport === "Volleyball";
+  if (isVolley) {
+    const nationalCodes = teams.map((team) => {
+      const normalizedTeam = team.replace(/\s+\((?:F|H)\)$/i, "").trim();
+      return nationalTeamCodes[normalizedTeam];
+    });
+    if (nationalCodes.every(Boolean)) {
+      return <span className={`team-logos national-flags ${teams.length > 1 ? "paired" : "volley-country"}`} aria-label={`Drapeaux ${teams.join(" et ")}`}>
+        {teams.map((team, index) => <img className="country-flag-direct" key={team} src={`/flags/${nationalCodes[index]}.svg`} alt={`Drapeau ${team}`} title={team} />)}
+      </span>;
+    }
+    const countryCode = teams.map((team) => volleyTeamCountryCodes[team] || clubCountryCodes[team]).find(Boolean) || leagueCountryCode(selection.league);
+    return <span className="team-logos volley-country" aria-label={countryCode ? `Drapeau du championnat · ${teams.join(" – ")}` : `Volleyball · ${teams.join(" – ")}`}>
+      {countryCode ? <img className="country-flag-direct" src={`/flags/${countryCode}.svg`} alt="Drapeau du championnat" title={teams.join(" – ")} /> : <span className="team-crest-fallback country-crest" title={teams.join(" – ")}><Volleyball size={compact ? 19 : 21} /></span>}
+    </span>;
+  }
+  const competitionCountry = leagueCountryCode(selection.league);
+  const forceCompetitionFlag = /SpVgg Greuther Fürth\s+[–-]\s+1\. FC Magdeburg/i.test(selection.event_name);
+  if (forceCompetitionFlag) return <span className="team-logos volley-country" aria-label="Drapeau du championnat allemand"><img className="country-flag-direct" src="/flags/de.svg" alt="Drapeau allemand" title="2. Bundesliga" /></span>;
   return <span className={`team-logos ${teams.length > 1 ? "paired" : ""}`} aria-label={`Écussons ${teams.join(" et ")} · source ${footballLogoSource}`}>
     {teams.map((team) => {
       const normalizedTeam = team.replace(/\s+\((?:F|H)\)$/i, "").trim();
-      const countryCode = nationalTeamCodes[normalizedTeam] || (isVolley ? volleyTeamCountryCodes[team] : undefined);
+      const countryCode = nationalTeamCodes[normalizedTeam];
       return countryCode
-      ? <img className="country-flag-direct" key={team} src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} referrerPolicy="no-referrer" />
+      ? <img className="country-flag-direct" key={team} src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} />
       : teamLogos[team]
-      ? <ClubLogo key={team} team={team} />
-      : <span className={`team-crest-fallback ${isVolley ? "country-crest" : ""}`} key={team} title={team}>{isVolley ? <Volleyball size={compact ? 17 : 18} /> : team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3)}</span>})}
+      ? <ClubLogo key={team} team={team} countryCode={clubCountryCodes[team] || competitionCountry} />
+      : (clubCountryCodes[team] || competitionCountry)
+      ? <img className="country-flag-direct" key={team} src={`/flags/${clubCountryCodes[team] || competitionCountry}.svg`} alt={`Drapeau ${team}`} title={team} />
+      : <span className="team-crest-fallback" key={team} title={team}>{team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3)}</span>})}
   </span>;
 }
 function parseCsv(text: string): CalendarMatch[] {
@@ -377,16 +442,12 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
     currentWinStreak++;
   }
   const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : -1), 0);
-  const settledStake = settled.length * 50;
-  const realizedNet = settled.reduce((total, ticket) => total + (ticket.status === "won" ? (Number(ticket.total_odds) - 1) * 50 : -50), 0);
-  const realizedRoi = settledStake ? (realizedNet / settledStake) * 100 : 0;
-  const byTicketSize = [2, 3, 4].map((size) => {
-    const group = settled.filter((ticket) => size === 4 ? ticket.selections.length >= 4 : ticket.selections.length === size);
-    const wins = group.filter((ticket) => ticket.status === "won").length;
-    const net = group.reduce((total, ticket) => total + (ticket.status === "won" ? (Number(ticket.total_odds) - 1) * 50 : -50), 0);
-    return { label: size === 4 ? "4+ sélections" : size === 2 ? "Doubles" : "Triples", count: group.length, wins, net };
-  });
   const startingCapital = 150;
+  const performance = ticketPerformance(tickets);
+  const settledStake = performance.stake;
+  const realizedNet = performance.net;
+  const realizedRoi = performance.roi;
+  const byTicketSize = performance.bySize;
   const fixedStake = 50;
   const projectedCapital = startingCapital + ticketUnits * fixedStake;
   const theoreticalProfit = projectedCapital - startingCapital;
@@ -477,7 +538,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
       <div className={`backdrop backdrop-${view}`} />
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand"><div className="brand-mark"><ScanSearch size={25} /></div><div><strong>MatchLens</strong><span>Data sportive</span></div></div>
-        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}<a href="/v2-data" style={{display:"flex",alignItems:"center",gap:13,padding:"12px 13px",color:"#9bdcff",textDecoration:"none",borderRadius:10,fontSize:15}}><ScanSearch size={19} /><span>Laboratoire V2</span></a></nav>
+        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}<button onClick={() => { window.location.href = "/v2-data"; }}><ScanSearch size={19} /><span>Laboratoire V2</span></button></nav>
         <div className="privacy"><ShieldCheck size={18} /><div><strong>{isAdmin ? "Administrateur" : "Membre"}</strong><span>{displayName}</span></div></div>
         <a className="signout" href="/signout-with-chatgpt?return_to=/">Se déconnecter</a>
       </aside>
@@ -495,14 +556,14 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
             <div className="tracking-capital"><span className="eyebrow">SUIVI DEPUIS AOÛT 2026</span><h2><em>{formatMoney(startingCapital)}</em> au départ</h2><p>Trois réserves de 50 €, avec une mise fixe de 50 € par combiné.</p><div className="capital-balance"><strong>{formatMoney(projectedCapital)} <small>capital théorique actuel</small></strong><strong className={theoreticalProfit >= 0 ? "positive" : "negative"}>{theoreticalProfit >= 0 ? "+" : ""}{formatMoney(theoreticalProfit)} <small>bénéfice théorique actuel</small></strong></div><small className="disclaimer">Projection fondée sur les résultats enregistrés. Les performances passées ne garantissent pas les résultats futurs.</small></div>
             <div className="tracking-metrics"><article><span>Série gagnante</span><strong>{currentWinStreak}</strong><small>record {visibleWinStreak}</small></article><article><span>Forme · 10 tickets</span><strong>{recentSuccess}%</strong><small>{recentSettled.length} terminés</small></article><article className={currentLossStreak >= 2 ? "alert" : ""}><span>Pertes consécutives</span><strong>{currentLossStreak}/2</strong><small>maximum {maxLossStreak}</small></article></div>
           </section>
-          <section className="glass-card" aria-label="Bilan des combinés enregistrés">
-            <div className="section-head"><div><span className="eyebrow">BILAN DES TICKETS CLÔTURÉS</span><h3>Performance réelle des sélections</h3></div><button onClick={() => setView("stats")}>Statistiques détaillées</button></div>
+          <section className="glass-card performance-dashboard" aria-label="Bilan des combinés enregistrés">
+            <div className="section-head"><div><span className="eyebrow">BILAN DES TICKETS CLÔTURÉS</span><h3>Tableau de bord de performance</h3></div><button onClick={() => setView("stats")}>Statistiques détaillées</button></div>
             <div className="kpi-grid stats-kpi">
-              <article><span>Résultat net théorique</span><strong className={realizedNet >= 0 ? "positive" : "negative"}>{realizedNet >= 0 ? "+" : ""}{formatMoney(realizedNet)}</strong><small>{settled.length} tickets clôturés · 50 € par ticket</small></article>
-              <article><span>ROI théorique</span><strong>{realizedRoi >= 0 ? "+" : ""}{realizedRoi.toFixed(1).replace(".", ",")}%</strong><small>Sur {formatMoney(settledStake)} de mises supposées</small></article>
-              <article><span>Objectif 5 victoires</span><strong>{currentWinStreak}/5</strong><small>Record enregistré : {visibleWinStreak}</small></article>
+              <article><span>Résultat net théorique</span><strong className={realizedNet >= 0 ? "positive" : "negative"}>{realizedNet >= 0 ? "+" : ""}{formatPerformanceMoney(realizedNet)}</strong><small>{settled.length} tickets clôturés · 50 € par ticket</small></article>
+              <article><span>ROI théorique</span><strong>{realizedRoi >= 0 ? "+" : ""}{realizedRoi.toFixed(1).replace(".", ",")}%</strong><small>Sur {formatPerformanceMoney(settledStake)} de mises supposées</small></article>
+              <article><span>Objectif 5 victoires</span><strong>{currentWinStreak}/5</strong><progress className="streak-progress" max={5} value={Math.min(currentWinStreak, 5)} aria-label="Progression vers cinq victoires consécutives" /><small>Record enregistré : {visibleWinStreak}</small></article>
             </div>
-            <div className="stat-table"><div className="stat-row head"><span>Format</span><span>Tickets</span><span>Gagnés</span><span>Résultat net</span><span>Réussite</span></div>{byTicketSize.map((group) => <div className="stat-row" key={group.label}><span>{group.label}</span><span>{group.count}</span><span>{group.wins}</span><span className={group.net >= 0 ? "positive" : "negative"}>{group.net >= 0 ? "+" : ""}{formatMoney(group.net)}</span><span>{group.count ? Math.round(group.wins / group.count * 100) : 0}%</span></div>)}</div>
+            <div className="performance-table-scroll" role="region" aria-label="Comparaison des formats de combinés" tabIndex={0}><div className="stat-table performance-table"><div className="stat-row head"><span>Format</span><span>Tickets</span><span>Gagnés</span><span>Résultat net</span><span>Réussite</span></div>{byTicketSize.map((group) => <div className="stat-row" key={group.label}><span>{group.label}</span><span>{group.count}</span><span>{group.wins}</span><span className={group.net >= 0 ? "positive" : "negative"}>{group.net >= 0 ? "+" : ""}{formatPerformanceMoney(group.net)}</span><span>{group.count ? Math.round(group.wins / group.count * 100) : 0}%</span></div>)}</div></div>
             <small className="disclaimer">Calcul indicatif à mise fixe de 50 € et aux cotes enregistrées. Les tickets non publiés ou absents de la base ne sont pas comptabilisés. Une série gagnante ne démontre pas une valeur prédictive.</small>
           </section>
           {current && <section className="glass-card current-ticket">
@@ -597,3 +658,4 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
     </main>
   );
 }
+

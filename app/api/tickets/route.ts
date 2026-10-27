@@ -1578,6 +1578,85 @@ async function importSettledW3(owner: string) {
   await env.DB.batch(updates);
 }
 
+async function importSettledX1(owner: string) {
+  const importKey = "settled-x1-2026-10-26-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-26",
+  "ticketDate": "2026-10-26",
+  "title": "Combiné X1",
+  "sport": "Football",
+  "status": "won",
+  "totalOdds": 2.39,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Xandão 1 gagnant · 3/3 sélections validées · cote Betano affichée 2,39 · mise 50 € confirmée par Anthony (« Toujours ») · retour de référence 119,50 € · bénéfice net 69,50 €. Résultats communiqués par Anthony, documentés dans MATCHLENS_CONTINUITY.md ; aucune vérification officielle indépendante prétendue. Première victoire de la série X.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "La Liga",
+      "eventName": "Sevilla FC – CA Osasuna",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.42,
+      "status": "won",
+      "score": "2-0",
+      "rationale": "✓ Gagné : deux buts au total, seuil atteint. Score final communiqué par Anthony et consigné dans le suivi X1."
+    },
+    {
+      "sport": "Football",
+      "league": "League Two",
+      "eventName": "Walsall FC – Salford City",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 0.5,
+      "selectionLabel": "Walsall FC +0,5 but",
+      "odds": 1.32,
+      "status": "won",
+      "score": "2-4",
+      "rationale": "✓ Gagné : Walsall marque deux buts malgré sa défaite 2–4. Le pari portait sur un but de Walsall, pas sur sa victoire. Résultat communiqué par Anthony."
+    },
+    {
+      "sport": "Football",
+      "league": "Ligue 1",
+      "eventName": "Paris Saint-Germain – Olympique Lyonnais",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Paris Saint-Germain +1,5 but",
+      "odds": 1.28,
+      "status": "won",
+      "score": "2-0",
+      "rationale": "✓ Gagné : le PSG marque deux buts et valide le seuil de 1,5 but d’équipe. Résultat communiqué par Anthony."
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("X1 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1642,6 +1721,7 @@ export async function GET() {
   await importSettledW1(owner);
   await importSettledW2(owner);
   await importSettledW3(owner);
+  await importSettledX1(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
