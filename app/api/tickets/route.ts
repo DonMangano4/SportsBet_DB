@@ -1657,6 +1657,72 @@ async function importSettledX1(owner: string) {
   await env.DB.batch(updates);
 }
 
+async function importSettledX2(owner: string) {
+  const importKey = "settled-x2-2026-10-27-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-27",
+  "ticketDate": "2026-10-27",
+  "title": "Combiné X2",
+  "sport": "Football",
+  "status": "won",
+  "totalOdds": 2.0448,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Xandão 2 gagnant · 2/2 sélections validées · mise habituelle 50 € · cote affichée 2,04, produit exact 1,44 × 1,42 = 2,0448 · retour potentiel calculé 102,24 € · bénéfice net de référence 52,24 €. Ticket final transmis par Anthony ; scores vérifiés auprès des sites officiels de la Serie A et du Torino FC. Deuxième victoire de la série X. Le retour calculé ne constitue pas une preuve du règlement du bookmaker.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "AS Roma – Cagliari Calcio",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "AS Roma +1,5 but",
+      "odds": 1.44,
+      "status": "won",
+      "score": "4-2",
+      "rationale": "✓ Gagné : Roma inscrit quatre buts, au-delà des deux buts requis. Score final 4–2 confirmé par la Lega Serie A et l’AS Roma le 27/10/2026. Source : https://www.asroma.com/it/notizie/76142/la-roma-batte-il-cagliari-4-2-la-gallery-della-vittoria-giallorossa"
+    },
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "Torino FC – Como 1907",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 0.5,
+      "selectionLabel": "Torino FC +0,5 but",
+      "odds": 1.42,
+      "status": "won",
+      "score": "1-3",
+      "rationale": "✓ Gagné : Torino marque un but malgré sa défaite 1–3. Le pari portait sur un but de Torino, pas sur sa victoire. Score confirmé par le Torino FC le 27/10/2026. Source : https://www.torinofc.it/news/27/10/2026/torino-como-1-3_45564"
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("X2 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'won', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1722,6 +1788,7 @@ export async function GET() {
   await importSettledW2(owner);
   await importSettledW3(owner);
   await importSettledX1(owner);
+  await importSettledX2(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));

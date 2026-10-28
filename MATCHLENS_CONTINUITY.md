@@ -111,3 +111,7 @@ X1 GAGNANT selon les résultats rapportés par l'utilisateur : Séville–Osasun
 
 ## Confirmation mise X1 — 27 octobre 2026
 L'utilisateur répond « Toujours » à la demande de confirmation de la mise de 50 EUR : mise X1 CONFIRMÉE 50 EUR. X1 gagnant à la cote combinée Betano affichée @2.39 : retour 119.50 EUR, bénéfice net +69.50 EUR. Conserver la mise habituelle à 50 EUR sans augmentation automatique. Ne pas présumer que le site live est synchronisé.
+
+
+## X2 — 27 octobre 2026 — ticket transmis et clôturé le 28 octobre
+Double final transmis par Anthony : AS Roma–Cagliari Roma plus de 1,5 but équipe @1,44 ; Torino–Como Torino plus de 0,5 but équipe @1,42. Mise habituelle confirmée 50 EUR. Scores vérifiés : Roma–Cagliari 4–2 (AS Roma / Lega Serie A) ; Torino–Como 1–3 (Torino FC / Lega Serie A). Deux sélections GAGNANTES. X2 GAGNANT. Cote théorique affichée 2,04 ; produit exact des deux cotes 2,0448 conservé pour calculer le retour théorique de 102,24 EUR et +52,24 EUR net. Ce calcul n'est pas une confirmation de paiement Betano. Import idempotent ajouté au site ; création/réparation au prochain chargement authentifié, sans réinitialisation de données.
