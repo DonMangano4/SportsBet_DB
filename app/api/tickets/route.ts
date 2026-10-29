@@ -1723,6 +1723,85 @@ async function importSettledX2(owner: string) {
   await env.DB.batch(updates);
 }
 
+async function importSettledX3(owner: string) {
+  const importKey = "settled-x3-2026-10-28-v1";
+  const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+  if (done) return;
+  const input: TicketInput = {
+  "externalId": "daily-2026-10-28",
+  "ticketDate": "2026-10-28",
+  "title": "Combiné X3",
+  "sport": "Football",
+  "status": "lost",
+  "totalOdds": 2.73315,
+  "stake": 50,
+  "source": "conversation",
+  "note": "Xandão 3 perdu · 2/3 sélections validées · mise habituelle 50 € · perte nette 50 €. Double de la capture du 28/10 à 13:19 (Porto +1,5 but à 1,50 ; Inter +1,5 but à 1,33), complété par Anthony avec Milan–Bologna +1,5 but match à 1,37. Produit théorique 2,73315, affiché 2,73 ; cote globale du placement non confirmée. Scores finaux vérifiés : Porto 1–0 Académico Viseu, Venezia 0–2 Inter, Milan 2–4 Bologna. Fin de la série X après deux victoires.",
+  "selections": [
+    {
+      "sport": "Football",
+      "league": "Taça da Liga",
+      "eventName": "FC Porto – Académico de Viseu",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "FC Porto +1,5 but",
+      "odds": 1.5,
+      "status": "lost",
+      "score": "1-0",
+      "rationale": "✕ Perdu : Porto ne marque qu’un but ; deux étaient requis. Sa victoire ne suffit pas à valider le marché de buts d’équipe. Score final confirmé par RTP le 28/10/2026. Source : https://www.rtp.pt/noticias/fc-porto/penalti-de-gimenez-garante-final-four-ao-fc-porto_d1775113"
+    },
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "Venezia FC – Inter Milan",
+      "marketType": "Buts équipe",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Inter Milan +1,5 but",
+      "odds": 1.33,
+      "status": "won",
+      "score": "0-2",
+      "rationale": "✓ Gagné : deux buts sont comptabilisés pour l’Inter, seuil atteint. Score final 0–2 confirmé par le site officiel de l’Inter. Source : https://www.inter.it/en/match_center/5377"
+    },
+    {
+      "sport": "Football",
+      "league": "Serie A",
+      "eventName": "AC Milan – Bologna FC",
+      "marketType": "Buts match",
+      "direction": "Plus de",
+      "line": 1.5,
+      "selectionLabel": "Plus de 1,5 but dans le match",
+      "odds": 1.37,
+      "status": "won",
+      "score": "2-4",
+      "rationale": "✓ Gagné : six buts au total, au-delà des deux requis. Sélection ajoutée explicitement par Anthony à 1,37. Score final 2–4 confirmé par le Bologna FC. Source : https://www.bolognafc.it/milan-bologna-2-4/"
+    }
+  ]
+};
+  let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+    .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+  if (!ticket) {
+    const id = await insertTicket(owner, input);
+    if (!id) throw new Error("X3 import could not resolve ticket");
+    ticket = { id };
+  }
+  const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = 'lost', total_odds = ?, stake = ?, note = ? WHERE id = ? AND owner_email = ?")
+    .bind(input.title, input.sport, input.totalOdds, input.stake, input.note, ticket.id, owner)];
+  for (const [index, selection] of input.selections.entries()) {
+    // Repair interrupted/partial imports without duplicating existing legs.
+    updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, rationale)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+      .bind(ticket.id, index, selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+    updates.push(env.DB.prepare(`UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ?, rationale = ? WHERE ticket_id = ? AND sort_order = ?`)
+      .bind(selection.sport, selection.league, selection.eventName, selection.marketType, selection.direction, selection.line, selection.selectionLabel, selection.odds, selection.status, selection.score, selection.rationale, ticket.id, index));
+  }
+  updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+    .bind(owner, importKey, new Date().toISOString()));
+  await env.DB.batch(updates);
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1789,6 +1868,7 @@ export async function GET() {
   await importSettledW3(owner);
   await importSettledX1(owner);
   await importSettledX2(owner);
+  await importSettledX3(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
