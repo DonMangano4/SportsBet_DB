@@ -539,7 +539,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
       <div className={`backdrop backdrop-${view}`} />
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand"><div className="brand-mark"><ScanSearch size={25} /></div><div><strong>MatchLens</strong><span>Data sportive</span></div></div>
-        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}<button onClick={() => { window.location.href = "/v2-data"; }}><ScanSearch size={19} /><span>Laboratoire V2</span></button></nav>
+        <nav>{nav.filter((item) => !item.adminOnly || isAdmin).map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => { setView(item.id); setMobileNav(false); }}><item.icon size={19} /><span>{item.label}</span></button>)}</nav>
         <div className="privacy"><ShieldCheck size={18} /><div><strong>{isAdmin ? "Administrateur" : "Membre"}</strong><span>{displayName}</span></div></div>
         <a className="signout" href="/signout-with-chatgpt?return_to=/">Se déconnecter</a>
       </aside>
