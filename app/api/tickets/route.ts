@@ -1814,7 +1814,7 @@ async function importRecentSeriesYZ(owner: string) {
       totalOdds: 2.303424,
       stake: 50,
       source: "conversation",
-      note: "Y1 validé dans la conversation le 29/10/2026. Benfica +1,5 but @1,29 ; Midtjylland +1,5 but @1,44 ; Al-Nassr +1,5 but @1,24. Cote théorique calculée : 2,303424 (environ 2,30). Mise de référence : 50 €. Placement effectif non confirmé ; ticket conservé en attente et ne doit pas être compté comme pari réellement placé ni comme résultat financier.",
+      note: "Y1 validé dans la conversation le 29/10/2026. Benfica +1,5 but @1,29 ; Midtjylland +1,5 but @1,44 ; Al-Nassr +1,5 but @1,24. Cote théorique calculée : 2,303424 (environ 2,30). Pari effectivement joué : mise réelle de 50 €. Ticket à comptabiliser dans le suivi financier, résultat encore en attente.",
       selections: [
         { sport: "Football", eventName: "SL Benfica – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.29, status: "pending" },
         { sport: "Football", eventName: "FC Midtjylland – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Midtjylland +1,5 but", odds: 1.44, status: "pending" },
@@ -1846,7 +1846,7 @@ async function importRecentSeriesYZ(owner: string) {
       totalOdds: 2.230272,
       stake: 50,
       source: "conversation",
-      note: "Z1 validé par Anthony le 06/11/2026. Mise de référence enregistrée : 50 €. Trois sélections en attente de résultats : Sevilla–Alavés plus de 1,5 but match @1,44 ; Toulouse–Strasbourg plus de 1,5 but match @1,21 ; Venezia–Udinese plus de 1,5 but match @1,28. Cote théorique calculée : 2,230272 (environ 2,23).",
+      note: "Z1 validé par Anthony le 06/11/2026. Pari effectivement joué : mise réelle de 50 €. Trois sélections en attente de résultats : Sevilla–Alavés plus de 1,5 but match @1,44 ; Toulouse–Strasbourg plus de 1,5 but match @1,21 ; Venezia–Udinese plus de 1,5 but match @1,28. Cote théorique calculée : 2,230272 (environ 2,23).",
       selections: [
         { sport: "Football", league: "La Liga", eventName: "Sevilla FC – Deportivo Alavés", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.44, status: "pending" },
         { sport: "Football", league: "Ligue 1", eventName: "Toulouse FC – RC Strasbourg Alsace", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.21, status: "pending" },
