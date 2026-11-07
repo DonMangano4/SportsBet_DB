@@ -6,7 +6,8 @@ from daily_preparation import day_window, build_preparation, write_preparation, 
 
 TZ=ZoneInfo('Europe/Brussels'); now=datetime.now(TZ)
 manual=os.environ.get('GH_EVENT_NAME') in ('workflow_dispatch','push')
-if not manual and now.hour!=9: raise SystemExit(0)
+# GitHub cron controls normal schedule timing. Do not re-check wall-clock hour here:
+# reruns of scheduled jobs happen later and must still execute the scan.
 KEY=os.environ['PROPLINE_KEY'].strip()
 send_discord=os.environ.get('GH_EVENT_NAME')=='schedule' or os.environ.get('SEND_DISCORD','').lower()=='true'
 HOOK=os.environ.get('DISCORD_WEBHOOK','').strip() if send_discord else ''
