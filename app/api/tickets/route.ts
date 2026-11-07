@@ -1802,6 +1802,86 @@ async function importSettledX3(owner: string) {
   await env.DB.batch(updates);
 }
 
+
+async function importRecentSeriesYZ(owner: string) {
+  const records: TicketInput[] = [
+    {
+      externalId: "series-y1-2026-10-29",
+      ticketDate: "2026-10-29",
+      title: "Combiné Y1",
+      sport: "Football",
+      status: "pending",
+      totalOdds: 2.303424,
+      stake: 50,
+      source: "conversation",
+      note: "Y1 validé dans la conversation le 29/10/2026. Benfica +1,5 but @1,29 ; Midtjylland +1,5 but @1,44 ; Al-Nassr +1,5 but @1,24. Cote théorique calculée : 2,303424 (environ 2,30). Mise de référence : 50 €. Placement effectif non confirmé ; ticket conservé en attente et ne doit pas être compté comme pari réellement placé ni comme résultat financier.",
+      selections: [
+        { sport: "Football", eventName: "SL Benfica – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.29, status: "pending" },
+        { sport: "Football", eventName: "FC Midtjylland – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Midtjylland +1,5 but", odds: 1.44, status: "pending" },
+        { sport: "Football", eventName: "Al-Nassr – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Nassr +1,5 but", odds: 1.24, status: "pending" }
+      ]
+    },
+    {
+      externalId: "series-y2-2026-10-30",
+      ticketDate: "2026-10-30",
+      title: "Combiné Y2",
+      sport: "Football",
+      status: "lost",
+      totalOdds: 2.352105,
+      stake: 50,
+      source: "conversation",
+      note: "Y2 perdant, résultat communiqué par Anthony. Mise : 50 €. Cote affichée / théorique : environ 2,35. Deux sélections gagnantes (PSG 5–1, Club Bruges 4–2) ; Lille–Lens plus de 1,5 but match @1,35 perdant (score 1–0). Perte nette : 50 €. Résultats communiqués par l'utilisateur, sans prétendre à une vérification indépendante.",
+      selections: [
+        { sport: "Football", league: "Ligue 1", eventName: "Paris Saint-Germain – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Paris Saint-Germain +1,5 but", odds: 1.31, status: "won", score: "5-1" },
+        { sport: "Football", eventName: "Club Brugge – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Club Bruges +1,5 but", odds: 1.33, status: "won", score: "4-2" },
+        { sport: "Football", eventName: "LOSC Lille – RC Lens", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.35, status: "lost", score: "1-0" }
+      ]
+    },
+    {
+      externalId: "series-z1-2026-11-06",
+      ticketDate: "2026-11-06",
+      title: "Combiné Z1",
+      sport: "Football",
+      status: "pending",
+      totalOdds: 2.230272,
+      stake: 50,
+      source: "conversation",
+      note: "Z1 validé par Anthony le 06/11/2026. Mise de référence enregistrée : 50 €. Trois sélections en attente de résultats : Sevilla–Alavés plus de 1,5 but match @1,44 ; Toulouse–Strasbourg plus de 1,5 but match @1,21 ; Venezia–Udinese plus de 1,5 but match @1,28. Cote théorique calculée : 2,230272 (environ 2,23).",
+      selections: [
+        { sport: "Football", league: "La Liga", eventName: "Sevilla FC – Deportivo Alavés", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.44, status: "pending" },
+        { sport: "Football", league: "Ligue 1", eventName: "Toulouse FC – RC Strasbourg Alsace", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.21, status: "pending" },
+        { sport: "Football", league: "Serie A", eventName: "Venezia FC – Udinese Calcio", marketType: "Buts match", direction: "Plus de", line: 1.5, selectionLabel: "Plus de 1,5 but dans le match", odds: 1.28, status: "pending" }
+      ]
+    }
+  ];
+
+  for (const input of records) {
+    const importKey = `series-${input.externalId}-v1`;
+    const done = await env.DB.prepare("SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?").bind(owner, importKey).first();
+    if (done) continue;
+    let ticket = await env.DB.prepare("SELECT id FROM tickets WHERE owner_email = ? AND ticket_date = ? AND (external_id = ? OR title = ?) ORDER BY id LIMIT 1")
+      .bind(owner, input.ticketDate, input.externalId, input.title).first<{ id: number }>();
+    if (!ticket) {
+      const id = await insertTicket(owner, input);
+      if (!id) throw new Error(`${input.title} import could not resolve ticket`);
+      ticket = { id };
+    }
+    const updates = [env.DB.prepare("UPDATE tickets SET title = ?, sport = ?, status = ?, total_odds = ?, stake = ?, source = ?, note = ? WHERE id = ? AND owner_email = ?")
+      .bind(input.title, input.sport, input.status, input.totalOdds, input.stake, input.source, input.note, ticket.id, owner)];
+    for (const [index, selection] of input.selections.entries()) {
+      updates.push(env.DB.prepare(`INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score)
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE NOT EXISTS (SELECT 1 FROM selections WHERE ticket_id = ? AND sort_order = ?)`)
+        .bind(ticket.id, index, selection.sport, selection.league ?? null, selection.eventName, selection.marketType, selection.direction ?? null, selection.line ?? null, selection.selectionLabel, selection.odds, selection.status ?? "pending", selection.score ?? null, ticket.id, index));
+      updates.push(env.DB.prepare("UPDATE selections SET sport = ?, league = ?, event_name = ?, market_type = ?, direction = ?, line = ?, selection_label = ?, odds = ?, status = ?, score = ? WHERE ticket_id = ? AND sort_order = ?")
+        .bind(selection.sport, selection.league ?? null, selection.eventName, selection.marketType, selection.direction ?? null, selection.line ?? null, selection.selectionLabel, selection.odds, selection.status ?? "pending", selection.score ?? null, ticket.id, index));
+    }
+    updates.push(env.DB.prepare("INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?) ON CONFLICT(owner_email, import_key) DO NOTHING")
+      .bind(owner, importKey, new Date().toISOString()));
+    await env.DB.batch(updates);
+  }
+}
+
 function nextLetter(value: string) {
   const chars = value.toUpperCase().split("");
   for (let index = chars.length - 1; index >= 0; index--) {
@@ -1869,6 +1949,7 @@ export async function GET() {
   await importSettledX1(owner);
   await importSettledX2(owner);
   await importSettledX3(owner);
+  await importRecentSeriesYZ(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
