@@ -199,6 +199,8 @@ class CandidateValidatedTests(unittest.TestCase):
         self.assertFalse(candidate_validated({**good,"edge":.01},fx))           # edge too low
         self.assertFalse(candidate_validated({**good,"event_id":"9"},fx))       # unknown fixture
         self.assertFalse(candidate_validated({"event_id":"1","sport":"football","status":"WATCH"},fx))
+        self.assertFalse(candidate_validated({**good,"event_id":"2","sport":"volleyball"},fx))  # volleyball needs its history too
+        self.assertTrue(candidate_validated({**good,"sport":"volleyball"},fx))
 
 
 class DailyTicketTests(unittest.TestCase):

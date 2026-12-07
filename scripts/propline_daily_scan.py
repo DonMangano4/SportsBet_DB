@@ -783,4 +783,9 @@ if not daily_gate_pass and analysis_state=='FULL_COVERAGE_PASS':
     summary.append('\n🛑 **NO BET DAY — profondeur/qualité insuffisante. Ne pas forcer un combiné >=2.00.**')
 if analysis_state=='INCOMPLETE_ANALYSIS': summary.append('\n⚠️ **INCOMPLETE_ANALYSIS — verdict NO BET interdit tant que les blocs manquants/revues manuelles ne sont pas terminés.**')
 summary.append('\n⚠️ CARTONS: ne jamais conclure NO BET à partir de CARD_MANUAL_A_REQUIRED. Chaque ligne cartons doit être revue avec profils cartons des 2 équipes + arbitre + contexte + A indépendant + B dévigé.\n⚽ FALLBACK GOALS: avant NO BET, comparer obligatoirement +0.5 but équipe et +1.5 buts match aux +1.5 buts équipe.\n🏐 Volley: lieu/host + forme sets restent obligatoires avant BET.')
+from daily_brief import build_daily_brief, render_daily_brief
+_brief=build_daily_brief(candidates,preparation['fixtures'],today)
+with open('scan-output/daily-brief.json','w',encoding='utf-8') as _brief_file:
+    json.dump(_brief,_brief_file,ensure_ascii=False,indent=2)
+post_summary(render_daily_brief(_brief))
 post_summary('\n'.join(summary))
