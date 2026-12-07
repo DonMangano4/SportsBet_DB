@@ -24,6 +24,13 @@ def leg_validation_failures(c, home_n, away_n):
     if c.get("status")!="BET": reasons.append("STATUS_NOT_BET")
     return reasons
 
+def candidate_validated(c, fixtures_by_event):
+    """True only if the candidate passes every gate (same rule as combination legs)."""
+    f=fixtures_by_event.get(str(c.get("event_id")),{})
+    if c.get("sport")=="volleyball": home_n=away_n=MIN_HISTORY   # no last-10 feed for volleyball
+    else: home_n=len(f.get("last10_home") or []); away_n=len(f.get("last10_away") or [])
+    return not leg_validation_failures(c,home_n,away_n)
+
 def _num(value):
     """Finite float or None (scan output may contain None/NaN for missing A/B values)."""
     try:

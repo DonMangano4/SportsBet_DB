@@ -186,3 +186,16 @@ class NoRandomCombinationTests(unittest.TestCase):
         self.assertFalse(picks["B"]["validated"])
 
 if __name__=="__main__":unittest.main()
+
+
+class CandidateValidatedTests(unittest.TestCase):
+    def test_display_filter_matches_leg_rule(self):
+        from simple_combinations import candidate_validated
+        ten=[{}]*10
+        fx={"1":{"last10_home":ten,"last10_away":ten},"2":{"last10_home":ten[:3],"last10_away":ten}}
+        good={"event_id":"1","sport":"football","model_probability":.85,"market_prob_devig":.75,"edge":.10,"ev":.1,"context_confidence":.8,"status":"BET"}
+        self.assertTrue(candidate_validated(good,fx))
+        self.assertFalse(candidate_validated({**good,"event_id":"2"},fx))      # history incomplete
+        self.assertFalse(candidate_validated({**good,"edge":.01},fx))           # edge too low
+        self.assertFalse(candidate_validated({**good,"event_id":"9"},fx))       # unknown fixture
+        self.assertFalse(candidate_validated({"event_id":"1","sport":"football","status":"WATCH"},fx))

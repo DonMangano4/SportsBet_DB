@@ -606,7 +606,7 @@ os.makedirs('scan-output',exist_ok=True)
 with open('scan-output/favourites-audit.json','w',encoding='utf-8') as _favourites_file:
     json.dump(result['favourites_audit'],_favourites_file,ensure_ascii=False,indent=2)
 
-from simple_combinations import build_combinations, build_daily_shortlist
+from simple_combinations import build_combinations, build_daily_shortlist, candidate_validated
 shortlist=build_daily_shortlist(candidates,preparation['fixtures'],today)
 with open('scan-output/daily-shortlist.json','w',encoding='utf-8') as _shortlist_file:
     json.dump(shortlist,_shortlist_file,ensure_ascii=False,indent=2)
@@ -762,11 +762,15 @@ summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery
 summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
 summary.append(f"Challenger EXPÉRIMENTAL: {'✅ PASS' if challenger_gate_pass else '🛑 FAIL'} | qualifiés={len(challenger_qualified)} | edge>=3pp, EV>=3%, confiance>=75%, aucune cote minimale universelle | audit parallèle uniquement")
 labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE — FALLBACK OBLIGATOIRE','team_over_0_5'),('⚽ +1.5 BUTS MATCH — FALLBACK OBLIGATOIRE','match_over_1_5'),('🟨 CARTONS — REVUE MANUELLE OBLIGATOIRE','manual_card_review'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
+_board_fixtures={str(v.get('event_id')):v for v in preparation.get('fixtures',[])}
 for title,key in labels:
     summary.append('\n**'+title+'**')
-    rows=daily_boards[key][:10]
+    all_rows=daily_boards[key]
+    rows=[z for z in all_rows if candidate_validated(z,_board_fixtures)][:10]
+    hidden=len(all_rows)-len([z for z in all_rows if candidate_validated(z,_board_fixtures)])
     summary.extend(short(z) for z in rows)
-    if not rows: summary.append('• Aucun marché détecté')
+    if not rows: summary.append('• Aucun candidat validé')
+    if hidden: summary.append(f'• {hidden} candidat(s) non validé(s) masqué(s) — détail dans le rapport JSON')
 if not daily_gate_pass and analysis_state=='FULL_COVERAGE_PASS':
     summary.append('\n🛑 **NO BET DAY — profondeur/qualité insuffisante. Ne pas forcer un combiné >=2.00.**')
 if analysis_state=='INCOMPLETE_ANALYSIS': summary.append('\n⚠️ **INCOMPLETE_ANALYSIS — verdict NO BET interdit tant que les blocs manquants/revues manuelles ne sont pas terminés.**')
