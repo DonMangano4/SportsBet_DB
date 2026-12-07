@@ -41,3 +41,19 @@ class BriefTests(unittest.TestCase):
     def test_started_and_unknown_matches_ignored(self):
         b=build_daily_brief([cand(event_id="3",family="team_goals",team="Alpha",side="over",line=1.5),cand(event_id="99",family="team_goals",team="Alpha",side="over",line=1.5)],[FX,STARTED],"d")
         self.assertEqual(b["sections"]["team_over_1_5"]["total"],0)
+
+
+class ValueByMatchTests(unittest.TestCase):
+    def test_best_three_per_match_with_flags(self):
+        fx=dict(FX,odds_rows=[{}]*40)
+        c=[cand(family="team_goals",team="Alpha",side="over",line=1.5,ev=.19,edge=.13,books=2),
+           cand(family="team_goals",team="Beta",side="over",line=.5,ev=.60,edge=.32,books=1,ref=1.73),
+           cand(family="match_goals",team=None,side="over",line=1.5,ev=-.05,edge=-.02,books=2),
+           cand(family="team_goals",team="Beta",side="over",line=1.5,ev=.02,edge=.02,books=2),
+           cand(family="team_goals",team="Alpha",side="over",line=.5,ev=None,edge=None)]
+        b=build_daily_brief(c,[fx],"d"); e=b["value_by_match"][0]
+        self.assertEqual((e["odds_read"],e["candidates"],e["modelled_count"]),(40,5,4))
+        self.assertEqual([r["label"] for r in e["best"]],["Beta +0,5 buts","Alpha +1,5 buts","Beta +1,5 buts"])
+        self.assertTrue(e["best"][0]["suspect"]); self.assertFalse(e["best"][1]["suspect"])
+        text=render_daily_brief(b)
+        self.assertIn("écart > 20 pts",text); self.assertIn("source unique",text); self.assertIn("MEILLEURE VALEUR PAR MATCH",text)

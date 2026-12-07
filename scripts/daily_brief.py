@@ -8,6 +8,17 @@ from simple_combinations import candidate_validated, _num
 MARKETS=[("team_over_1_5","⭐ +1,5 BUT ÉQUIPE"),("match_over_1_5","⚽ +1,5 BUTS MATCH"),
          ("cards","🟨 CARTONS"),("volley_set_handicap","🏐 HANDICAP SETS VOLLEY")]
 PER_MARKET=3
+VALUE_PER_MATCH=3
+SUSPECT_EDGE=0.20   # un écart modèle/marché supérieur à 20 points est presque toujours une erreur, pas une aubaine
+
+def _label(c):
+    line=_num(c.get("line")); fam=c.get("family"); side=str(c.get("side","")).lower()
+    shown="?" if line is None else f"{line:g}".replace(".",",")
+    who=c.get("team") or ("Match" if fam in ("match_goals","match_cards") else "?")
+    if fam=="set_handicap": return f"{who} handicap {shown}"
+    word="+" if side=="over" else "-" if side=="under" else ""
+    unit="cartons" if fam in ("match_cards","team_cards") else "buts"
+    return f"{who} {word}{shown} {unit}"
 
 def _market_key(c):
     fam,sport,side,line=c.get("family"),c.get("sport"),str(c.get("side","")).lower(),_num(c.get("line"))
@@ -91,11 +102,28 @@ def build_daily_brief(candidates, fixtures, date):
         sections[mk].append({"match":c.get("match") or f"{fx.get('home')} - {fx.get('away')}","team":c.get("team"),"line":_num(c.get("line")),
             "odds":odds,"model_probability":_num(c.get("model_probability")),"market_probability":_num(c.get("market_prob_devig")),
             "edge":_num(c.get("edge")),"ev":_num(c.get("ev")),"validated":ok,"facts":_facts(c,fx)})
+    per_match={}
+    for c in candidates:
+        fx=lookup.get((c.get("sport"),str(c.get("event_id"))))
+        if not fx or fx.get("eligibility")!="PREMATCH": continue
+        entry=per_match.setdefault((fx["sport"],str(fx["event_id"])),{"match":f"{fx.get('home')} - {fx.get('away')}","sport":fx["sport"],
+            "kickoff":fx.get("commence_time"),"odds_read":len(fx.get("odds_rows") or []),"candidates":0,"modelled":[]})
+        entry["candidates"]+=1
+        ev=_num(c.get("ev")); odds=_num(c.get("ref"))
+        if ev is None or odds is None: continue
+        edge=_num(c.get("edge"))
+        entry["modelled"].append({"label":_label(c),"odds":odds,"ev":ev,"edge":edge,"books":c.get("books"),
+            "validated":candidate_validated(c,{str(c.get("event_id")):fx}),
+            "suspect":edge is not None and edge>SUSPECT_EDGE})
+    for entry in per_match.values():
+        entry["modelled"].sort(key=lambda r:r["ev"],reverse=True)
+        entry["best"]=entry["modelled"][:VALUE_PER_MATCH]; entry["modelled_count"]=len(entry.pop("modelled"))
     for k in sections:
         sections[k].sort(key=lambda r:(r["validated"],r["ev"] is not None,r["ev"] or 0),reverse=True)
     validated=[r|{"market":k} for k,rows in sections.items() for r in rows if r["validated"]]
     validated.sort(key=lambda r:r["ev"] or 0,reverse=True)
-    return {"date":date,"counts":counts,"sections":{k:{"total":len(v),"validated":sum(r["validated"] for r in v),"top":v[:PER_MARKET]} for k,v in sections.items()},
+    value_board=sorted(per_match.values(),key=lambda e:(e["kickoff"] or "",e["match"]))
+    return {"date":date,"counts":counts,"value_by_match":value_board,"sections":{k:{"total":len(v),"validated":sum(r["validated"] for r in v),"top":v[:PER_MARKET]} for k,v in sections.items()},
             "choice_of_the_day":validated[0] if validated else None}
 
 def _pct(x): return "n/d" if x is None else f"{x:.0%}"
@@ -112,6 +140,17 @@ def render_daily_brief(brief):
             ev="n/d" if r["ev"] is None else f"{r['ev']:+.0%}"
             lines.append(f"• {tag} {r['match']} — {who}@{r['odds']:.2f} · modèle {_pct(r['model_probability'])} vs marché {_pct(r['market_probability'])} · EV {ev}")
             lines.extend(f"   ↳ {fact}" for fact in r["facts"])
+    lines.append("\n🔎 **MEILLEURE VALEUR PAR MATCH** (classée par EV ; seuls les marchés modélisés ont une valeur calculable)")
+    for e in brief["value_by_match"]:
+        lines.append(f"• **{e['match']}** — {e['odds_read']} cotes lues, {e['modelled_count']} évaluées")
+        if not e["best"]: lines.append("   ↳ aucune cote évaluable"); continue
+        for r in e["best"]:
+            flags=[]
+            if r["validated"]: flags.append("✅ validé")
+            if r["suspect"]: flags.append("⚠️ écart > 20 pts : probablement une erreur de modèle ou de cote")
+            if (r["books"] or 0)<2: flags.append("source unique")
+            edge="n/d" if r["edge"] is None else f"{r['edge']*100:+.0f} pts"
+            lines.append(f"   ↳ {r['label']} @{r['odds']:.2f} · EV {r['ev']:+.0%} · edge {edge}"+(" · "+" · ".join(flags) if flags else ""))
     c=brief["choice_of_the_day"]
     if c: lines.append(f"\n🎯 **CHOIX DU JOUR (validé)** : {c['match']} — {(c['team'] or '')} @{c['odds']:.2f} ({dict(MARKETS)[c['market']]})")
     else: lines.append("\n🎯 **CHOIX DU JOUR** : aucun candidat ne passe tous les contrôles aujourd'hui.")
