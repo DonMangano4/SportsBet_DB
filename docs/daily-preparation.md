@@ -28,7 +28,7 @@ Le rapport indique les rencontres non rapprochées avec PropLine. Certaines diff
 
 ## Préservation
 
-Seuls workflows, scripts de collecte, tests et documentation sont concernés. Aucun changement de schéma, migration, ticket ou sélection historique. La méthode de `.openai/BETTING_METHOD.md` reste la référence ; une collecte incomplète n’est pas un verdict NO BET.
+Seuls workflows, scripts de collecte, tests et documentation sont concernés. Aucun changement de schéma, migration, ticket ou sélection historique. La méthode de `docs/BETTING_METHOD.md` reste la référence ; une collecte incomplète n’est pas un verdict NO BET.
 
 ## Referee appointments / cards gate
 The daily scan downloads public source snapshots concurrently (UEFA, Law 5, Premier League, Ligue 1, AIA, RFEF, DFB). HTTP failures are recorded without failing the odds scan. Snapshots and their retrieval timestamps appear in scan-output/referee-sources/index.json and in the preparation report. A successful download is not a verified appointment. Automated match/name extraction is not yet implemented.

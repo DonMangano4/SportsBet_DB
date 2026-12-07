@@ -606,7 +606,7 @@ os.makedirs('scan-output',exist_ok=True)
 with open('scan-output/favourites-audit.json','w',encoding='utf-8') as _favourites_file:
     json.dump(result['favourites_audit'],_favourites_file,ensure_ascii=False,indent=2)
 
-from simple_combinations import build_combinations, build_daily_shortlist
+from simple_combinations import build_combinations, build_daily_shortlist, candidate_validated
 shortlist=build_daily_shortlist(candidates,preparation['fixtures'],today)
 with open('scan-output/daily-shortlist.json','w',encoding='utf-8') as _shortlist_file:
     json.dump(shortlist,_shortlist_file,ensure_ascii=False,indent=2)
@@ -740,16 +740,27 @@ summary.append(f"FAVORIS 1X2 <=1.80 : {len(favourite_watchlist)} matchs audités
 for _fav in favourite_watchlist[:15]:
     _goals=', '.join(f"{v['family']} {v['team'] or 'match'} O{v['line']} @{v['odds']:.2f}" for v in _fav['goal_markets'] if v.get('odds'))
     summary.append(f"• {_fav['match']} — favori {_fav['favourite']} 1X2 @{_fav['win_odds_reference']:.2f} — {_fav['history_status']} — {_goals or 'marchés de buts absents'}")
-summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 COTES BRUTES À PIOCHER** (pas un ticket, revue sportive obligatoire)")
+summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 PICKS SUIVIS** (suivi statistique : ce ne sont pas des paris recommandés)")
 for _pick in shortlist['selections']:
     _label=(_pick['team'] or 'Match')+' '+(str(_pick['side'] or '')+' ' if _pick['family']=='set_handicap' else '+')+str(_pick['line']).replace('.',',')
-    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — {_pick['sport']} / {_pick['family']} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — REVIEW_REQUIRED")
+    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — {_pick['sport']} / {_pick['family']} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — {'✅ validé' if _pick.get('validated') else '⛔ non validé'}")
 if shortlist['available']<4:
     summary.append("⚠️ Moins de 4 cotes éligibles disponibles : ne pas compléter artificiellement.")
-summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
-for _combo in combo_board['top_combinations'][:5]:
-    _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
-    summary.append(f"• {_combo['reference_odds']:.2f} [{_combo['status']}] {_legs} — exécution Betano par l'utilisateur")
+if combo_board['validated_combinations']:
+    summary.append(f"✅ COMBINÉS VALIDÉS 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['validated_combinations']} (chaque jambe : A indépendant + B dévigé + edge/EV + 10 matchs par équipe). Exécution Betano par l'utilisateur.")
+    for _combo in combo_board['top_combinations'][:5]:
+        _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
+        summary.append(f"• {_combo['reference_odds']:.2f} [VALIDÉ] {_legs}")
+else:
+    summary.append("🛑 **NO BET — aucun combiné validé aujourd'hui.** Aucune combinaison « de découverte » n'est proposée : une jambe sans analyse indépendante complète n'entre jamais dans un combiné.")
+_dt=combo_board['daily_ticket']
+if _dt['tier']=='NO_TICKET':
+    summary.append(f"🎯 **TICKET DU JOUR : jour sans** — {_dt['reason']}")
+else:
+    _c=_dt['combination']
+    _tag='✅ VALIDÉ' if _dt['tier']=='VALIDATED' else '⚠️ NON VALIDÉ (meilleure option, mise réduite)'
+    _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f} {'✅' if l['validated'] else '⛔'}" for l in _c['legs'])
+    summary.append(f"🎯 **TICKET DU JOUR [{_tag}]** @{_c['reference_odds']:.2f} — {_legs} | EV modèle {_c['model_joint_ev_independence_assumption']:+.1%}")
 summary.append(f"Inventaire: football={preparation['counts']['football']} | volley={preparation['counts']['volleyball']} | écarts Flashscore={len(preparation['unmatched_reference_fixtures'])}. Rapport complet JSON/Markdown dans les artifacts. Analyse dans le chat; aucun ticket publié.")
 summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirmés / {preparation['referee_counts']['PENDING_OFFICIAL_CONFIRMATION']} en attente. Cartons bloqués sans confirmation officielle; sources et snapshots dans les artifacts.")
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")
@@ -759,11 +770,15 @@ summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery
 summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
 summary.append(f"Challenger EXPÉRIMENTAL: {'✅ PASS' if challenger_gate_pass else '🛑 FAIL'} | qualifiés={len(challenger_qualified)} | edge>=3pp, EV>=3%, confiance>=75%, aucune cote minimale universelle | audit parallèle uniquement")
 labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE — FALLBACK OBLIGATOIRE','team_over_0_5'),('⚽ +1.5 BUTS MATCH — FALLBACK OBLIGATOIRE','match_over_1_5'),('🟨 CARTONS — REVUE MANUELLE OBLIGATOIRE','manual_card_review'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
+_board_fixtures={str(v.get('event_id')):v for v in preparation.get('fixtures',[])}
 for title,key in labels:
     summary.append('\n**'+title+'**')
-    rows=daily_boards[key][:10]
+    all_rows=daily_boards[key]
+    rows=[z for z in all_rows if candidate_validated(z,_board_fixtures)][:10]
+    hidden=len(all_rows)-len([z for z in all_rows if candidate_validated(z,_board_fixtures)])
     summary.extend(short(z) for z in rows)
-    if not rows: summary.append('• Aucun marché détecté')
+    if not rows: summary.append('• Aucun candidat validé')
+    if hidden: summary.append(f'• {hidden} candidat(s) non validé(s) masqué(s) — détail dans le rapport JSON')
 if not daily_gate_pass and analysis_state=='FULL_COVERAGE_PASS':
     summary.append('\n🛑 **NO BET DAY — profondeur/qualité insuffisante. Ne pas forcer un combiné >=2.00.**')
 if analysis_state=='INCOMPLETE_ANALYSIS': summary.append('\n⚠️ **INCOMPLETE_ANALYSIS — verdict NO BET interdit tant que les blocs manquants/revues manuelles ne sont pas terminés.**')

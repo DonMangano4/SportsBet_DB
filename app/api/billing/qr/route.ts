@@ -1,8 +1,8 @@
 import QRCode from "qrcode";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getUser } from "@/app/auth";
 
 export async function GET(request: Request) {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) return new Response("Authentification requise", { status: 401 });
   const data = new URL(request.url).searchParams.get("data");
   if (!data || !data.startsWith("https://checkout.stripe.com/")) return new Response("Lien invalide", { status: 400 });

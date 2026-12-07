@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getUser } from "@/app/auth";
 import { adminEmail, isAdminEmail } from "@/lib/admin";
 
 type SelectionInput = {
@@ -157,7 +157,7 @@ function json(data: unknown, status = 200) {
 }
 
 async function currentUser() {
-  return await getChatGPTUser();
+  return await getUser();
 }
 async function insertTicket(owner: string, input: TicketInput) {
   const total = input.totalOdds ?? Number(input.selections.reduce((a, s) => a * Number(s.odds), 1).toFixed(2));

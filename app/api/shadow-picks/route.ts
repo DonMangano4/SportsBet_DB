@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getUser } from "@/app/auth";
 import { adminEmail, isAdminEmail } from "@/lib/admin";
 import { parseShadowPayload } from "@/lib/shadow-picks";
 
 async function requireAdmin(): Promise<Response | null> {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) return Response.json({ error: "Authentification requise" }, { status: 401 });
   if (!isAdminEmail(user.email)) return Response.json({ error: "Accès administrateur requis" }, { status: 403 });
   return null;

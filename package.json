@@ -1,21 +1,23 @@
 {
-  "name": "site-creator-vinext-starter",
+  "name": "matchlens",
   "version": "0.1.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "install:ci": "bash scripts/install-ci.sh",
-    "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vite",
-    "build": "bash scripts/build-verified.sh",
-    "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
+    "dev": "vite",
+    "build": "vinext build",
+    "start": "vinext start",
     "preview:local": "node scripts/local-preview.mjs",
     "test:py": "python3 -m unittest discover -s tests -p 'test_*.py'",
     "test:ts": "node --experimental-strip-types --no-warnings --test tests/*.test.mjs",
     "test": "npm run build && npm run test:py && npm run test:ts",
-    "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate"
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "db:generate": "drizzle-kit generate",
+    "deploy": "vinext deploy",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:import-backup": "node scripts/import-backup.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

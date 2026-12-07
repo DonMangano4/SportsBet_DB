@@ -10,7 +10,7 @@ Application privée de suivi et de documentation des combinés football et volle
 - `app/api/billing/` : fonctions de paiement existantes.
 - `public/club-logos/` et `public/data/` : écussons et calendrier.
 - `db/` et `drizzle/` : schéma et migrations. Ne pas supprimer ni réinitialiser la base.
-- `.openai/hosting.json` : identité du site et bindings D1/R2 existants.
+- `wrangler.jsonc` : configuration Cloudflare (Worker, base D1 `DB`, variables Access). Déploiement : [docs/cloudflare.md](docs/cloudflare.md).
 
 ## Analyse quotidienne
 
@@ -30,7 +30,7 @@ La préparation ne publie aucun ticket. Les données manquantes restent explicit
 
 ## Méthodologie et documentation
 
-- [Méthode](.openai/BETTING_METHOD.md)
+- [Méthode](docs/BETTING_METHOD.md)
 - [Leçons et état du moteur](data/methodology-lessons.json) : source unique des règles structurées.
 - [Préparation quotidienne](docs/daily-preparation.md)
 - [Données V2](docs/v2-free-data.md)
@@ -91,16 +91,16 @@ Le workflow `tests.yml` exécute les deux suites à chaque push et pull request.
 
 ## Développement et vérification
 
-Prérequis : Node.js >=22.13, Python 3.11+, Linux avec GNU timeout.
+Prérequis : Node.js >=22.13, Python 3.11+.
 
 ```sh
-npm run install:ci
+npm ci
 npm run build
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 `npm test` construit l’application et exécute les tests Python hors ligne. `npm run dev` lance le développement ; `npm run db:generate` génère des migrations après une modification intentionnelle du schéma.
 
-L’authentification utilise les helpers serveur de `app/chatgpt-auth.ts` et les en-têtes injectés par Sites. Les routes de connexion sont gérées par la plateforme. Ne pas ajouter de secrets dans Git.
+L’authentification passe par Cloudflare Access : `app/auth.ts` vérifie la signature, l’émetteur, l’audience et l’expiration du jeton (`lib/access-jwt.ts`) ; sans configuration, l’accès est refusé. Aperçu local : `npm run preview:local` (identité fictive via `.dev.vars`, active uniquement sur localhost). Aucun secret dans Git.
 
 Le nettoyage supprime les anciens scanners Discord concurrents, le scanner The Odds API abandonné, ses résultats périmés, le workflow de patch ponctuel et les images de fond inutilisées. Les versions antérieures restent accessibles dans l’historique Git.
