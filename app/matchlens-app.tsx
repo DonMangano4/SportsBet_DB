@@ -5,9 +5,11 @@ import { AlertTriangle, Ban, BarChart3, BookOpen, CalendarDays, ChevronDown, Cir
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { monthlyProfitData, recentSettledTickets } from "@/lib/ticket-history";
 import { ticketPerformance } from "@/lib/ticket-performance";
+import LegReliability from "./leg-reliability";
+import ShadowPicks from "./shadow-picks";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
-type Selection = { id: number; sport: string; league?: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[] };
+type Selection = { id: number; sport: string; league?: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[]; model_probability?: number | null; market_probability?: number | null; odds_taken?: number | null; closing_odds?: number | null };
 type Ticket = { id: number; external_id?: string; ticket_date: string; ticket_time?: string; title: string; sport: string; status: string; total_odds: number; source: string; selections: Selection[] };
 type DraftSelection = { sport: string; league: string; eventName: string; teamChoice: string; marketType: string; direction: string; line: string; selectionLabel: string; odds: string; referee: string; refereeRate: string; rationale: string };
 type CalendarMatch = { country: string; league: string; date: string; home_team: string; away_team: string };
@@ -623,6 +625,8 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
           </section>
           <section className="glass-card stats-card"><div className="section-head"><div><span className="eyebrow">PAR SPORT ET MARCHÉ</span><h2>Performance détaillée</h2></div></div><div className="stat-table"><div className="stat-row head"><span>Sport</span><span>Marché</span><span>Paris</span><span>Réussite</span><span>Cote moy.</span></div>{marketStats.map((m) => <div className="stat-row" key={`${m.sport}-${m.market}`}><strong>{m.sport}</strong><strong>{m.market}</strong><span>{m.played}</span><span><i style={{ width: `${Math.round(m.won / m.played * 100)}%` }} />{Math.round(m.won / m.played * 100)}%</span><span>{formatOdds(m.odds / m.played)}</span>{m.played < 10 && <small className="sample-warning">Échantillon limité</small>}</div>)}</div><p className="stat-note">Les composants d’un Bet Builder restent séparés pour analyser précisément chaque marché. Les paris en attente et exclus ne sont pas comptés.</p></section>
+          <LegReliability tickets={tickets} />
+          {isAdmin && <ShadowPicks />}
         </div>}
 
         {view === "lessons" && <div className="content lessons-page">

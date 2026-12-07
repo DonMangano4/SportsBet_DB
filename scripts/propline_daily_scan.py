@@ -610,6 +610,9 @@ from simple_combinations import build_combinations, build_daily_shortlist
 shortlist=build_daily_shortlist(candidates,preparation['fixtures'],today)
 with open('scan-output/daily-shortlist.json','w',encoding='utf-8') as _shortlist_file:
     json.dump(shortlist,_shortlist_file,ensure_ascii=False,indent=2)
+from shadow_picks import build_shadow_payload
+with open('scan-output/shadow-picks.json','w',encoding='utf-8') as _shadow_file:
+    json.dump(build_shadow_payload(shortlist,candidates,preparation['fixtures'],today),_shadow_file,ensure_ascii=False,indent=2)
 combo_board=build_combinations(candidates,preparation['fixtures'],today)
 result['daily_combinations']=combo_board
 os.makedirs('scan-output',exist_ok=True)

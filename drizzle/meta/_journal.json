@@ -29,6 +29,20 @@
       "when": 1789564702092,
       "tag": "0003_new_absorbing_man",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796203590555,
+      "tag": "0004_leg_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796208995214,
+      "tag": "0005_shadow_picks",
+      "breakpoints": true
     }
   ]
 }

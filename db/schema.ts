@@ -37,6 +37,12 @@ export const selections = sqliteTable("selections", {
   valueScore: integer("value_score"),
   rationale: text("rationale"),
   builderComponents: text("builder_components"),
+  // Mesure de la méthode : probabilité du modèle (A) et du marché dévigé (B) au moment du pari,
+  // cote réellement prise et cote de clôture (CLV). Tous optionnels : NULL = non enregistré.
+  modelProbability: real("model_probability"),
+  marketProbability: real("market_probability"),
+  oddsTaken: real("odds_taken"),
+  closingOdds: real("closing_odds"),
 });
 
 export const lessons = sqliteTable("lessons", {
@@ -55,4 +61,31 @@ export const historyImports = sqliteTable("history_imports", {
   importedAt: text("imported_at").notNull(),
 }, (table) => ({
   ownerImportKey: uniqueIndex("idx_history_imports_owner_key").on(table.ownerEmail, table.importKey),
+}));
+
+// Picks suivis sans être joués (shortlist du jour + candidats du scan) : base du paper trading.
+export const shadowPicks = sqliteTable("shadow_picks", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ownerEmail: text("owner_email").notNull(),
+  pickKey: text("pick_key").notNull(),
+  pickDate: text("pick_date").notNull(),
+  source: text("source").notNull().default("shortlist"),
+  sport: text("sport").notNull(),
+  league: text("league"),
+  eventId: text("event_id"),
+  eventName: text("event_name").notNull(),
+  marketType: text("market_type").notNull(),
+  direction: text("direction"),
+  line: real("line"),
+  selectionLabel: text("selection_label").notNull(),
+  odds: real("odds").notNull(),
+  status: text("status").notNull().default("pending"),
+  modelProbability: real("model_probability"),
+  marketProbability: real("market_probability"),
+  closingOdds: real("closing_odds"),
+  kickoff: text("kickoff"),
+  createdAt: text("created_at").notNull(),
+  settledAt: text("settled_at"),
+}, (table) => ({
+  ownerPickKey: uniqueIndex("idx_shadow_picks_owner_key").on(table.ownerEmail, table.pickKey),
 }));

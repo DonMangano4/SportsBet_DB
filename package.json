@@ -10,7 +10,10 @@
     "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vite",
     "build": "bash scripts/build-verified.sh",
     "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
-    "test": "npm run build && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "preview:local": "node scripts/local-preview.mjs",
+    "test:py": "python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test:ts": "node --experimental-strip-types --no-warnings --test tests/*.test.mjs",
+    "test": "npm run build && npm run test:py && npm run test:ts",
     "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate"
   },
