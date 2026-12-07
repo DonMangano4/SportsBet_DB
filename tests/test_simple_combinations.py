@@ -199,3 +199,22 @@ class CandidateValidatedTests(unittest.TestCase):
         self.assertFalse(candidate_validated({**good,"edge":.01},fx))           # edge too low
         self.assertFalse(candidate_validated({**good,"event_id":"9"},fx))       # unknown fixture
         self.assertFalse(candidate_validated({"event_id":"1","sport":"football","status":"WATCH"},fx))
+
+
+class DailyTicketTests(unittest.TestCase):
+    def _leg(self,eid,odds,p,ok):
+        return {"event_id":eid,"match":"M"+eid,"family":"match_goals","team":None,"line":1.5,"odds":odds,"probability":p,"validated":ok}
+    def _combo(self,legs):
+        from math import prod
+        price=prod(l["odds"] for l in legs); pr=prod(l["probability"] for l in legs)
+        return {"legs":legs,"reference_odds":round(price,3),"model_joint_ev_independence_assumption":round(price*pr-1,4),"all_evidence_validated":all(l["validated"] for l in legs)}
+    def test_tiers(self):
+        from simple_combinations import _pick_daily_ticket
+        good=self._combo([self._leg("1",1.4,.85,True),self._leg("2",1.45,.85,True)])
+        weak=self._combo([self._leg("3",1.4,.85,True),self._leg("4",1.45,.85,False)])
+        bad=self._combo([self._leg("5",1.4,.60,False),self._leg("6",1.45,.60,False)])
+        self.assertEqual(_pick_daily_ticket([good,weak],[good])["tier"],"VALIDATED")
+        t=_pick_daily_ticket([weak,bad],[]); self.assertEqual(t["tier"],"BEST_EFFORT_UNVALIDATED"); self.assertEqual(t["combination"]["legs"][0]["event_id"],"3")
+        self.assertEqual(t["combination"]["status"],"BEST_EFFORT_UNVALIDATED")
+        self.assertEqual(_pick_daily_ticket([bad],[])["tier"],"NO_TICKET")   # negative EV: honest day off
+        self.assertEqual(_pick_daily_ticket([],[])["tier"],"NO_TICKET")

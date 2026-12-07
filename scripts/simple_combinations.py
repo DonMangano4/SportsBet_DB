@@ -107,6 +107,7 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
     validated_only=[x for x in output if x["all_evidence_validated"]]
     for item in validated_only: item["status"]="VALIDATED"
     hidden=len(output)-len(validated_only)
+    daily_ticket=_pick_daily_ticket(output,validated_only)
     return {"date":date,"policy":"SIMPLE_SCENARIOS_FIRST","odds_target":[min_odds,max_odds],
       "no_forced_ticket":True,"publication_allowed":False,
       "candidates_considered":len(pool),"distinct_fixtures_considered":len({x["event_id"] for x in pool}),
@@ -115,7 +116,26 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
       "unvalidated_combinations_hidden":hidden,
       "verdict":"COMBO_AVAILABLE" if validated_only else "NO_BET",
       "no_bet_reason":None if validated_only else "NO_FULLY_VALIDATED_COMBINATION",
+      "daily_ticket":daily_ticket,
       "top_combinations":validated_only[:20]}
+
+def _pick_daily_ticket(output, validated_only):
+    """One labelled ticket per day, or an explicit 'no ticket' day.
+
+    VALIDATED: every leg passes all gates (best joint EV first).
+    BEST_EFFORT_UNVALIDATED: no fully validated combination exists; offer the least weak one,
+    clearly labelled, only if every leg is modelled (p>=72%) and the joint EV is positive.
+    NO_TICKET: nothing defensible -> an honest day off, never a padded ticket."""
+    if validated_only:
+        return {"tier":"VALIDATED","combination":validated_only[0],"stake_advice":"mise normale"}
+    candidates=[x for x in output if x["model_joint_ev_independence_assumption"]>0]
+    if not candidates:
+        return {"tier":"NO_TICKET","combination":None,"reason":"Aucune combinaison modélisée à EV positive dans la plage de cotes."}
+    candidates.sort(key=lambda x:(sum(1 for l in x["legs"] if l["validated"]),
+                                  x["model_joint_ev_independence_assumption"]),reverse=True)
+    best=dict(candidates[0]); best["status"]="BEST_EFFORT_UNVALIDATED"
+    return {"tier":"BEST_EFFORT_UNVALIDATED","combination":best,"stake_advice":"mise réduite",
+            "warning":"Non validé : au moins une jambe ne passe pas tous les contrôles."}
 
 def build_daily_shortlist(candidates, fixtures, date, size=6):
     """Multi-sport shortlist: raw prices, transparent evidence gates, no auto-bet."""

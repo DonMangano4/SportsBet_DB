@@ -753,6 +753,14 @@ if combo_board['validated_combinations']:
         summary.append(f"• {_combo['reference_odds']:.2f} [VALIDÉ] {_legs}")
 else:
     summary.append("🛑 **NO BET — aucun combiné validé aujourd'hui.** Aucune combinaison « de découverte » n'est proposée : une jambe sans analyse indépendante complète n'entre jamais dans un combiné.")
+_dt=combo_board['daily_ticket']
+if _dt['tier']=='NO_TICKET':
+    summary.append(f"🎯 **TICKET DU JOUR : jour sans** — {_dt['reason']}")
+else:
+    _c=_dt['combination']
+    _tag='✅ VALIDÉ' if _dt['tier']=='VALIDATED' else '⚠️ NON VALIDÉ (meilleure option, mise réduite)'
+    _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f} {'✅' if l['validated'] else '⛔'}" for l in _c['legs'])
+    summary.append(f"🎯 **TICKET DU JOUR [{_tag}]** @{_c['reference_odds']:.2f} — {_legs} | EV modèle {_c['model_joint_ev_independence_assumption']:+.1%}")
 summary.append(f"Inventaire: football={preparation['counts']['football']} | volley={preparation['counts']['volleyball']} | écarts Flashscore={len(preparation['unmatched_reference_fixtures'])}. Rapport complet JSON/Markdown dans les artifacts. Analyse dans le chat; aucun ticket publié.")
 summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirmés / {preparation['referee_counts']['PENDING_OFFICIAL_CONFIRMATION']} en attente. Cartons bloqués sans confirmation officielle; sources et snapshots dans les artifacts.")
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")
