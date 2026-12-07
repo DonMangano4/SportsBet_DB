@@ -740,16 +740,19 @@ summary.append(f"FAVORIS 1X2 <=1.80 : {len(favourite_watchlist)} matchs audités
 for _fav in favourite_watchlist[:15]:
     _goals=', '.join(f"{v['family']} {v['team'] or 'match'} O{v['line']} @{v['odds']:.2f}" for v in _fav['goal_markets'] if v.get('odds'))
     summary.append(f"• {_fav['match']} — favori {_fav['favourite']} 1X2 @{_fav['win_odds_reference']:.2f} — {_fav['history_status']} — {_goals or 'marchés de buts absents'}")
-summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 COTES BRUTES À PIOCHER** (pas un ticket, revue sportive obligatoire)")
+summary.append(f"🎯 **SHORTLIST DU JOUR — {shortlist['available']}/6 PICKS SUIVIS** (suivi statistique : ce ne sont pas des paris recommandés)")
 for _pick in shortlist['selections']:
     _label=(_pick['team'] or 'Match')+' '+(str(_pick['side'] or '')+' ' if _pick['family']=='set_handicap' else '+')+str(_pick['line']).replace('.',',')
-    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — {_pick['sport']} / {_pick['family']} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — REVIEW_REQUIRED")
+    summary.append(f"• {_pick['match']} — {_label} @{_pick['raw_propline_odds']:.2f} — {_pick['sport']} / {_pick['family']} — historiques {_pick['home_history']}/10 & {_pick['away_history']}/10 — {'✅ validé' if _pick.get('validated') else '⛔ non validé'}")
 if shortlist['available']<4:
     summary.append("⚠️ Moins de 4 cotes éligibles disponibles : ne pas compléter artificiellement.")
-summary.append(f"COMBINÉS SIMPLES 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['combinations_in_range']} candidats / {combo_board['validated_combinations']} avec historiques complets. Découverte uniquement, pas de ticket publié.")
-for _combo in combo_board['top_combinations'][:5]:
-    _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
-    summary.append(f"• {_combo['reference_odds']:.2f} [{_combo['status']}] {_legs} — exécution Betano par l'utilisateur")
+if combo_board['validated_combinations']:
+    summary.append(f"✅ COMBINÉS VALIDÉS 2–3 SÉLECTIONS @2.00–2.60 : {combo_board['validated_combinations']} (chaque jambe : A indépendant + B dévigé + edge/EV + 10 matchs par équipe). Exécution Betano par l'utilisateur.")
+    for _combo in combo_board['top_combinations'][:5]:
+        _legs=' + '.join(f"{l['match']} {l['team'] or 'match'} O{l['line']} @{l['odds']:.2f}" for l in _combo['legs'])
+        summary.append(f"• {_combo['reference_odds']:.2f} [VALIDÉ] {_legs}")
+else:
+    summary.append("🛑 **NO BET — aucun combiné validé aujourd'hui.** Aucune combinaison « de découverte » n'est proposée : une jambe sans analyse indépendante complète n'entre jamais dans un combiné.")
 summary.append(f"Inventaire: football={preparation['counts']['football']} | volley={preparation['counts']['volleyball']} | écarts Flashscore={len(preparation['unmatched_reference_fixtures'])}. Rapport complet JSON/Markdown dans les artifacts. Analyse dans le chat; aucun ticket publié.")
 summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirmés / {preparation['referee_counts']['PENDING_OFFICIAL_CONFIRMATION']} en attente. Cartons bloqués sans confirmation officielle; sources et snapshots dans les artifacts.")
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")

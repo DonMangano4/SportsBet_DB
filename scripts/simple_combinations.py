@@ -4,6 +4,26 @@ from math import prod
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+# Validation gates (method v2, STANDARD level). A leg is "validated" only if EVERY one of these
+# holds; anything else is never proposed as part of a combination.
+MIN_EDGE=0.03          # A - B, in probability points
+MIN_EV=0.03            # A * odds - 1
+MIN_CONTEXT=0.75       # context confidence
+MIN_HISTORY=10         # recent matches required for each team
+
+def leg_validation_failures(c, home_n, away_n):
+    """Return the list of reasons a candidate is NOT validated (empty list = validated)."""
+    reasons=[]
+    if _num(c.get("model_probability")) is None: reasons.append("MODEL_PROBABILITY_MISSING")
+    if _num(c.get("market_prob_devig")) is None: reasons.append("MARKET_PROBABILITY_MISSING")
+    edge=_num(c.get("edge")); ev=_num(c.get("ev"))
+    if edge is None or edge<MIN_EDGE: reasons.append("EDGE_BELOW_MIN")
+    if ev is None or ev<MIN_EV: reasons.append("EV_BELOW_MIN")
+    if (_num(c.get("context_confidence")) or 0)<MIN_CONTEXT: reasons.append("CONTEXT_CONFIDENCE_LOW")
+    if home_n<MIN_HISTORY or away_n<MIN_HISTORY: reasons.append("HISTORY_INCOMPLETE")
+    if c.get("status")!="BET": reasons.append("STATUS_NOT_BET")
+    return reasons
+
 def _num(value):
     """Finite float or None (scan output may contain None/NaN for missing A/B values)."""
     try:
@@ -40,15 +60,13 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
         if p<0.72:continue
         # Require ten matches per side; a probability alone cannot qualify a bet.
         home=f.get("last10_home") or [];away=f.get("last10_away") or []
-        complete=len(home)>=10 and len(away)>=10
-        evidence=(c.get("market_prob_devig") is not None and
-                  (c.get("context_confidence") or 0)>=0.75 and complete and
-                  c.get("status")=="BET")
+        failures=leg_validation_failures(c,len(home),len(away))
+        evidence=not failures
         pool.append({"event_id":str(c.get("event_id")),"match":c.get("match"),
           "family":fam,"team":c.get("team"),"line":line,"odds":round(odds,3),
           "probability":p,"edge":_num(c.get("edge")),"ev":_num(c.get("ev")),
           "last10_home":len(home),"last10_away":len(away),
-          "validated":bool(evidence),"source":"PropLine reference; user executes on Betano"})
+          "validated":bool(evidence),"validation_failures":failures,"source":"PropLine reference; user executes on Betano"})
     # Only one selection per match, no inflated EV outliers, no forced extra leg.
     # Method priority is VALUE > reliability: rank by EV (A*odds-1), then by probability.
     # Never prefer a leg merely because its price sits near a "comfortable" odds level.
@@ -78,11 +96,19 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
                 "all_evidence_validated":validated,"status":"AUDIT_READY" if validated else "DISCOVERY_ONLY",
                 "betano_execution_by_user":True})
     output.sort(key=lambda z:(z["all_evidence_validated"],z["model_joint_ev_independence_assumption"],-len(z["legs"])),reverse=True)
+    # No random combinations: a combination is listed ONLY if every leg is validated.
+    validated_only=[x for x in output if x["all_evidence_validated"]]
+    for item in validated_only: item["status"]="VALIDATED"
+    hidden=len(output)-len(validated_only)
     return {"date":date,"policy":"SIMPLE_SCENARIOS_FIRST","odds_target":[min_odds,max_odds],
       "no_forced_ticket":True,"publication_allowed":False,
-      "candidates_considered":len(pool),"distinct_fixtures_considered":len({x["event_id"] for x in pool}),"combinations_in_range":len(output),
-      "validated_combinations":sum(x["all_evidence_validated"] for x in output),
-      "top_combinations":output[:20]}
+      "candidates_considered":len(pool),"distinct_fixtures_considered":len({x["event_id"] for x in pool}),
+      "combinations_in_range":len(output),
+      "validated_combinations":len(validated_only),
+      "unvalidated_combinations_hidden":hidden,
+      "verdict":"COMBO_AVAILABLE" if validated_only else "NO_BET",
+      "no_bet_reason":None if validated_only else "NO_FULLY_VALIDATED_COMBINATION",
+      "top_combinations":validated_only[:20]}
 
 def build_daily_shortlist(candidates, fixtures, date, size=6):
     """Multi-sport shortlist: raw prices, transparent evidence gates, no auto-bet."""
@@ -141,6 +167,7 @@ def build_daily_shortlist(candidates, fixtures, date, size=6):
             "market_probability":_num(c.get("market_prob_devig")),
             "home_history":len(home),
             "away_history":len(away),"referee":ref.get("name") if cards else None,
+            "validated":bool(model_ready and history_complete),
             "independent_analysis_complete":False,"status":"REVIEW_REQUIRED",
             "reasons":reasons,"_model_ready":model_ready,
             "_history_complete":history_complete})
@@ -170,4 +197,4 @@ def build_daily_shortlist(candidates, fixtures, date, size=6):
     return {"date":date,"target_size":[4,6],"available":len(selected),
         "status":"REVIEW_REQUIRED","publication_allowed":False,"not_a_ticket":True,
         "selections":selected,
-        "note":"Prix PropLine bruts. Cartons seulement après arbitre confirmé; volley après scores en sets vérifiés. Revue indépendante obligatoire."}
+        "note":"Suivi uniquement : ces picks ne sont PAS des paris recommandés. « validated » = A indépendant, B dévigé, edge/EV et 10 matchs par équipe réunis. Cartons seulement après arbitre confirmé; volley après scores en sets vérifiés."}

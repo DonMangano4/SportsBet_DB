@@ -1,0 +1,4 @@
+# Copie ce fichier en `.dev.vars` (ignoré par git) pour travailler en local sans Cloudflare Access.
+# Ne fonctionne que sur localhost / 127.0.0.1, jamais sur un site publié.
+AUTH_MODE=dev
+DEV_USER_EMAIL=mangano.anthony4@gmail.com

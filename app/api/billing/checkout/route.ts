@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getUser } from "@/app/auth";
 
 export async function POST(request: Request) {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) return Response.json({ error: "Authentification requise" }, { status: 401 });
   const stripeKey = (env as any).STRIPE_SECRET_KEY as string | undefined;
   const appUrl = (env as any).APP_URL as string | undefined;

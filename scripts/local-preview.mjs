@@ -4,12 +4,12 @@
 // Ce que fait le script :
 //   1. lance le serveur de développement (base D1 simulée, stockée dans .wrangler/, ignorée par git) ;
 //   2. crée les tables en appliquant drizzle/*.sql (une seule fois par migration) ;
-//   3. ouvre un petit relais qui ajoute l'identité administrateur que la plateforme injecte en ligne ;
+//   3. crée .dev.vars (ignoré par git) : identité locale, active uniquement sur localhost, jamais en ligne ;
 //   4. au premier chargement, l'API recharge tout l'historique des tickets depuis le code.
 // Fonctionne sous Windows, macOS et Linux (Node >= 22.13).
 import { spawn } from "node:child_process";
 import { createServer, request as httpRequest } from "node:http";
-import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -17,8 +17,13 @@ const root = resolve(import.meta.dirname, "..");
 const VITE_PORT = Number(process.env.VITE_PORT ?? 5173);
 const PORT = Number(process.env.PORT ?? 3000);
 const EMAIL = process.env.PREVIEW_EMAIL ?? "mangano.anthony4@gmail.com";
-const NAME = process.env.PREVIEW_NAME ?? "Aperçu local";
 const log = (message) => console.log(`[aperçu] ${message}`);
+
+const devVars = join(root, ".dev.vars");
+if (!existsSync(devVars)) {
+  writeFileSync(devVars, `AUTH_MODE=dev\nDEV_USER_EMAIL=${EMAIL}\n`);
+  log(`.dev.vars créé (identité locale : ${EMAIL}).`);
+}
 
 const vite = spawn("npx", ["vite", "--port", String(VITE_PORT), "--strictPort"], {
   cwd: root, shell: true, stdio: ["ignore", "pipe", "pipe"],
@@ -31,11 +36,10 @@ process.on("SIGINT", stop); process.on("SIGTERM", stop);
 vite.on("exit", (code) => { if (code) { console.error(viteOutput); log(`le serveur s'est arrêté (code ${code})`); } process.exit(code ?? 0); });
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const identity = { "oai-authenticated-user-email": EMAIL, "oai-authenticated-user-full-name": encodeURIComponent(NAME), "oai-authenticated-user-full-name-encoding": "percent-encoded-utf-8" };
 
 async function waitForVite() {
   for (let i = 0; i < 120; i++) {
-    try { await fetch(`http://localhost:${VITE_PORT}/`, { headers: identity, redirect: "manual" }); return; } catch { await sleep(500); }
+    try { await fetch(`http://localhost:${VITE_PORT}/`, { redirect: "manual" }); return; } catch { await sleep(500); }
   }
   throw new Error("Le serveur de développement ne répond pas après 60 s.");
 }
@@ -70,7 +74,7 @@ function migrate(file) {
 log("démarrage du serveur…");
 await waitForVite();
 // Un premier appel force Miniflare à créer le fichier de base locale (il répondra 500 : les tables n'existent pas encore).
-await fetch(`http://localhost:${VITE_PORT}/api/tickets`, { headers: identity }).catch(() => {});
+await fetch(`http://localhost:${VITE_PORT}/api/tickets`).catch(() => {});
 let databases = [];
 for (let i = 0; i < 20 && !databases.length; i++) { databases = localDatabases(); if (!databases.length) await sleep(500); }
 if (!databases.length) throw new Error("Base locale introuvable dans .wrangler/state.");
@@ -78,7 +82,7 @@ const applied = migrate(databases[0]);
 log(applied ? `${applied} migration(s) appliquée(s) à la base locale.` : "base locale déjà à jour.");
 
 const relay = createServer((req, res) => {
-  const upstream = httpRequest({ host: "localhost", port: VITE_PORT, path: req.url, method: req.method, headers: { ...req.headers, ...identity } }, (reply) => {
+  const upstream = httpRequest({ host: "localhost", port: VITE_PORT, path: req.url, method: req.method, headers: req.headers }, (reply) => {
     res.writeHead(reply.statusCode ?? 502, reply.headers); reply.pipe(res);
   });
   upstream.on("error", () => { res.writeHead(502); res.end("Serveur de développement indisponible"); });
