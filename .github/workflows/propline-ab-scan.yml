@@ -14,10 +14,35 @@ name: PropLine A-B complete daily scan
         default: true
         type: boolean
   schedule:
-    - cron: '0 7,8 * * *' # 09:00 Europe/Brussels CET/CEST; script guards local hour
+    # 09:30 Europe/Brussels. Le cron est en UTC : 07:30 UTC = 09:30 en heure d'été (CEST),
+    # 08:30 UTC = 09:30 en heure d'hiver (CET). Le job « gate » ne laisse passer que le bon des deux.
+    - cron: '30 7 * * *'
+    - cron: '30 8 * * *'
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - id: decide
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          offset="$(TZ=Europe/Brussels date +%z)"   # +0100 (hiver) ou +0200 (été)
+          run=false
+          if [ "$EVENT" != "schedule" ]; then run=true
+          elif [ "$CRON" = "30 7 * * *" ] && [ "$offset" = "+0200" ]; then run=true
+          elif [ "$CRON" = "30 8 * * *" ] && [ "$offset" = "+0100" ]; then run=true
+          fi
+          echo "event=$EVENT cron=$CRON offset=$offset -> run=$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   scan:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
