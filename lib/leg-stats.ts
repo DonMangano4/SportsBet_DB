@@ -47,7 +47,7 @@ export function marketFamily(leg: Pick<LegLike, "market_type" | "direction" | "l
   if (market.includes("buts match")) return `Buts match ${side || "?"}${line}`.trim();
   if (market.includes("cartons equipe")) return `Cartons équipe ${side || "?"}${line}`.trim();
   if (market.includes("cartons match")) return `Cartons match ${side || "?"}${line}`.trim();
-  if (market.includes("handicap")) return `Handicap sets${line}`;
+  if (market.includes("handicap")) return `Handicap sets ${Number(leg.line ?? 0) > 0 ? "+" : "-"}${Math.abs(Number(leg.line ?? 0))}`.replace(/ [+-]0$/, "");
   if (market.includes("score exact")) return "Score exact en sets";
   if (market.includes("deux equipes")) return "Les deux équipes marquent";
   if (market.includes("vainqueur")) return "Vainqueur du match";

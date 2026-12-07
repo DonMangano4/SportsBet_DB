@@ -24,7 +24,7 @@ test('market families group French labels and ignore accents/case', () => {
   assert.equal(marketFamily({ market_type: 'Buts équipe', direction: 'Plus de', line: 1.5 }), 'Buts équipe over 1.5');
   assert.equal(marketFamily({ market_type: 'Buts équipe', direction: 'Moins de', line: 3.5 }), 'Buts équipe under 3.5');
   assert.equal(marketFamily({ market_type: 'Cartons match', direction: 'Plus de', line: 3.5 }), 'Cartons match over 3.5');
-  assert.equal(marketFamily({ market_type: 'Handicap sets', direction: 'Pour', line: -1.5 }), 'Handicap sets 1.5');
+  assert.equal(marketFamily({ market_type: 'Handicap sets', direction: 'Pour', line: -1.5 }), 'Handicap sets -1.5');
   assert.equal(marketFamily({ market_type: 'Bet Builder' }), 'Bet Builder');
   assert.equal(marketFamily({ market_type: 'Marché inconnu' }), 'Marché inconnu');
 });
