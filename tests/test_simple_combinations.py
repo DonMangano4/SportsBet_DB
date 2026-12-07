@@ -73,4 +73,47 @@ class DailyCombosTests(unittest.TestCase):
                          {"match_cards","set_handicap"})
         self.assertTrue(all(x["status"]=="REVIEW_REQUIRED" for x in result["selections"]))
 
+class ValueRankingTests(unittest.TestCase):
+    @staticmethod
+    def _start():
+        return (datetime.now(ZoneInfo("Europe/Brussels"))+timedelta(days=1)).isoformat()
+
+    @staticmethod
+    def _candidate(event_id,odds,probability,**extra):
+        base={"sport":"football","event_id":event_id,"match":f"Game {event_id}","family":"team_goals",
+              "team":"Home","side":"Over","line":0.5 if extra.pop("small",False) else 1.5,"ref":odds,
+              "model_probability":probability,"market_prob_devig":probability-0.05,
+              "context_confidence":0.8,"status":"BET","ev":probability*odds-1,
+              "edge":0.05}
+        base.update(extra)
+        return base
+
+    def test_combinations_are_ranked_by_joint_ev_not_joint_probability(self):
+        fixtures=[{"event_id":e,"sport":"football","commence_time":self._start(),
+                   "last10_home":[{}]*10,"last10_away":[{}]*10} for e in "XYZ"]
+        candidates=[self._candidate("X",1.25,0.80),self._candidate("Y",1.62,0.74),
+                    self._candidate("Z",1.40,0.78)]
+        top=build_combinations(candidates,fixtures,"2026-10-17")["top_combinations"]
+        self.assertEqual({l["event_id"] for l in top[0]["legs"]},{"Y","Z"})
+        evs=[c["model_joint_ev_independence_assumption"] for c in top]
+        self.assertEqual(evs,sorted(evs,reverse=True))
+
+    def test_shortlist_prefers_higher_ev_over_odds_near_1_40(self):
+        fixtures=[{"event_id":e,"sport":"football","commence_time":self._start(),
+                   "last10_home":[{}]*10,"last10_away":[{}]*10} for e in ("A","B")]
+        candidates=[self._candidate("A",1.40,0.73,small=True),   # EV +2.2 %, price "comfortable"
+                    self._candidate("B",1.90,0.62,small=True)]   # EV +17.8 %
+        # B would be filtered by the 0.72 floor in combinations; the shortlist ranks on evidence first.
+        shortlist=build_daily_shortlist(candidates,fixtures,"2026-10-20",size=1)
+        self.assertEqual(shortlist["selections"][0]["event_id"],"B")
+        self.assertAlmostEqual(shortlist["selections"][0]["ev"],0.62*1.9-1)
+
+    def test_missing_ev_never_outranks_a_measured_ev(self):
+        fixtures=[{"event_id":e,"sport":"football","commence_time":self._start(),
+                   "last10_home":[{}]*10,"last10_away":[{}]*10} for e in ("A","B")]
+        measured=self._candidate("A",1.50,0.70,small=True)
+        unmeasured=self._candidate("B",1.50,0.90,small=True); unmeasured.pop("ev"); unmeasured["model_probability"]=None
+        shortlist=build_daily_shortlist([unmeasured,measured],fixtures,"2026-10-20",size=1)
+        self.assertEqual(shortlist["selections"][0]["event_id"],"A")
+
 if __name__=="__main__":unittest.main()

@@ -4,6 +4,19 @@ from math import prod
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+def _num(value):
+    """Finite float or None (scan output may contain None/NaN for missing A/B values)."""
+    try:
+        number=float(value)
+    except (TypeError,ValueError):
+        return None
+    return number if number==number and number not in (float("inf"),float("-inf")) else None
+
+def _ev_key(item):
+    """Sort key placing candidates with a measured EV above those without one."""
+    ev=item.get("ev")
+    return (ev is not None, ev if ev is not None else 0.0)
+
 def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
     lookup={str(f.get("event_id")):f for f in fixtures}
     now=datetime.now(ZoneInfo("Europe/Brussels"))
@@ -33,10 +46,13 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
                   c.get("status")=="BET")
         pool.append({"event_id":str(c.get("event_id")),"match":c.get("match"),
           "family":fam,"team":c.get("team"),"line":line,"odds":round(odds,3),
-          "probability":p,"last10_home":len(home),"last10_away":len(away),
+          "probability":p,"edge":_num(c.get("edge")),"ev":_num(c.get("ev")),
+          "last10_home":len(home),"last10_away":len(away),
           "validated":bool(evidence),"source":"PropLine reference; user executes on Betano"})
     # Only one selection per match, no inflated EV outliers, no forced extra leg.
-    pool.sort(key=lambda c:(c["validated"],c["probability"],-abs(c["odds"]-1.4)),reverse=True)
+    # Method priority is VALUE > reliability: rank by EV (A*odds-1), then by probability.
+    # Never prefer a leg merely because its price sits near a "comfortable" odds level.
+    pool.sort(key=lambda c:(c["validated"],_ev_key(c),c["probability"]),reverse=True)
     # Do not truncate the entire slate to the same 65 familiar markets.
     # Retain the best three markets per fixture and expose coverage by league.
     by_event={}
@@ -58,9 +74,10 @@ def build_combinations(candidates, fixtures, date, min_odds=2.0, max_odds=2.6):
             validated=all(l["validated"] for l in legs)
             output.append({"legs":list(legs),"reference_odds":round(price,3),
                 "model_joint_probability_independence_assumption":round(probability,4),
+                "model_joint_ev_independence_assumption":round(price*probability-1,4),
                 "all_evidence_validated":validated,"status":"AUDIT_READY" if validated else "DISCOVERY_ONLY",
                 "betano_execution_by_user":True})
-    output.sort(key=lambda z:(z["all_evidence_validated"],z["model_joint_probability_independence_assumption"],-len(z["legs"])),reverse=True)
+    output.sort(key=lambda z:(z["all_evidence_validated"],z["model_joint_ev_independence_assumption"],-len(z["legs"])),reverse=True)
     return {"date":date,"policy":"SIMPLE_SCENARIOS_FIRST","odds_target":[min_odds,max_odds],
       "no_forced_ticket":True,"publication_allowed":False,
       "candidates_considered":len(pool),"distinct_fixtures_considered":len({x["event_id"] for x in pool}),"combinations_in_range":len(output),
@@ -119,17 +136,21 @@ def build_daily_shortlist(candidates, fixtures, date, size=6):
             "match":c.get("match") or f.get("home","")+" - "+f.get("away",""),
             "league":f.get("league"),"kickoff":f.get("commence_time"),
             "family":family,"team":c.get("team"),"side":c.get("side"),"line":line,
-            "raw_propline_odds":round(odds,3),"home_history":len(home),
+            "raw_propline_odds":round(odds,3),"edge":_num(c.get("edge")),"ev":_num(c.get("ev")),
+            "model_probability":_num(c.get("model_probability")),
+            "market_probability":_num(c.get("market_prob_devig")),
+            "home_history":len(home),
             "away_history":len(away),"referee":ref.get("name") if cards else None,
             "independent_analysis_complete":False,"status":"REVIEW_REQUIRED",
             "reasons":reasons,"_model_ready":model_ready,
             "_history_complete":history_complete})
-    # Prefer model coverage and history, never simply the biggest price.
+    # Evidence first (history, model coverage), then the best measured EV; the family
+    # priority only breaks ties between candidates without a measured EV.
     def rank(x):
         family=x["family"]
         priority=0 if family=="team_goals" and x["line"]==0.5 else (1 if family=="match_goals" else 2)
-        return (not x["_history_complete"],not x["_model_ready"],priority,
-                abs(x["raw_propline_odds"]-1.4),x["match"])
+        return (not x["_history_complete"],not x["_model_ready"],x["ev"] is None,
+                -(x["ev"] or 0.0),priority,x["match"])
     pool.sort(key=rank)
     selected=[];events=set()
     # Reserve exposure to each available sport/market family before filling remaining slots.

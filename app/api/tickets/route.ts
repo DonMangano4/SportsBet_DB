@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { adminEmail, isAdminEmail } from "@/lib/admin";
 
 type SelectionInput = {
   sport: string; league?: string; eventName: string; marketType: string; direction?: string; line?: number | null;
@@ -154,13 +155,9 @@ const latestDailyTickets: TicketInput[] = [
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
-const ADMIN_EMAIL = "mangano.anthony4@gmail.com";
 
 async function currentUser() {
   return await getChatGPTUser();
-}
-function isAdmin(email: string) {
-  return email.toLowerCase() === ADMIN_EMAIL;
 }
 async function insertTicket(owner: string, input: TicketInput) {
   const total = input.totalOdds ?? Number(input.selections.reduce((a, s) => a * Number(s.odds), 1).toFixed(2));
@@ -1904,52 +1901,73 @@ async function nextSeriesTitle(owner: string) {
   return latest.status === "lost" ? `Combiné ${nextLetter(letter)}1` : `Combiné ${letter}${position + 1}`;
 }
 
+const BOOTSTRAP_STEPS = [
+  seed,
+  importSeptemberHistory,
+  enrichSeptemberHistory,
+  correctSeriesResults,
+  renameHistoricalSeries,
+  importRecentHistory,
+  importLatestDailyTickets,
+  importJ2AndNormalizeVolleyball,
+  settleJ2AndImportK1,
+  correctJ2ScoresAndK1Referee,
+  enrichJ2MethodologyLesson,
+  completeWinningK1,
+  completeG1,
+  enrichRefereeRatios,
+  enrichHistoricalLeagues,
+  correctVerifiedResults,
+  completeWinningJ1,
+  refineEuropeanCompetitionsAndPolandAnalysis,
+  deepenLostTicketLessons,
+  correctLeaguesFixturesAndScores,
+  importL3,
+  updateL3DefensiveOppositionLesson,
+  importSettledM1,
+  importOctoberN1N2,
+  settleN2AndImportN3,
+  importOctoberO1AndP1,
+  importSettledQ2,
+  importSettledR1,
+  importSettledS1,
+  importSettledT1,
+  importSettledT2,
+  importSettledT3,
+  importSettledU1,
+  importSettledU2,
+  importSettledV1,
+  importSettledW1,
+  importSettledW2,
+  importSettledW3,
+  importSettledX1,
+  importSettledX2,
+  importSettledX3,
+  importRecentSeriesYZ,
+] as const;
+
+// Les étapes ci-dessus sont idempotentes (chacune se protège via history_imports).
+// Au lieu de les rejouer à chaque chargement de page (une cinquantaine de requêtes),
+// on mémorise une fois pour toutes que la liste actuelle a été appliquée. Ajouter une
+// étape change la taille de la liste, donc le marqueur, et déclenche une nouvelle passe.
+async function ensureHistory(owner: string) {
+  const marker = `bootstrap-complete-${BOOTSTRAP_STEPS.length}`;
+  const done = await env.DB.prepare(
+    "SELECT id FROM history_imports WHERE owner_email = ? AND import_key = ?"
+  ).bind(owner, marker).first();
+  if (done) return;
+  for (const step of BOOTSTRAP_STEPS) await step(owner);
+  await env.DB.prepare(
+    `INSERT INTO history_imports (owner_email, import_key, imported_at) VALUES (?, ?, ?)
+     ON CONFLICT(owner_email, import_key) DO NOTHING`
+  ).bind(owner, marker, new Date().toISOString()).run();
+}
+
 export async function GET() {
   const user = await currentUser();
   if (!user) return json({ error: "Authentification requise" }, 401);
-  const owner = ADMIN_EMAIL;
-  await seed(owner);
-  await importSeptemberHistory(owner);
-  await enrichSeptemberHistory(owner);
-  await correctSeriesResults(owner);
-  await renameHistoricalSeries(owner);
-  await importRecentHistory(owner);
-  await importLatestDailyTickets(owner);
-  await importJ2AndNormalizeVolleyball(owner);
-  await settleJ2AndImportK1(owner);
-  await correctJ2ScoresAndK1Referee(owner);
-  await enrichJ2MethodologyLesson(owner);
-  await completeWinningK1(owner);
-  await completeG1(owner);
-  await enrichRefereeRatios(owner);
-  await enrichHistoricalLeagues(owner);
-  await correctVerifiedResults(owner);
-  await completeWinningJ1(owner);
-  await refineEuropeanCompetitionsAndPolandAnalysis(owner);
-  await deepenLostTicketLessons(owner);
-  await correctLeaguesFixturesAndScores(owner);
-  await importL3(owner);
-  await updateL3DefensiveOppositionLesson(owner);
-  await importSettledM1(owner);
-  await importOctoberN1N2(owner);
-  await settleN2AndImportN3(owner);
-  await importOctoberO1AndP1(owner);
-  await importSettledQ2(owner);
-  await importSettledR1(owner);
-  await importSettledS1(owner);
-  await importSettledT1(owner);
-  await importSettledT2(owner);
-  await importSettledT3(owner);
-  await importSettledU1(owner);
-  await importSettledU2(owner);
-  await importSettledV1(owner);
-  await importSettledW1(owner);
-  await importSettledW2(owner);
-  await importSettledW3(owner);
-  await importSettledX1(owner);
-  await importSettledX2(owner);
-  await importSettledX3(owner);
-  await importRecentSeriesYZ(owner);
+  const owner = adminEmail();
+  await ensureHistory(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
   return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
@@ -1958,8 +1976,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return json({ error: "Authentification requise" }, 401);
-  if (!isAdmin(user.email)) return json({ error: "Accès administrateur requis" }, 403);
-  const owner = ADMIN_EMAIL;
+  if (!isAdminEmail(user.email)) return json({ error: "Accès administrateur requis" }, 403);
+  const owner = adminEmail();
   const input = await request.json() as TicketInput;
   if (!input.ticketDate || !input.selections?.length) return json({ error: "Ticket incomplet" }, 400);
   if (input.selections.some((selection) => /carton/i.test(selection.marketType) && (!selection.referee || !/cartons\/match/i.test(selection.referee)))) {
