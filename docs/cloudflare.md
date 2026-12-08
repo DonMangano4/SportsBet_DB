@@ -2,6 +2,19 @@
 
 Tout est gratuit pour un usage perso (Workers + D1 + Access jusqu'à 50 utilisateurs). Durée : 20–30 min. À faire sur ton ordinateur, dans le dossier du projet (Node ≥ 22.13).
 
+## Voie rapide : déploiement automatique par GitHub (recommandé)
+Une fois les deux secrets ajoutés, GitHub crée la base, applique les migrations et déploie à chaque mise à jour de `main`
+(workflow « Deploy Cloudflare »). Rien à installer sur ton ordinateur.
+1. Crée un compte gratuit sur https://dash.cloudflare.com. Ton **Account ID** s'affiche dans la barre latérale droite de l'accueil.
+2. Crée un jeton : *Mon profil → Jetons API → Créer un jeton → modèle « Modifier les Cloudflare Workers »*. Ajoute la permission *Compte → D1 → Modifier*. Copie le jeton (il ne s'affiche qu'une fois).
+3. GitHub → dépôt → *Settings → Secrets and variables → Actions → Secrets* : ajoute `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
+4. Onglet *Actions → Deploy Cloudflare → Run workflow*. L'adresse du site apparaît dans le journal (`…workers.dev`). Le site reste fermé à tous tant que l'étape suivante n'est pas faite.
+5. Protège le site avec Access (étapes 2 et 5 plus bas), puis dans *Settings → Secrets and variables → Actions → Variables* ajoute `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` et `ADMIN_EMAIL`, et relance le workflow.
+
+Les étapes manuelles ci-dessous restent valables si tu préfères déployer depuis ton ordinateur.
+
+---
+
 ## 0. Sauvegarde de l'ancien site (avant toute chose)
 Connecté à l'ancien site, ouvre `https://<ancien-site>/api/tickets` et enregistre la page en `sauvegarde.json`.
 
