@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { headers } from "next/headers";
-import { normalizeTeamDomain, resolveDevUser, verifyAccessJwt } from "@/lib/access-jwt";
+import { checkAccessJwt, normalizeTeamDomain, resolveDevUser, verifyAccessJwt } from "@/lib/access-jwt";
 
 export type AppUser = { displayName: string; email: string; fullName: string | null };
 
@@ -26,4 +26,12 @@ export const SIGN_OUT_PATH = "/cdn-cgi/access/logout";
 export function accessConfigured(): boolean {
   const vars = env as unknown as AuthVars;
   return Boolean(normalizeTeamDomain(vars.CF_ACCESS_TEAM_DOMAIN) && vars.CF_ACCESS_AUD);
+}
+
+/** Pourquoi l'accès est refusé (code + détail sans secret), pour la page « Accès refusé ». */
+export async function getAccessDenialReason(): Promise<{ reason: string; detail?: string }> {
+  const vars = env as unknown as AuthVars;
+  const requestHeaders = await headers();
+  const result = await checkAccessJwt(requestHeaders.get(JWT_HEADER), { teamDomain: vars.CF_ACCESS_TEAM_DOMAIN, audience: vars.CF_ACCESS_AUD });
+  return result.ok ? { reason: "OK", detail: "Le jeton est valide : recharge la page." } : { reason: result.reason, detail: result.detail };
 }
