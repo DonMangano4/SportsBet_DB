@@ -251,6 +251,9 @@ Object.assign(teamLogos, {
   "Valence CF": "https://assets.football-logos.cc/logos/spain/700x700/valencia.e7b59fb6.png",
   "Olympiacos": "https://assets.football-logos.cc/logos/greece/700x700/olympiacos.d38a410a.png",
 });
+for (const [team, url] of Object.entries(teamLogos)) {
+  if (/^https:\/\//.test(url)) teamLogos[team] = `/api/logo?u=${encodeURIComponent(url)}`;
+}
 
 const volleyTeamCountryCodes: Record<string, string> = {
   "Karlovarsko": "cz",
@@ -375,7 +378,6 @@ function teamsFromSelection(selection: Selection) {
 function ClubLogo({ team, countryCode }: { team: string; countryCode?: string }) {
   const [failed, setFailed] = useState(false);
   const initials = team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3);
-  if (failed && countryCode) return <img className="country-flag-direct" src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} />;
   if (failed) return <span className="team-crest-fallback" title={team}>{initials}</span>;
   return <span className={`team-logo-wrap ${/Juventus/i.test(team) ? "logo-white-backdrop" : ""}`}><img src={teamLogos[team]} alt={`Écusson ${team}`} title={team} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} /></span>;
 }
@@ -408,8 +410,6 @@ function TeamLogos({ selection, compact = false }: { selection: Selection; compa
       ? <img className="country-flag-direct" key={team} src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} />
       : teamLogos[team]
       ? <ClubLogo key={team} team={team} countryCode={clubCountryCodes[team] || competitionCountry} />
-      : (clubCountryCodes[team] || competitionCountry)
-      ? <img className="country-flag-direct" key={team} src={`/flags/${clubCountryCodes[team] || competitionCountry}.svg`} alt={`Drapeau ${team}`} title={team} />
       : <span className="team-crest-fallback" key={team} title={team}>{team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3)}</span>})}
   </span>;
 }
