@@ -12,10 +12,13 @@ export async function GET(request: Request) {
   try { target = new URL(raw ?? ""); } catch { return new Response("URL invalide", { status: 400 }); }
   if (target.protocol !== "https:" || !ALLOWED_HOSTS.has(target.hostname)) return new Response("Hébergeur non autorisé", { status: 403 });
 
-  const upstream = await fetch(target.toString(), {
+  const get = (url: string) => fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (compatible; MatchLens/1.0)", accept: "image/*" },
     cf: { cacheTtl: 2_592_000, cacheEverything: true },
   } as RequestInit);
+  let upstream = await get(target.toString());
+  // Les nouveaux écussons n'existent qu'en 512×512 : repli automatique si la taille 700×700 est introuvable.
+  if (!upstream.ok && target.pathname.includes("/700x700/")) upstream = await get(target.toString().replace("/700x700/", "/512x512/"));
   const type = upstream.headers.get("content-type") ?? "";
   if (!upstream.ok || !type.startsWith("image/")) return new Response("Image introuvable", { status: 404 });
   const body = await upstream.arrayBuffer();
