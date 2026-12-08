@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getUser } from "@/app/auth";
 import { adminEmail, isAdminEmail } from "@/lib/admin";
+import { normaliseLegLabels, normaliseStoredLegLabels } from "@/lib/market-labels";
 
 type SelectionInput = {
   sport: string; league?: string; eventName: string; marketType: string; direction?: string; line?: number | null;
@@ -167,7 +168,7 @@ async function insertTicket(owner: string, input: TicketInput) {
      ON CONFLICT(owner_email, external_id) DO NOTHING RETURNING id`
   ).bind(owner, input.externalId ?? null, input.ticketDate, input.ticketTime ?? null, input.title, input.sport ?? "Football", input.status ?? "pending", total, input.stake ?? null, input.source ?? "manual", input.note ?? null, new Date().toISOString()).first<{ id: number }>();
   if (!row?.id) return null;
-  const statements = input.selections.map((s, index) => env.DB.prepare(
+  const statements = input.selections.map(normaliseLegLabels).map((s, index) => env.DB.prepare(
     `INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, referee, confidence, value_score, rationale, builder_components)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(row.id, index, s.sport, s.league ?? null, s.eventName, s.marketType, s.direction ?? null, s.line ?? null, s.selectionLabel, s.odds, s.status ?? "pending", s.score ?? null, s.referee ?? null, s.confidence ?? null, s.valueScore ?? null, s.rationale ?? null, s.builderComponents ? JSON.stringify(s.builderComponents) : null));
@@ -1970,7 +1971,7 @@ export async function GET() {
   await ensureHistory(owner);
   const { results: ticketRows } = await env.DB.prepare("SELECT * FROM tickets WHERE owner_email = ? ORDER BY ticket_date DESC, id DESC").bind(owner).all();
   const { results: selectionRows } = await env.DB.prepare("SELECT s.* FROM selections s JOIN tickets t ON t.id = s.ticket_id WHERE t.owner_email = ? ORDER BY s.ticket_id DESC, s.sort_order ASC").bind(owner).all();
-  return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
+  return json(ticketRows.map((ticket: any) => ({ ...ticket, selections: selectionRows.filter((s: any) => s.ticket_id === ticket.id).map((s: any) => normaliseStoredLegLabels(s)).map((s: any) => ({ ...s, builder_components: s.builder_components ? JSON.parse(s.builder_components) : [] })) })));
 }
 
 export async function POST(request: Request) {
