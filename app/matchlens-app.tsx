@@ -213,6 +213,10 @@ const teamLogos: Record<string, string> = {
 };
 // Écussons absents ou dont le fichier local manquait : banque libre football-logos.cc (hotlink, repli sur le drapeau si l'image ne charge pas).
 Object.assign(teamLogos, {
+  "Zulte Waregem": "https://assets.football-logos.cc/logos/belgium/700x700/zulte-waregem.fcf32549.png",
+  "Al-Kholood": "https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-kholood.2a7655e0.png",
+  "Al-Nassr": "https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-nassr.1de248ec.png",
+  "Al-Ahli SFC": "https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-ahli.9f39d0c0.png",
   "Al-Fayha": "https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-fayha.f562bfb8.png",
   "Al-Hazem": "https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-hazem.f605867c.png",
   "Al-Ittihad FC": "https://assets.football-logos.cc/logos/saudi-arabia/700x700/al-ittihad.5f9bf4f3.png",
