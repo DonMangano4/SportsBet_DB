@@ -109,3 +109,15 @@ test('several team domains may be configured; only listed issuers are accepted',
   const foreign = await run(await sign(key.pair, key.kid, { iss: 'https://pirate.cloudflareaccess.com' }));
   assert.equal(foreign.reason, 'ISSUER_MISMATCH');
 });
+
+test('keys come from another listed domain when the issuer domain answers 404', async () => {
+  clearAccessKeyCache();
+  const key = await makeKey();
+  const fetcher = async (url) => { if (url.includes('ancien.')) throw new Error('certs 404'); return { keys: [key.jwk] }; };
+  const cfg = { teamDomain: `ancien.cloudflareaccess.com,${TEAM}`, audience: AUD };
+  const ok = await checkAccessJwt(await sign(key.pair, key.kid, { iss: 'https://ancien.cloudflareaccess.com' }), cfg, { fetchKeys: fetcher, nowMs: NOW });
+  assert.equal(ok.ok, true);
+  clearAccessKeyCache();
+  const all404 = await checkAccessJwt(await sign(key.pair, key.kid), cfg, { fetchKeys: async () => { throw new Error('certs 404'); }, nowMs: NOW });
+  assert.equal(all404.ok, false);
+});
