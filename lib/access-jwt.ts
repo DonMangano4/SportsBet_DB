@@ -82,10 +82,20 @@ export async function checkAccessJwt(
 
     const nowMs = options.nowMs ?? Date.now();
     const fetchKeys = options.fetchKeys ?? defaultFetcher;
-    let keys = await loadKeys(teamDomain, fetchKeys, false, nowMs);
-    let jwk = keys.find((key) => key.kid === header.kid);
-    if (!jwk) { keys = await loadKeys(teamDomain, fetchKeys, true, nowMs); jwk = keys.find((key) => key.kid === header.kid); }
-    if (!jwk) return fail("KEY_UNKNOWN", `Le jeton n'a pas été signé par ${teamDomain} (clés introuvables)`);
+    // Les clés sont celles de l'équipe ; l'ancien nom peut répondre 404 sur /certs : on essaie les domaines listés, émetteur d'abord.
+    const sources = [teamDomain, ...allowedDomains.filter((domain) => domain !== teamDomain)];
+    let jwk: Jwk | undefined;
+    let lastError = "";
+    for (const forceRefresh of [false, true]) {
+      for (const source of sources) {
+        try {
+          jwk = (await loadKeys(source, fetchKeys, forceRefresh, nowMs)).find((key) => key.kid === header.kid);
+        } catch (error) { lastError = error instanceof Error ? error.message.slice(0, 80) : "erreur"; }
+        if (jwk) break;
+      }
+      if (jwk) break;
+    }
+    if (!jwk) return fail("KEY_UNKNOWN", `Clés introuvables pour ${sources.join(", ")}${lastError ? ` (${lastError})` : ""}`);
 
     const key = await crypto.subtle.importKey("jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
       { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
