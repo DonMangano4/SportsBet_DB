@@ -6,7 +6,7 @@ import { buildImportSql, sqlValue } from '../scripts/import-backup.mjs';
 
 function freshDb() {
   const db = new DatabaseSync(':memory:');
-  for (const name of readdirSync('drizzle').filter((n) => /^\d+_.*\.sql$/.test(n)).sort())
+  for (const name of readdirSync('drizzle').filter((n) => /^\d+_.*\.sql$/.test(n) && !n.includes('_combine_')).sort())
     for (const s of readFileSync(`drizzle/${name}`, 'utf8').split('--> statement-breakpoint')) if (s.trim()) db.exec(s);
   return db;
 }
