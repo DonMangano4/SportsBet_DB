@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyAccessJwt, resolveDevUser, normalizeTeamDomain, clearAccessKeyCache } from '../lib/access-jwt.ts';
+import { verifyAccessJwt, checkAccessJwt, resolveDevUser, normalizeTeamDomain, clearAccessKeyCache } from '../lib/access-jwt.ts';
 
 const TEAM = 'equipe.cloudflareaccess.com';
 const AUD = 'aud-tag-123';
@@ -83,4 +83,18 @@ test('dev identity needs AUTH_MODE=dev AND a local host', () => {
   assert.equal(resolveDevUser({ ...vars, AUTH_MODE: undefined }, 'localhost'), null, 'never without the flag');
   assert.equal(resolveDevUser({ AUTH_MODE: 'dev' }, 'localhost'), null, 'never without an email');
   assert.equal(resolveDevUser(vars, null), null);
+});
+
+test('failures explain themselves with a reason code', async () => {
+  clearAccessKeyCache();
+  const key = await makeKey(); const fetcher = fetcherFor(key);
+  const run = (token, over = {}) => checkAccessJwt(token, { teamDomain: TEAM, audience: AUD, ...over }, { fetchKeys: fetcher, nowMs: NOW });
+  assert.equal((await run(null)).reason, 'NO_TOKEN');
+  assert.equal((await run(await sign(key.pair, key.kid, { iss: 'https://still-feather-6e84.cloudflareaccess.com' }))).reason, 'ISSUER_MISMATCH');
+  assert.match((await run(await sign(key.pair, key.kid, { iss: 'https://still-feather-6e84.cloudflareaccess.com' }))).detail, /still-feather-6e84/);
+  assert.equal((await run(await sign(key.pair, key.kid, { aud: ['autre'] }))).reason, 'AUDIENCE_MISMATCH');
+  assert.equal((await run(await sign(key.pair, key.kid, { exp: NOW / 1000 - 3600 }))).reason, 'TOKEN_EXPIRED');
+  assert.equal((await run(await sign(key.pair, key.kid), { teamDomain: 'matchlens.workers.dev' })).reason, 'TEAM_DOMAIN_INVALID');
+  assert.equal((await run(await sign(key.pair, key.kid), { audience: '' })).reason, 'AUDIENCE_MISSING');
+  const ok = await run(await sign(key.pair, key.kid)); assert.equal(ok.ok, true);
 });

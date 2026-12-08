@@ -49,49 +49,67 @@ const defaultFetcher: KeyFetcher = async (url) => {
   return response.json() as Promise<{ keys: Jwk[] }>;
 };
 
+export type AccessCheck =
+  | { ok: true; identity: AccessIdentity }
+  | { ok: false; reason: string; detail?: string };
+
+const fail = (reason: string, detail?: string): AccessCheck => ({ ok: false, reason, detail });
+
 /**
- * Retourne l'identité si, et seulement si, le jeton est authentique, destiné à CETTE application
- * (audience), émis par TON équipe Access (émetteur) et non expiré. Sinon null (échec fermé).
+ * Vérifie le jeton et explique l'échec (code de raison + détail non sensible : domaines publics seulement).
+ * Échec fermé : toute anomalie donne ok:false.
  */
-export async function verifyAccessJwt(
+export async function checkAccessJwt(
   token: string | null | undefined,
   config: { teamDomain: string | null | undefined; audience: string | null | undefined },
   options: { fetchKeys?: KeyFetcher; nowMs?: number } = {},
-): Promise<AccessIdentity | null> {
+): Promise<AccessCheck> {
   const teamDomain = normalizeTeamDomain(config.teamDomain);
   const audience = (config.audience ?? "").trim();
-  if (!token || !teamDomain || !audience) return null;
+  if (!teamDomain) return fail("TEAM_DOMAIN_INVALID", "CF_ACCESS_TEAM_DOMAIN doit finir par .cloudflareaccess.com");
+  if (!audience) return fail("AUDIENCE_MISSING", "CF_ACCESS_AUD est vide");
+  if (!token) return fail("NO_TOKEN", "Aucun jeton Access reçu : la requête n'est pas passée par Cloudflare Access");
   const parts = token.split(".");
-  if (parts.length !== 3 || parts.some((part) => !part)) return null;
+  if (parts.length !== 3 || parts.some((part) => !part)) return fail("TOKEN_MALFORMED");
   try {
     const header = parseJson(base64UrlToBytes(parts[0]));
     const payload = parseJson(base64UrlToBytes(parts[1]));
-    if (!header || !payload || header.alg !== "RS256" || typeof header.kid !== "string") return null;
+    if (!header || !payload || header.alg !== "RS256" || typeof header.kid !== "string") return fail("TOKEN_MALFORMED", "algorithme ou identifiant de clé inattendu");
 
     const nowMs = options.nowMs ?? Date.now();
     const fetchKeys = options.fetchKeys ?? defaultFetcher;
     let keys = await loadKeys(teamDomain, fetchKeys, false, nowMs);
     let jwk = keys.find((key) => key.kid === header.kid);
     if (!jwk) { keys = await loadKeys(teamDomain, fetchKeys, true, nowMs); jwk = keys.find((key) => key.kid === header.kid); }
-    if (!jwk) return null;
+    if (!jwk) return fail("KEY_UNKNOWN", `Le jeton n'a pas été signé par ${teamDomain} (clés introuvables)`);
 
     const key = await crypto.subtle.importKey("jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
       { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
     const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, base64UrlToBytes(parts[2]) as BufferSource, signed as BufferSource);
-    if (!valid) return null;
+    if (!valid) return fail("SIGNATURE_INVALID");
 
     const nowSeconds = Math.floor(nowMs / 1000);
-    if (payload.iss !== `https://${teamDomain}`) return null;
+    if (payload.iss !== `https://${teamDomain}`) return fail("ISSUER_MISMATCH", `attendu https://${teamDomain}, reçu ${String(payload.iss).slice(0, 80)}`);
     const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!aud.includes(audience)) return null;
-    if (typeof payload.exp !== "number" || payload.exp + CLOCK_SKEW_SECONDS < nowSeconds) return null;
-    if (typeof payload.nbf === "number" && payload.nbf - CLOCK_SKEW_SECONDS > nowSeconds) return null;
-    if (typeof payload.email !== "string" || !payload.email.includes("@")) return null;
-    return { email: payload.email.trim().toLowerCase() };
-  } catch {
-    return null;
+    if (!aud.includes(audience)) return fail("AUDIENCE_MISMATCH", "la balise d'audience du jeton ne correspond pas à CF_ACCESS_AUD");
+    if (typeof payload.exp !== "number" || payload.exp + CLOCK_SKEW_SECONDS < nowSeconds) return fail("TOKEN_EXPIRED");
+    if (typeof payload.nbf === "number" && payload.nbf - CLOCK_SKEW_SECONDS > nowSeconds) return fail("TOKEN_NOT_YET_VALID");
+    if (typeof payload.email !== "string" || !payload.email.includes("@")) return fail("EMAIL_MISSING");
+    return { ok: true, identity: { email: payload.email.trim().toLowerCase() } };
+  } catch (error) {
+    return fail("VERIFICATION_ERROR", error instanceof Error ? error.message.slice(0, 120) : undefined);
   }
+}
+
+/** Retourne l'identité si, et seulement si, le jeton est authentique pour CETTE application ; sinon null. */
+export async function verifyAccessJwt(
+  token: string | null | undefined,
+  config: { teamDomain: string | null | undefined; audience: string | null | undefined },
+  options: { fetchKeys?: KeyFetcher; nowMs?: number } = {},
+): Promise<AccessIdentity | null> {
+  const result = await checkAccessJwt(token, config, options);
+  return result.ok ? result.identity : null;
 }
 
 /** Mode développement local : jamais actif en production (variable absente) ni hors machine locale. */
