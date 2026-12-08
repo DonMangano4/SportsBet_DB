@@ -25,7 +25,7 @@ export const SIGN_OUT_PATH = "/cdn-cgi/access/logout";
 
 export function accessConfigured(): boolean {
   const vars = env as unknown as AuthVars;
-  return Boolean(normalizeTeamDomain(vars.CF_ACCESS_TEAM_DOMAIN) && vars.CF_ACCESS_AUD);
+  return Boolean(String(vars.CF_ACCESS_TEAM_DOMAIN ?? "").split(/[,\s]+/).some((value) => normalizeTeamDomain(value)) && vars.CF_ACCESS_AUD);
 }
 
 /** Pourquoi l'accès est refusé (code + détail sans secret), pour la page « Accès refusé ». */
