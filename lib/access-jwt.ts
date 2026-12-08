@@ -64,9 +64,9 @@ export async function checkAccessJwt(
   config: { teamDomain: string | null | undefined; audience: string | null | undefined },
   options: { fetchKeys?: KeyFetcher; nowMs?: number } = {},
 ): Promise<AccessCheck> {
-  const teamDomain = normalizeTeamDomain(config.teamDomain);
+  const allowedDomains = String(config.teamDomain ?? "").split(/[,\s]+/).map((value) => normalizeTeamDomain(value)).filter((value): value is string => Boolean(value));
   const audience = (config.audience ?? "").trim();
-  if (!teamDomain) return fail("TEAM_DOMAIN_INVALID", "CF_ACCESS_TEAM_DOMAIN doit finir par .cloudflareaccess.com");
+  if (allowedDomains.length === 0) return fail("TEAM_DOMAIN_INVALID", "CF_ACCESS_TEAM_DOMAIN doit finir par .cloudflareaccess.com");
   if (!audience) return fail("AUDIENCE_MISSING", "CF_ACCESS_AUD est vide");
   if (!token) return fail("NO_TOKEN", "Aucun jeton Access reçu : la requête n'est pas passée par Cloudflare Access");
   const parts = token.split(".");
@@ -75,6 +75,10 @@ export async function checkAccessJwt(
     const header = parseJson(base64UrlToBytes(parts[0]));
     const payload = parseJson(base64UrlToBytes(parts[1]));
     if (!header || !payload || header.alg !== "RS256" || typeof header.kid !== "string") return fail("TOKEN_MALFORMED", "algorithme ou identifiant de clé inattendu");
+
+    // Cloudflare peut signer sous l'ancien ou le nouveau nom d'équipe : on accepte uniquement ceux listés dans la configuration.
+    const teamDomain = allowedDomains.find((domain) => payload.iss === `https://${domain}`);
+    if (!teamDomain) return fail("ISSUER_MISMATCH", `attendu ${allowedDomains.map((d) => `https://${d}`).join(" ou ")}, reçu ${String(payload.iss).slice(0, 80)}`);
 
     const nowMs = options.nowMs ?? Date.now();
     const fetchKeys = options.fetchKeys ?? defaultFetcher;
@@ -90,7 +94,6 @@ export async function checkAccessJwt(
     if (!valid) return fail("SIGNATURE_INVALID");
 
     const nowSeconds = Math.floor(nowMs / 1000);
-    if (payload.iss !== `https://${teamDomain}`) return fail("ISSUER_MISMATCH", `attendu https://${teamDomain}, reçu ${String(payload.iss).slice(0, 80)}`);
     const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
     if (!aud.includes(audience)) return fail("AUDIENCE_MISMATCH", "la balise d'audience du jeton ne correspond pas à CF_ACCESS_AUD");
     if (typeof payload.exp !== "number" || payload.exp + CLOCK_SKEW_SECONDS < nowSeconds) return fail("TOKEN_EXPIRED");

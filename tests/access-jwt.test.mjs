@@ -98,3 +98,14 @@ test('failures explain themselves with a reason code', async () => {
   assert.equal((await run(await sign(key.pair, key.kid), { audience: '' })).reason, 'AUDIENCE_MISSING');
   const ok = await run(await sign(key.pair, key.kid)); assert.equal(ok.ok, true);
 });
+
+test('several team domains may be configured; only listed issuers are accepted', async () => {
+  clearAccessKeyCache();
+  const key = await makeKey(); const fetcher = fetcherFor(key);
+  const both = { teamDomain: `${TEAM}, ancien.cloudflareaccess.com`, audience: AUD };
+  const run = (token, cfg = both) => checkAccessJwt(token, cfg, { fetchKeys: fetcher, nowMs: NOW });
+  assert.equal((await run(await sign(key.pair, key.kid))).ok, true);
+  assert.equal((await run(await sign(key.pair, key.kid, { iss: 'https://ancien.cloudflareaccess.com' }))).ok, true);
+  const foreign = await run(await sign(key.pair, key.kid, { iss: 'https://pirate.cloudflareaccess.com' }));
+  assert.equal(foreign.reason, 'ISSUER_MISMATCH');
+});
