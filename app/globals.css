@@ -300,3 +300,15 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 .no-current .helper{margin:6px 0 12px}
 .off-method-note{display:block;margin-top:6px}
 
+
+/* Combiné du jour : tout reste dans le cadre (colonne à largeur bornée, texte qui passe à la ligne sur mobile) */
+.content,.current-ticket{min-width:0;max-width:100%}
+.current-ticket{overflow:hidden}
+.selection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.selection-grid article{min-width:0}
+@media(max-width:1050px){.selection-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .selection-grid article{padding:12px;gap:9px}
+  .selection-grid article>div>span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+  .selection-grid b{flex:0 0 auto}
+}
