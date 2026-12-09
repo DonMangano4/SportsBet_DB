@@ -113,6 +113,20 @@ def main():
         print("calibration Elo", t, json.dumps(calibration(rows[t]["elo"])))
     print("calibration formule actuelle du scan, +1,5 :", json.dumps(calibration(rows["plus_1_5"]["scan"])))
     print("calibration formule actuelle du scan, -1,5 :", json.dumps(calibration(rows["minus_1_5"]["scan"])))
+    # Autres championnats (saison en cours seulement : peu de matchs, résultat indicatif).
+    from volley_sources import collect_extra
+    extra, extra_sources = collect_extra(datetime.now(TZ))
+    print("SOURCES EXTRA", json.dumps(extra_sources, ensure_ascii=False))
+    by = defaultdict(list)
+    for e in extra:
+        by[e["league"]].append(e)
+    for league, evs in sorted(by.items()):
+        evs.sort(key=lambda e: e["time"])
+        if len(evs) < 40:
+            print("LIGUE", league, "matchs", len(evs), "=> trop peu pour un test"); continue
+        half = evs[len(evs) // 2]["time"]
+        res = run(evs, 48, 35, test_from=half, min_games=3)
+        print("LIGUE", league, "matchs", len(evs), "test à partir de", half[:10], json.dumps(summary(res)))
 
 
 if __name__ == "__main__":

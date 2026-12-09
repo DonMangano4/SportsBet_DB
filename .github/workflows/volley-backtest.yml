@@ -2,7 +2,7 @@ name: Backtest volley
 'on':
   workflow_dispatch:
   push:
-    branches: [feat/volley-model]
+    branches: [feat/volley-pl-fr]
 permissions:
   contents: read
 jobs:
