@@ -90,6 +90,7 @@ const teamLogos: Record<string, string> = {
   "Hibernian FC":"/club-logos/hibernian-fc.svg",
   "Wolverhampton Wanderers":"/club-logos/wolverhampton-wanderers.svg",
   "Burnley FC":"/club-logos/burnley-fc.svg",
+  "Southampton FC":"/club-logos/southampton-fc.svg",
   "Excelsior Rotterdam":"/club-logos/excelsior-rotterdam.svg",
   "Toulouse FC":"/club-logos/toulouse-fc.svg",
   "Le Mans UC 72":"/club-logos/le-mans-fc.svg",
