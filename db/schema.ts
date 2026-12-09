@@ -12,6 +12,8 @@ export const tickets = sqliteTable("tickets", {
   totalOdds: real("total_odds").notNull(),
   stake: real("stake"),
   source: text("source").notNull().default("manual"),
+  // validated = ticket issu de la méthode (scan + analyse) ; off_method = joué hors méthode, suivi à part.
+  method: text("method").notNull().default("validated"),
   note: text("note"),
   createdAt: text("created_at").notNull(),
 }, (table) => ({
@@ -88,4 +90,15 @@ export const shadowPicks = sqliteTable("shadow_picks", {
   settledAt: text("settled_at"),
 }, (table) => ({
   ownerPickKey: uniqueIndex("idx_shadow_picks_owner_key").on(table.ownerEmail, table.pickKey),
+}));
+
+// Jours où aucun combiné n'est validé (« jour sans »), saisis depuis l'interface.
+export const noBetDays = sqliteTable("no_bet_days", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ownerEmail: text("owner_email").notNull(),
+  day: text("day").notNull(),
+  reason: text("reason"),
+  createdAt: text("created_at").notNull(),
+}, (table) => ({
+  ownerDay: uniqueIndex("idx_no_bet_days_owner_day").on(table.ownerEmail, table.day),
 }));

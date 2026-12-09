@@ -11,7 +11,7 @@ type SelectionInput = {
 };
 type TicketInput = {
   externalId?: string; ticketDate: string; ticketTime?: string; title: string; sport?: string;
-  status?: string; totalOdds?: number; stake?: number | null; source?: string; note?: string;
+  status?: string; totalOdds?: number; stake?: number | null; source?: string; method?: string; note?: string;
   selections: SelectionInput[];
 };
 
@@ -163,10 +163,10 @@ async function currentUser() {
 async function insertTicket(owner: string, input: TicketInput) {
   const total = input.totalOdds ?? Number(input.selections.reduce((a, s) => a * Number(s.odds), 1).toFixed(2));
   const row = await env.DB.prepare(
-    `INSERT INTO tickets (owner_email, external_id, ticket_date, ticket_time, title, sport, status, total_odds, stake, source, note, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO tickets (owner_email, external_id, ticket_date, ticket_time, title, sport, status, total_odds, stake, source, method, note, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(owner_email, external_id) DO NOTHING RETURNING id`
-  ).bind(owner, input.externalId ?? null, input.ticketDate, input.ticketTime ?? null, input.title, input.sport ?? "Football", input.status ?? "pending", total, input.stake ?? null, input.source ?? "manual", input.note ?? null, new Date().toISOString()).first<{ id: number }>();
+  ).bind(owner, input.externalId ?? null, input.ticketDate, input.ticketTime ?? null, input.title, input.sport ?? "Football", input.status ?? "pending", total, input.stake ?? null, input.source ?? "manual", input.method === "off_method" ? "off_method" : "validated", input.note ?? null, new Date().toISOString()).first<{ id: number }>();
   if (!row?.id) return null;
   const statements = input.selections.map(normaliseLegLabels).map((s, index) => env.DB.prepare(
     `INSERT INTO selections (ticket_id, sort_order, sport, league, event_name, market_type, direction, line, selection_label, odds, status, score, referee, confidence, value_score, rationale, builder_components)

@@ -292,3 +292,10 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 /* Tableau « Performance détaillée » : 4 colonnes (sans cote moyenne) */
 .stats-card .stat-row{grid-template-columns:.8fr 1.5fr .5fr 1.1fr}
 .stats-card .stat-row .sample-warning{grid-column:1/-1}
+
+.method-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:800;background:rgba(245,158,11,.18);color:#f5b942;border:1px solid rgba(245,158,11,.45);margin-right:8px;white-space:nowrap}
+.too-early{opacity:.6;font-style:italic}
+.export-link{display:inline-block;margin-bottom:14px;font-weight:700;text-decoration:underline}
+.method-check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+.no-current .helper{margin:6px 0 12px}
+.off-method-note{display:block;margin-top:6px}
