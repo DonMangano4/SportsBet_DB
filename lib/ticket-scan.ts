@@ -75,6 +75,26 @@ export function normaliseScan(raw: unknown): ScannedTicket {
   return { legs, totalOdds, stake: toNumber(data?.stake), betId, warnings };
 }
 
+/** Écart relatif entre la cote totale lue et le produit des cotes des jambes (0 = cohérent). */
+export function oddsGap(scan: ScannedTicket): number {
+  if (!scan.legs.length || !scan.totalOdds) return 0;
+  const product = scan.legs.reduce((a, l) => a * l.odds, 1);
+  return Math.abs(product - scan.totalOdds) / scan.totalOdds;
+}
+
+/** Garde la meilleure lecture : cohérente avec la cote totale d'abord, sinon celle qui a le plus de jambes. */
+export function bestScan(scans: ScannedTicket[]): ScannedTicket | null {
+  const usable = scans.filter((x) => x.legs.length);
+  if (!usable.length) return null;
+  return [...usable].sort((a, b) => (oddsGap(a) > 0.015 ? 1 : 0) - (oddsGap(b) > 0.015 ? 1 : 0) || b.legs.length - a.legs.length || oddsGap(a) - oddsGap(b))[0];
+}
+
+/** Second passage quand une jambe manque : on indique au modèle ce qui a déjà été lu. */
+export function retryPrompt(first: ScannedTicket): string {
+  const read = first.legs.map((l) => `${l.eventName} @${l.odds}`).join(" ; ");
+  return `${SCAN_PROMPT}\n\nATTENTION : une première lecture n'a trouvé que ${first.legs.length} sélection(s) (${read}) alors que la cote totale du ticket est ${first.totalOdds}. Il manque au moins une sélection : relis TOUTE la liste du ticket, de la première à la dernière carte, y compris les cartes en bas (ex. « Plus de 0.5 – Burnley FC », volley, etc.). Le produit des cotes doit égaler la cote totale.`;
+}
+
 function safeJson(text: string): unknown {
   const start = text.indexOf("{"); const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -83,7 +103,7 @@ function safeJson(text: string): unknown {
 
 export const SCAN_PROMPT = `Tu lis une capture d'écran d'un ticket de pari Betano (combiné). Réponds UNIQUEMENT par un objet JSON, sans texte autour :
 {"bet_id": "numéro de ticket ou null", "total_odds": nombre, "stake": nombre ou null, "legs": [{"sport": "Football|Volleyball|Basketball", "event": "Équipe A – Équipe B", "market": "libellé du marché tel qu'imprimé", "selection": "sélection telle qu'imprimée, avec la ligne (ex. Club Brugge +0,5 buts)", "odds": nombre}]}
-Une entrée par sélection du combiné, dans l'ordre. Recopie fidèlement les noms d'équipes et les cotes (nombre décimal avec point). N'invente rien : si une valeur est illisible, mets null.`;
+Une entrée par sélection du combiné, dans l'ordre : un combiné a 2 à 3 sélections (« Double = 1 » : 2 sélections, « Triple = 1 » : 3), ne t'arrête pas à la première. Recopie fidèlement les noms d'équipes et les cotes (nombre décimal avec point). N'invente rien : si une valeur est illisible, mets null.`;
 
 export const SCAN_SCHEMA = {
   type: "object",

@@ -32,3 +32,16 @@ test("classification volley et cartons", () => {
   assert.equal(classifyMarket("Cartons - AS Roma", "Plus de 2.5", "Football").marketType, "Cartons équipe");
   assert.equal(classifyMarket("Total de buts", "Moins de 3.5", "Football").direction, "Moins de");
 });
+
+test("jambe manquante : on garde la lecture cohérente avec la cote totale", async () => {
+  const { normaliseScan, bestScan, oddsGap } = await import("../lib/ticket-scan.ts");
+  const one = normaliseScan({ total_odds: 2.08, legs: [{ event: "Liverpool FC - FC Porto", market: "Total des buts", selection: "Plus de 1.5", odds: 1.47 }] });
+  const two = normaliseScan({ total_odds: 2.08, legs: [
+    { event: "Liverpool FC - FC Porto", market: "Total des buts", selection: "Plus de 1.5", odds: 1.47 },
+    { event: "Southampton FC - Burnley FC", market: "Burnley FC - Total des buts", selection: "Plus de 0.5", odds: 1.42 } ] });
+  assert.ok(oddsGap(one) > 0.015);
+  assert.ok(oddsGap(two) <= 0.015);
+  assert.equal(bestScan([one, two]).legs.length, 2);
+  assert.equal(bestScan([two, one]).legs.length, 2);
+  assert.equal(bestScan([]), null);
+});
