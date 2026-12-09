@@ -833,5 +833,14 @@ from daily_brief import build_daily_brief, render_daily_brief
 _brief=build_daily_brief(candidates,preparation['fixtures'],today)
 with open('scan-output/daily-brief.json','w',encoding='utf-8') as _brief_file:
     json.dump(_brief,_brief_file,ensure_ascii=False,indent=2)
-post_summary(render_daily_brief(_brief))
-post_summary('\n'.join(summary))
+from daily_digest import build_digest, render_digest
+_digest=build_digest(candidates,preparation['fixtures'],today)
+with open('scan-output/daily-digest.json','w',encoding='utf-8') as _digest_file:
+    json.dump(_digest,_digest_file,ensure_ascii=False,indent=2)
+# Discord = digest court (jambes + solidité + combinés). Le détail complet reste dans les logs et les artifacts.
+if os.environ.get('DISCORD_FULL','').lower()=='true':
+    post_summary(render_daily_brief(_brief))
+    post_summary('\n'.join(summary))
+else:
+    print(render_daily_brief(_brief)); print('\n'.join(summary))
+    post_summary(render_digest(_digest))
