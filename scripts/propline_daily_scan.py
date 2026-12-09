@@ -137,19 +137,22 @@ def load_fd():
     if not refresh and not any(cache.glob('*.csv')):
         refresh=True
     # Cold-start only: fetch on a refresh run. Other days use existing cache.
+    import time as _t
+    _fd_deadline=_t.time()+150; _fd_fails=0
     for code in FD_CODES:
         for folder,sw in [('2627',1.0),('2526',0.72)]:
             file=cache / (folder+'_'+code+'.csv')
-            if refresh:
+            if refresh and _t.time()<_fd_deadline and _fd_fails<4:
                 try:
                     req=urllib.request.Request(
                         f'https://www.football-data.co.uk/mmz4281/{folder}/{code}.csv',
                         headers={'User-Agent':'SportsBet_DB/personal-research-1.0'})
-                    with urllib.request.urlopen(req,timeout=20) as rr:
+                    with urllib.request.urlopen(req,timeout=10) as rr:
                         raw=rr.read().decode('utf-8-sig',errors='replace')
                     if 'HomeTeam' in raw and 'AwayTeam' in raw:
                         file.write_text(raw,encoding='utf-8')
                 except Exception as ex:
+                    _fd_fails+=1
                     print('FD refresh non-fatal',code,folder,ex)
             if not file.exists():continue
             try:
