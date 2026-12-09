@@ -46,6 +46,7 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
   const [total, setTotal] = useState("");
   const [betId, setBetId] = useState<string | null>(null);
   const [preview, setPreview] = useState("");
+  const [offMethod, setOffMethod] = useState(false);
 
   const scan = async (file: File | undefined) => {
     if (!file) return;
@@ -76,7 +77,7 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
     setBusy(true);
     const sports = new Set(legs.map((l) => l.sport));
     const payload = {
-      ticketDate: date, title: "", status: "pending", source: "betano-capture", sport: sports.size > 1 ? "Multi-sports" : legs[0].sport,
+      ticketDate: date, title: "", status: "pending", source: "betano-capture", method: offMethod ? "off_method" : "validated", sport: sports.size > 1 ? "Multi-sports" : legs[0].sport,
       stake: num(stake) || STAKE, totalOdds: num(total) > 1 ? num(total) : Number(product.toFixed(2)),
       externalId: betId ? `betano-${betId}` : undefined, note: "Créé depuis une capture Betano",
       selections: legs.map((l) => ({ sport: l.sport, league: l.league || undefined, eventName: l.eventName.trim(), marketType: l.marketType, direction: l.direction, line: l.line === "" ? null : num(l.line), selectionLabel: l.selectionLabel.trim(), odds: num(l.odds) })),
@@ -122,6 +123,7 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
           </div>
           <button className="link-button" onClick={() => setLegs((items) => items && items.filter((_, k) => k !== i))} disabled={legs.length === 1}>Retirer cette ligne</button>
         </article>)}
+        <label className="method-check"><input type="checkbox" checked={offMethod} onChange={(e) => setOffMethod(e.target.checked)} /> Ticket joué hors méthode (non validé par le scan) : suivi à part, non compté dans les statistiques de la méthode</label>
         <div className="create-actions">
           <button className="secondary" onClick={() => setLegs((items) => items && [...items, { sport: "Football", league: "", eventName: "", marketType: "Buts équipe", direction: "Plus de", line: "", selectionLabel: "", odds: "" }])}>Ajouter une ligne</button>
           <button className="primary" disabled={busy || !valid} onClick={create}>Créer le ticket « en cours »</button>

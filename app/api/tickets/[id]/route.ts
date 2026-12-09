@@ -8,10 +8,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!isAdminEmail(user.email)) return Response.json({ error: "Accès administrateur requis" }, { status: 403 });
   const { id } = await context.params;
   const body = await request.json() as {
-    status?: string; resetSelections?: boolean; selectionId?: number; selectionStatus?: string;
+    status?: string; method?: string; resetSelections?: boolean; selectionId?: number; selectionStatus?: string;
     analytics?: { modelProbability?: number | null; marketProbability?: number | null; oddsTaken?: number | null; closingOdds?: number | null };
   };
-  if (body.selectionId && body.analytics) {
+  if (body.method) {
+    if (!['validated', 'off_method'].includes(body.method)) return Response.json({ error: 'Méthode invalide' }, { status: 400 });
+    await env.DB.prepare('UPDATE tickets SET method = ? WHERE id = ? AND owner_email = ?').bind(body.method, Number(id), adminEmail()).run();
+  } else if (body.selectionId && body.analytics) {
     const columns: Array<[keyof NonNullable<typeof body.analytics>, string, "probability" | "odds"]> = [
       ["modelProbability", "model_probability", "probability"], ["marketProbability", "market_probability", "probability"],
       ["oddsTaken", "odds_taken", "odds"], ["closingOdds", "closing_odds", "odds"],
