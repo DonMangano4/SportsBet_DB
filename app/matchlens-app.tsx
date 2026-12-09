@@ -337,13 +337,17 @@ function statMarketLabel(marketType: string, direction?: string, line?: number) 
 }
 function normalizedSport(sport: string) { return /^(?:Volley|Volleyball)$/i.test(sport) ? "Volleyball" : sport; }
 const brazilSeriesNames: Record<string, string> = { A:"Adriano", B:"Bebeto", C:"Cafu", D:"Dida", E:"Edmílson", F:"Falcão", G:"Garrincha", H:"Hulk", I:"Ismaily", J:"Jairzinho", K:"Kaká", L:"Lúcio", M:"Marcelo", N:"Neymar", O:"Oscar", P:"Pelé", Q:"Quinho", R:"Rivaldo", S:"Sócrates", T:"Thiago Silva", U:"Uvini", V:"Vini Jr", W:"Willian", X:"Xandão", Y:"Yuri Alberto", Z:"Zico" };
+// Nouvelle série (depuis le 07/12/2026) : joueurs italiens, une lettre par série, on passe à la lettre suivante au premier ticket perdu.
+const ITALIAN_SERIES_START = "2026-12-07";
+const italianSeriesNames: Record<string, string> = { A:"Albertini", B:"Baggio", C:"Cannavaro", D:"Del Piero", E:"El Shaarawy", F:"Facchetti", G:"Gattuso", H:"Handanovič", I:"Inzaghi", J:"Jorginho", K:"Kean", L:"Lucarelli", M:"Maldini", N:"Nesta", O:"Orsolini", P:"Pirlo", Q:"Quagliarella", R:"Rossi", S:"Schillaci", T:"Totti", V:"Vieri", Z:"Zola" };
 const frenchSeriesNames: Record<string, string> = { A:"Anelka", B:"Benzema", C:"Cantona", D:"Desailly", E:"Evra", F:"Fontaine", G:"Griezmann", H:"Henry", I:"Ikoné", J:"Jallet", K:"Kanté", L:"Lizarazu", M:"Mbappé", N:"Nasri", O:"Olise", P:"Papin", R:"Ribéry", S:"Saliba", T:"Thuram", U:"Umtiti", V:"Varane", W:"Wahi", Y:"Yoro", Z:"Zidane" };
 function displayTicketTitle(title: string, ticketDate?: string) {
   const match = title.match(/^(?:Combiné|Ticket série|Ticket)\s+([A-Z]+)(\d+)$/i);
   if (!match) return title;
   const letter = match[1].toUpperCase();
+  const italian = !!ticketDate && ticketDate >= ITALIAN_SERIES_START;
   const player = letter.length === 1
-    ? brazilSeriesNames[letter]
+    ? (italian ? italianSeriesNames[letter] : brazilSeriesNames[letter])
     : letter.length === 2 && letter[0] === "A"
       ? frenchSeriesNames[letter[1]]
       : undefined;
@@ -629,7 +633,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
           <TicketCapture tickets={tickets as never} matches={matches} today={new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })} onChanged={loadTickets} />
           <details className="glass-card create-card manual-create"><summary>Saisie manuelle avancée (avec analyse)</summary>
             <div className="section-head"><div><span className="eyebrow">VALIDATION ADMINISTRATEUR</span><h2>Combiné proposé automatiquement</h2><p className="helper">Relis les sélections et leur analyse, ajuste les cotes si nécessaire, puis publie-les dans l’interface membre.</p></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
-            <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{displayTicketTitle(nextTicketTitle, date)}</strong><small>Série A à Z : joueurs brésiliens. Après Z, série AA à AZ : joueurs français.</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
+            <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{displayTicketTitle(nextTicketTitle, new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }))}</strong><small>Série A à Z : joueurs brésiliens. Après Z, série AA à AZ : joueurs français.</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
               <div className="draft-number">SÉLECTION {index + 1}</div><button className="remove" aria-label="Supprimer la sélection" onClick={() => setDrafts((items) => items.filter((_, i) => i !== index))} disabled={drafts.length === 1}><X size={17} /></button>
               <div className="form-grid">
