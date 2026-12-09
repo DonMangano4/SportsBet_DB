@@ -1804,22 +1804,6 @@ async function importSettledX3(owner: string) {
 async function importRecentSeriesYZ(owner: string) {
   const records: TicketInput[] = [
     {
-      externalId: "series-y1-2026-10-29",
-      ticketDate: "2026-10-29",
-      title: "Combiné Y1",
-      sport: "Football",
-      status: "pending",
-      totalOdds: 2.303424,
-      stake: 50,
-      source: "conversation",
-      note: "Y1 validé dans la conversation le 29/10/2026. Benfica +1,5 but @1,29 ; Midtjylland +1,5 but @1,44 ; Al-Nassr +1,5 but @1,24. Cote théorique calculée : 2,303424 (environ 2,30). Pari effectivement joué : mise réelle de 50 €. Ticket à comptabiliser dans le suivi financier, résultat encore en attente.",
-      selections: [
-        { sport: "Football", eventName: "SL Benfica – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "SL Benfica +1,5 but", odds: 1.29, status: "pending" },
-        { sport: "Football", eventName: "FC Midtjylland – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "FC Midtjylland +1,5 but", odds: 1.44, status: "pending" },
-        { sport: "Football", eventName: "Al-Nassr – adversaire non précisé dans le relevé", marketType: "Buts équipe", direction: "Plus de", line: 1.5, selectionLabel: "Al-Nassr +1,5 but", odds: 1.24, status: "pending" }
-      ]
-    },
-    {
       externalId: "series-y2-2026-10-30",
       ticketDate: "2026-10-30",
       title: "Combiné Y2",

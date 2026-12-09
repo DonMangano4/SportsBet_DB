@@ -15,6 +15,9 @@ type Ticket = { id: number; external_id?: string; ticket_date: string; ticket_ti
 type DraftSelection = { sport: string; league: string; eventName: string; teamChoice: string; marketType: string; direction: string; line: string; selectionLabel: string; odds: string; referee: string; refereeRate: string; rationale: string };
 type CalendarMatch = { country: string; league: string; date: string; home_team: string; away_team: string };
 
+// Mois retirés des statistiques (ils restent visibles dans l’historique).
+const EXCLUDED_STAT_MONTHS = ["2026-11"];
+
 const statusMeta: Record<string, { label: string; cls: string }> = {
   won: { label: "Gagné", cls: "won" }, lost: { label: "Perdu", cls: "lost" },
   pending: { label: "En attente", cls: "pending" }, void: { label: "Exclu", cls: "void" },
@@ -461,9 +464,10 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
     };
   }, []);
 
-  const settled = recentSettledTickets(tickets, tickets.length);
+  const statTickets = useMemo(() => tickets.filter((ticket) => !EXCLUDED_STAT_MONTHS.some((month) => ticket.ticket_date.startsWith(month))), [tickets]);
+  const settled = recentSettledTickets(statTickets, statTickets.length);
   const latestResults = settled.slice(0, 2);
-  const monthlyBenefits = useMemo(() => monthlyProfitData(tickets), [tickets]);
+  const monthlyBenefits = useMemo(() => monthlyProfitData(statTickets), [statTickets]);
   const won = settled.filter((ticket) => ticket.status === "won").length;
   const success = settled.length ? Math.round((won / settled.length) * 100) : 0;
   const completedRuns = settled.reduce((runs, ticket) => {
@@ -490,7 +494,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
   }
   const ticketUnits = settled.reduce((total, ticket) => total + (ticket.status === "won" ? Number(ticket.total_odds) - 1 : -1), 0);
   const startingCapital = 150;
-  const performance = ticketPerformance(tickets);
+  const performance = ticketPerformance(statTickets);
   const settledStake = performance.stake;
   const realizedNet = performance.net;
   const realizedRoi = performance.roi;
@@ -504,30 +508,30 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
   const monthlyLabel = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${historyMonth}-01T12:00:00Z`));
   const profitEvolution = useMemo(() => {
     let profit = 0;
-    const chronological = tickets.filter((ticket) => ticket.status === "won" || ticket.status === "lost").slice().sort((a, b) => a.ticket_date.localeCompare(b.ticket_date) || a.id - b.id);
+    const chronological = statTickets.filter((ticket) => ticket.status === "won" || ticket.status === "lost").slice().sort((a, b) => a.ticket_date.localeCompare(b.ticket_date) || a.id - b.id);
     return [{ label: "Départ", ticket: "Départ", date: "28/08", profit }].concat(chronological.map((ticket) => {
       profit += ticket.status === "won" ? (Number(ticket.total_odds) - 1) * fixedStake : -fixedStake;
       return { label: displayTicketTitle(ticket.title, ticket.ticket_date), ticket: displayTicketTitle(ticket.title, ticket.ticket_date), date: ticket.ticket_date.slice(5).split("-").reverse().join("/"), profit: Number(profit.toFixed(2)) };
     }));
-  }, [tickets]);
+  }, [statTickets]);
   const recentSettled = settled.slice(0, 10);
   const recentSuccess = recentSettled.length ? Math.round(recentSettled.filter((ticket) => ticket.status === "won").length / recentSettled.length * 100) : 0;
   const nextTicketTitle = suggestedSeriesTitle(tickets);
   const current = tickets.find((ticket) => ticket.status === "pending");
-  const allMarkets = useMemo(() => tickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ sport: normalizedSport(s.sport), market: c.marketType, status: s.status, odds: s.odds })) : [{ sport: normalizedSport(s.sport), market: s.market_type, status: s.status, odds: s.odds }])).filter((row) => row.status === "won" || row.status === "lost"), [tickets]);
+  const allMarkets = useMemo(() => statTickets.flatMap((t) => t.selections.flatMap((s) => s.builder_components?.length ? s.builder_components.map((c) => ({ sport: normalizedSport(s.sport), market: c.marketType, status: s.status, odds: s.odds })) : [{ sport: normalizedSport(s.sport), market: s.market_type, status: s.status, odds: s.odds }])).filter((row) => row.status === "won" || row.status === "lost"), [statTickets]);
   const marketStats = useMemo(() => Object.values(allMarkets.reduce((acc, row) => {
     const key = `${row.sport}::${row.market}`;
     acc[key] ??= { sport: row.sport, market: row.market, played: 0, won: 0, odds: 0 };
     acc[key].played++; acc[key].won += row.status === "won" ? 1 : 0; acc[key].odds += row.odds;
     return acc;
   }, {} as Record<string, { sport: string; market: string; played: number; won: number; odds: number }>)).sort((a, b) => b.played - a.played), [allMarkets]);
-  const settledSelections = useMemo(() => tickets.flatMap((ticket) => ticket.selections).filter((selection) => selection.status === "won" || selection.status === "lost"), [tickets]);
-  const granularStats = useMemo(() => tickets.flatMap((ticket) => ticket.selections.flatMap((selection) => {
+  const settledSelections = useMemo(() => statTickets.flatMap((ticket) => ticket.selections).filter((selection) => selection.status === "won" || selection.status === "lost"), [statTickets]);
+  const granularStats = useMemo(() => statTickets.flatMap((ticket) => ticket.selections.flatMap((selection) => {
     const rows = selection.builder_components?.length
       ? selection.builder_components.map((component) => ({ label: `${normalizedSport(selection.sport)} · ${statMarketLabel(component.marketType, component.direction, component.line)}`, status: selection.status }))
       : [{ label: `${normalizedSport(selection.sport)} · ${statMarketLabel(selection.market_type, selection.direction, selection.line)}`, status: selection.status }];
     return rows.filter((row) => row.status === "won" || row.status === "lost");
-  })), [tickets]);
+  })), [statTickets]);
   const leagueRows = useMemo(() => settledSelections.map((selection) => ({ label: selection.league || "Ligue non renseignée", status: selection.status })), [settledSelections]);
   const clubRows = useMemo(() => settledSelections.flatMap((selection) => teamsFromSelection(selection).map((club) => ({ label: club, status: selection.status }))), [settledSelections]);
   const dimensionRows = statDimension === "Ligue" ? leagueRows : statDimension === "Club" ? clubRows : granularStats;
@@ -670,7 +674,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
             <div className="donut-wrap">{filteredStats.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={2} stroke="none">{pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => [`${value} pari${Number(value) > 1 ? "s" : ""}`, ""]} contentStyle={{ background: "#11100d", border: "1px solid rgba(236,196,105,.22)", borderRadius: 8 }} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{filteredSuccess}%</strong><span>de réussite</span></div></> : <div className="chart-empty">Pas encore de pari terminé pour ce filtre.</div>}</div>
           </section>
           <section className="glass-card stats-card"><div className="section-head"><div><span className="eyebrow">PAR SPORT ET MARCHÉ</span><h2>Performance détaillée</h2></div></div><div className="stat-table"><div className="stat-row head"><span>Sport</span><span>Marché</span><span>Paris</span><span>Réussite</span><span>Cote moy.</span></div>{marketStats.map((m) => <div className="stat-row" key={`${m.sport}-${m.market}`}><strong>{m.sport}</strong><strong>{m.market}</strong><span>{m.played}</span><span><i style={{ width: `${Math.round(m.won / m.played * 100)}%` }} />{Math.round(m.won / m.played * 100)}%</span><span>{formatOdds(m.odds / m.played)}</span>{m.played < 10 && <small className="sample-warning">Échantillon limité</small>}</div>)}</div><p className="stat-note">Les composants d’un Bet Builder restent séparés pour analyser précisément chaque marché. Les paris en attente et exclus ne sont pas comptés.</p></section>
-          <LegReliability tickets={tickets} />
+          <LegReliability tickets={statTickets} />
           {isAdmin && <ShadowPicks />}
         </div>}
 
