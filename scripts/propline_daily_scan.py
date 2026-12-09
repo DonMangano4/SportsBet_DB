@@ -395,6 +395,21 @@ policy={
   'challenger_gate':{'experimental':True,'min_qualified_candidates':2,'min_edge':0.03,'min_ev':0.03,'min_context_confidence':0.75,'min_leg_odds':None,'rule':'Parallel audit only: never weakens mandatory independent A, context, cards, venue or Lesson Compliance checks; combined odds >=2.00 remains a target, not a requirement.'},
 }
 # A v1: independent Football-Data model for football goal markets. Cards stay in the mandatory manual-review queue until referee + both-team disciplinary A exists; volleyball stays manual until venue/set-form A exists. Core goal fallbacks (+0.5 team and +1.5 match) must always remain visible and compete with +1.5 team goals.
+# Volley A3 : classement Elo sur les sets, calculé sur l'historique officiel LVF (voir scripts/volley_backtest.py :
+# bien calibré sur 2 000+ matchs, mais PAS encore comparé aux cotes du marché => jamais « BET » à lui seul).
+from volleyball_history import collect_history, team_key as vteam_key
+from volley_model import Elo as VolleyElo, markets as volley_markets
+try:
+    volley_history, volley_sources = collect_history(now)
+except Exception as _ex:  # le scan quotidien ne doit jamais tomber à cause de l'historique volley
+    volley_history, volley_sources = [], [{'name':'collect_history','status':'UNAVAILABLE','error':str(_ex)[:200]}]
+volley_elo = VolleyElo(k=48, home_advantage=35)
+_vseason = None
+for _e in sorted((e for e in volley_history if e.get('gender') == 'women' and isinstance(e.get('hs'), int) and isinstance(e.get('as'), int)), key=lambda e: e['time']):
+    _s = int(_e['time'][:4]) if int(_e['time'][5:7]) >= 7 else int(_e['time'][:4]) - 1
+    if _vseason is not None and _s != _vseason: volley_elo.new_season()
+    _vseason = _s
+    volley_elo.update(vteam_key(_e['home']), vteam_key(_e['away']), _e['hs'], _e['as'])
 candidates=[]
 for sport,items in [('football',football),('volleyball',volley)]:
     for x in items:
@@ -414,6 +429,7 @@ for sport,items in [('football',football),('volleyball',volley)]:
             if vh and va: hf,af,a_source=vh,va,'A2 PropLine completed set-results'
         if hf:hf['_name']=x['home']
         if af:af['_name']=x['away']
+        elo_games=0
         for r in x['rows']:
             if not r.get('family'):continue
             # BetanoSport compatibility: Asian integer/quarter goal and set lines
@@ -437,12 +453,23 @@ for sport,items in [('football',football),('volleyball',volley)]:
                         hd=hf['gf']-hf['ga']; ad=af['gf']-af['ga']; delta=(hd-ad if side_team==tkey(x['home']) else ad-hd)
                         base=1/(1+math.exp(-0.42*delta)); mp=.5+.65*(base-.5)
                 except: pass
+            if sport=='volleyball' and r['family']=='set_handicap' and mp is None and r.get('line') is not None:
+                try:
+                    ln=float(r['line']); hk,ak=vteam_key(x['home']),vteam_key(x['away'])
+                    if abs(abs(ln)-1.5)<1e-9 and volley_elo.games.get(hk,0)>=5 and volley_elo.games.get(ak,0)>=5:
+                        p_home=volley_elo.predict_set(hk,ak)
+                        is_home=tkey(r.get('team') or r.get('description'))==tkey(x['home'])
+                        mk=volley_markets(p_home if is_home else 1-p_home)
+                        mp=mk['minus_1_5' if ln<0 else 'plus_1_5']; a_source='A3 Elo sets (LVF, expérimental)'
+                        elo_games=min(volley_elo.games[hk],volley_elo.games[ak])
+                except Exception: pass
             bp=r.get('market_prob_devig')
             edge=(mp-bp) if mp is not None and bp is not None else None
             ev=(mp*r['ref']-1) if mp is not None and r.get('ref') else None
             n=min(hf['n'],af['n']) if hf and af else 0
             conf=min(1.0,.55+.04*n) if mp is not None else None
             if a_source and a_source.startswith('A2') and conf is not None: conf=min(conf,.82)
+            if a_source and a_source.startswith('A3') and mp is not None: conf=min(.8,.55+.01*elo_games)
             if sport=='football' and r['family']=='match_goals' and r.get('line') is not None and float(r['line'])>1.5:
                 reason='OUT_OF_SCOPE_GOAL_LINE_GT_1_5'; status='NO_BET_SCOPE'
             elif mp is None:
@@ -450,6 +477,9 @@ for sport,items in [('football',football),('volleyball',volley)]:
                 status='MANUAL_REVIEW' if r['family'] in ('match_cards','team_cards') else 'NO_BET_'+reason
             elif bp is None:
                 reason='DEVIG_PAIR_REQUIRED'; status='NO_BET_'+reason
+            elif a_source and a_source.startswith('A3') and edge>=.025 and ev>=.01:
+                # Expérimental : suivi en paper trading (paris fantômes) tant que le modèle n'a pas battu le marché sur 100+ matchs.
+                reason='A3_UNVALIDATED_VS_MARKET' if edge<=.12 else 'A3_EDGE_TOO_LARGE_CHECK'; status='WATCH'
             elif edge>=.06 and ev>=.05 and conf>=.75:
                 reason='A_B_VALUE'; status='BET'
             elif edge>=.025 and ev>=.01:
@@ -554,8 +584,6 @@ result={'generated_at':now.isoformat(),'challenger':{'experimental':True,'gate_p
 from pathlib import Path
 reference_path=Path('data/fixture-references') / (today+'.json')
 reference=json.loads(reference_path.read_text()) if reference_path.exists() else None
-from volleyball_history import collect_history
-volley_history, volley_sources = collect_history(now)
 preparation=build_preparation(inventory,football,volley,prop_history+football_data_history(fdrows)+openligadb_history()+volley_history,today,now,errors,reference)
 preparation['volleyball_history_sources'] = volley_sources
 from referee_appointments import collect_sources, enrich_referees, load_appointments
