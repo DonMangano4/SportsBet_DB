@@ -84,7 +84,23 @@ def _kickoff(fx):
         return datetime.fromisoformat(str(fx["commence_time"]).replace("Z","+00:00")).astimezone(ZoneInfo("Europe/Brussels"))
     except (KeyError,TypeError,ValueError): return None
 
-def build_digest(candidates, fixtures, date, now=None):
+NOT_CROSSED_CAP=55
+
+def cross_check(leg, schedule):
+    """Croise une jambe avec la liste du jour d'API-Sports. schedule vide/None (pas de clé, erreur) => aucun changement.
+    Match introuvable => non croisé : solidité plafonnée et jambe non validée (le match n'est pas confirmé par une 2e source)."""
+    if not schedule: return leg
+    from daily_results import team_match
+    sport={"volleyball":"volleyball"}.get(leg.get("sport"),"football")
+    for g in schedule:
+        if g.get("sport")!=sport: continue
+        h,a=leg.get("home") or "",leg.get("away") or ""
+        if (team_match(h,g["home"]) and team_match(a,g["away"])) or (team_match(h,g["away"]) and team_match(a,g["home"])):
+            leg["crossed"]=True; leg["league_api"]=f"{g.get('country','')} · {g.get('league','')}".strip(" ·"); return leg
+    leg["crossed"]=False; leg["score"]=min(leg["score"],NOT_CROSSED_CAP); leg["validated"]=False
+    return leg
+
+def build_digest(candidates, fixtures, date, now=None, schedule=None):
     now=now or datetime.now(ZoneInfo("Europe/Brussels"))
     lookup={(f["sport"],str(f["event_id"])):f for f in fixtures}
     best={}
@@ -108,6 +124,7 @@ def build_digest(candidates, fixtures, date, now=None):
              "home":fx.get("home"),"away":fx.get("away"),"kickoff_iso":str(fx.get("commence_time") or ""),
              "ref":{"sk":fx.get("provider_sport"),"market":c.get("market"),"team":c.get("team"),"market_description":c.get("market_description"),
                     "side":c.get("side"),"line":c.get("line")}}
+        cross_check(leg,schedule)
         k=leg["event_id"]
         if k not in best or (validated,leg["score"])>(best[k]["validated"],best[k]["score"]): best[k]=leg   # un seul pari par match
     legs=sorted(best.values(),key=lambda l:(l["validated"],l["score"],l["p_cons"]),reverse=True)
@@ -138,6 +155,8 @@ def render_digest(d):
     for i,l in enumerate(d["legs"],1):
         tag="✅" if l["validated"] else "⚠️"
         out.append(f"{i}. {tier(l['score'])} {l['score']}/100 {tag} · **{l['match']}** ({l['kickoff']}) — {l['label']} @{l['odds']:.2f} · modèle {_pct(l['model'])} / marché {_pct(l['market'])}")
+        if l.get("crossed") is False: out.append("   ↳ ⚠️ non croisé : match absent de la liste API-Sports du jour (solidité plafonnée, non validé)")
+        elif l.get("crossed"): out.append(f"   ↳ ✔ confirmé API-Sports ({l['league_api']})")
         if l["facts"]: out.append(f"   ↳ {l['facts'][0]}")
         if l["suspect"]: out.append("   ↳ ⚠️ écart énorme avec le marché : probablement une erreur de modèle")
     out.append("\n**Combinés possibles** (2-3 jambes, 2,00–2,60, un seul pari par match)")
