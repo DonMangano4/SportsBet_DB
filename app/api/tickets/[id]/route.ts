@@ -8,7 +8,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!isAdminEmail(user.email)) return Response.json({ error: "Accès administrateur requis" }, { status: 403 });
   const { id } = await context.params;
   const body = await request.json() as {
-    status?: string; selectionId?: number; selectionStatus?: string;
+    status?: string; resetSelections?: boolean; selectionId?: number; selectionStatus?: string;
     analytics?: { modelProbability?: number | null; marketProbability?: number | null; oddsTaken?: number | null; closingOdds?: number | null };
   };
   if (body.selectionId && body.analytics) {
@@ -37,7 +37,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const next = results.some((x: { status: string }) => x.status === "lost") ? "lost" : results.some((x: { status: string }) => x.status === "won") && results.every((x: { status: string }) => x.status === "won" || x.status === "void") ? "won" : "pending";
     await env.DB.prepare("UPDATE tickets SET status = ? WHERE id = ? AND owner_email = ?").bind(next, Number(id), adminEmail()).run();
   } else if (body.status) {
+    if (!["pending", "won", "lost", "void"].includes(body.status)) return Response.json({ error: "Statut invalide" }, { status: 400 });
     await env.DB.prepare("UPDATE tickets SET status = ? WHERE id = ? AND owner_email = ?").bind(body.status, Number(id), adminEmail()).run();
+    // Ticket gagné : toutes les sélections encore en attente sont gagnées (un combiné ne gagne que si tout passe).
+    if (body.status === "pending" && body.resetSelections) await env.DB.prepare("UPDATE selections SET status = 'pending' WHERE ticket_id = ? AND ticket_id IN (SELECT id FROM tickets WHERE owner_email = ?)").bind(Number(id), adminEmail()).run();
+    if (body.status === "won") await env.DB.prepare("UPDATE selections SET status = 'won' WHERE ticket_id = ? AND status = 'pending' AND ticket_id IN (SELECT id FROM tickets WHERE owner_email = ?)").bind(Number(id), adminEmail()).run();
   }
   return Response.json({ ok: true });
 }

@@ -1981,7 +1981,7 @@ export async function POST(request: Request) {
   const owner = adminEmail();
   const input = await request.json() as TicketInput;
   if (!input.ticketDate || !input.selections?.length) return json({ error: "Ticket incomplet" }, 400);
-  if (input.selections.some((selection) => /carton/i.test(selection.marketType) && (!selection.referee || !/cartons\/match/i.test(selection.referee)))) {
+  if (input.source !== "betano-capture" && input.selections.some((selection) => /carton/i.test(selection.marketType) && (!selection.referee || !/cartons\/match/i.test(selection.referee)))) {
     return json({ error: "Arbitre et moyenne de cartons par match requis pour chaque marché cartons" }, 400);
   }
   input.title = await nextSeriesTitle(owner);

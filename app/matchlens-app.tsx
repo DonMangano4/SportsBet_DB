@@ -7,6 +7,7 @@ import { monthlyProfitData, recentSettledTickets } from "@/lib/ticket-history";
 import { ticketPerformance } from "@/lib/ticket-performance";
 import LegReliability from "./leg-reliability";
 import ShadowPicks from "./shadow-picks";
+import TicketCapture from "./ticket-capture";
 
 type Component = { marketType: string; selectionLabel: string; direction?: string; line?: number };
 type Selection = { id: number; sport: string; league?: string; event_name: string; market_type: string; direction?: string; line?: number; selection_label: string; odds: number; status: string; score?: string; referee?: string; rationale?: string; builder_components: Component[]; model_probability?: number | null; market_probability?: number | null; odds_taken?: number | null; closing_odds?: number | null };
@@ -621,7 +622,8 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
         </div>}
 
         {isAdmin && view === "create" && <div className="content">
-          <section className="glass-card create-card">
+          <TicketCapture tickets={tickets as never} matches={matches} today={new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })} onChanged={loadTickets} />
+          <details className="glass-card create-card manual-create"><summary>Saisie manuelle avancée (avec analyse)</summary>
             <div className="section-head"><div><span className="eyebrow">VALIDATION ADMINISTRATEUR</span><h2>Combiné proposé automatiquement</h2><p className="helper">Relis les sélections et leur analyse, ajuste les cotes si nécessaire, puis publie-les dans l’interface membre.</p></div><div className="total-preview"><span>Cote totale</span><strong>{formatOdds(draftTotal)}</strong></div></div>
             <div className="ticket-fields admin-ticket-head"><div className="auto-ticket-name"><span>Nom automatique</span><strong>{displayTicketTitle(nextTicketTitle, date)}</strong><small>Série A à Z : joueurs brésiliens. Après Z, série AA à AZ : joueurs français.</small></div><div className="auto-ticket-name"><span>Date automatique</span><strong>{formatDate(date)}</strong><small>Définie lors de la génération du combiné.</small></div></div>
             <div className="draft-list">{drafts.map((draft, index) => <article className="draft-selection" key={index}>
@@ -641,7 +643,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
               </div>
             </article>)}</div>
             <div className="create-actions"><button className="secondary" onClick={() => setDrafts((items) => [...items, blankSelection()])}><CirclePlus size={17} /> Ajouter une sélection</button><button className="primary" disabled={saving || incompleteCardDetails} title={incompleteCardDetails ? "Ajoutez l’arbitre et sa moyenne de cartons par match" : undefined} onClick={submitTicket}>{saving ? "Enregistrement…" : "Publier le combiné"}</button></div>
-          </section>
+          </details>
         </div>}
 
         {view === "history" && <div className="content">
