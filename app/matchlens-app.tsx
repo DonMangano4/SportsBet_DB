@@ -213,6 +213,8 @@ const teamLogos: Record<string, string> = {
 };
 // Écussons absents ou dont le fichier local manquait : banque libre football-logos.cc (hotlink, repli sur le drapeau si l'image ne charge pas).
 Object.assign(teamLogos, {
+  "SSC Napoli": "https://assets.football-logos.cc/logos/italy/512x512/napoli.cbf9f0a6.png",
+  "West Ham United": "https://assets.football-logos.cc/logos/england/512x512/west-ham.4d2a7059.png",
   "Zulte Waregem": "https://assets.football-logos.cc/logos/belgium/512x512/zulte-waregem.fcf32549.png",
   "Al-Kholood": "https://assets.football-logos.cc/logos/saudi-arabia/512x512/al-kholood.2a7655e0.png",
   "Al-Nassr": "https://assets.football-logos.cc/logos/saudi-arabia/512x512/al-nassr.1de248ec.png",
