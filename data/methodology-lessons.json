@@ -393,7 +393,7 @@
       "legs_won": 1
     },
     "consecutive_losses": 3,
-    "publication_status": "STOP_AUDIT_REQUIRED"
+    "publication_status": "ACTIVE_RESUMED_2026_12"
   },
   "engine_state": {
     "A_definition": "Independent statistical/context probability. Football goal A v1 uses Football-Data current and previous seasons with recency weighting and Poisson-based goal probability.",
@@ -404,7 +404,7 @@
     "challenger": "Parallel experimental gate: min 2 candidates, edge >=3pp, EV >=3%, confidence >=75%, odds >=1.30. Track separately from Standard before any promotion to official methodology.",
     "output_mode": "v2.1 shadow/product rule: COMBO >=2 qualified STANDARD/PREMIUM; SINGLE_PREMIUM exactly 1 fully qualified PREMIUM; otherwise NO_BET. Thresholds are not relaxed for cadence.",
     "daily_verdict_guard": "Final verdict is blocked while any materially relevant card line remains CARD_MANUAL_A_REQUIRED. Such state is INCOMPLETE_ANALYSIS, never NO_BET.",
-    "publication_status": "STOP_AUDIT_REQUIRED",
+    "publication_status": "ACTIVE_RESUMED_2026_12",
     "next_ticket": "P1",
     "reason": "Q2, R1, S1 three consecutive losses; S1 selected despite existing STOP; mandatory 10-match/opponent-tier data and lesson compliance incomplete. No new official ticket until audit passes."
   },

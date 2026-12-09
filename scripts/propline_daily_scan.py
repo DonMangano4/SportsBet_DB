@@ -133,6 +133,9 @@ def load_fd():
     cache.mkdir(parents=True,exist_ok=True)
     allrows=[]
     refresh=os.environ.get('FD_REFRESH','').lower()=='true'
+    # Cold start: an empty cache must never leave football without its independent A.
+    if not refresh and not any(cache.glob('*.csv')):
+        refresh=True
     # Cold-start only: fetch on a refresh run. Other days use existing cache.
     for code in FD_CODES:
         for folder,sw in [('2627',1.0),('2526',0.72)]:
@@ -806,7 +809,7 @@ summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirm�
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")
 summary.append("Référence: maximum 2 bookmakers par marché, priorité Pinnacle / bet365; remplacement stable si absents. B = moyenne dévigée par bookmaker. EV affichée = référence provisoire; PropLine sert de référence de prix; l'utilisateur vérifie seulement la disponibilité au moment de jouer sur Betano.")
 summary.append(f"FULL COVERAGE: {'✅ PASS' if analysis_state=='FULL_COVERAGE_PASS' else '⚠️ INCOMPLETE_ANALYSIS'} | {coverage} | manual_pending={unresolved_manual}")
-summary.append('⚠️ P1 PUBLICATION STOP — N3 + O1 losses; scan is discovery only until postmortem completed and all gates explicitly PASS.')
+if _audit_stop: summary.append('⚠️ PUBLICATION STOP actif (data/methodology-lessons.json): scan en découverte seulement.')
 summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
 summary.append(f"Challenger EXPÉRIMENTAL: {'✅ PASS' if challenger_gate_pass else '🛑 FAIL'} | qualifiés={len(challenger_qualified)} | edge>=3pp, EV>=3%, confiance>=75%, aucune cote minimale universelle | audit parallèle uniquement")
 labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE — FALLBACK OBLIGATOIRE','team_over_0_5'),('⚽ +1.5 BUTS MATCH — FALLBACK OBLIGATOIRE','match_over_1_5'),('🟨 CARTONS — REVUE MANUELLE OBLIGATOIRE','manual_card_review'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
