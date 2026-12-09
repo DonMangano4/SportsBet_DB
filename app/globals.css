@@ -300,7 +300,3 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 .no-current .helper{margin:6px 0 12px}
 .off-method-note{display:block;margin-top:6px}
 
-/* Leçons repliées : les statistiques passent d'abord */
-.lessons-fold { margin-top: 18px; }
-.lessons-fold > summary { cursor: pointer; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.04); font-weight: 600; list-style: none; }
-.lessons-fold[open] > summary { margin-bottom: 16px; }
