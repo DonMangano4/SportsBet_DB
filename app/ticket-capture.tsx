@@ -22,7 +22,9 @@ function guessLeague(event: string, date: string, matches: CalendarRow[]) {
   const hit = matches.find((m) => {
     if (Math.abs(Date.parse(m.date) - t) > 86_400_000) return false;
     const h = norm(m.home_team), w = norm(m.away_team);
-    return (h.includes(a) || a.includes(h)) && (w.includes(b) || b.includes(w));
+    const same = (x: string, y: string) => x.includes(y) || y.includes(x);
+    // La lecture de la capture peut inverser domicile/extérieur : on accepte les deux ordres.
+    return (same(h, a) && same(w, b)) || (same(h, b) && same(w, a));
   });
   return hit?.league ?? "";
 }
