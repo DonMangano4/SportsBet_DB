@@ -1,7 +1,7 @@
 {
   "updated_at": "2026-12-09",
   "objective": "5 combinés gagnants d'affilée (série suivie sur le site, plus dans ce fichier)",
-  "purpose": "Peu de règles, appliquées par le code, qui s'effacent d'elles-mêmes. Tout ce qui n'est pas appliqué par le code est indicatif et affiché, jamais bloquant. L'ancienne version complète est conservée dans data/archive/.",
+  "purpose": "Peu de règles, appliquées par le code, qui s'effacent d'elles-mêmes. Tout ce qui n'est pas appliqué par le code est indicatif et affiché, jamais bloquant. L'ancienne version complète (avec l'historique des leçons) est conservée dans data/archive/.",
   "publication": {
     "stop_until": null,
     "reason": null,
@@ -72,85 +72,5 @@
     }
   ],
   "measure": "Une règle qui ne change rien aux résultats après environ 100 jambes suivies (voir Analyse & leçons) est retirée.",
-  "lessons": [
-    {
-      "date": "2026-08-28/29",
-      "result": "LOSS - the three goal legs won, Koln card leg failed",
-      "error": "A low-priced card leg was treated as a safety leg without enough independent disciplinary validation.",
-      "rule": "Cards are never a filler or safety market. Validate BOTH teams' card profiles, the referee and cards-per-match profile, match context, line and price. Compare the card bet against goal alternatives from the same match before selection."
-    },
-    {
-      "date": "early_methodology",
-      "result": "Methodology error identified in post-mortem",
-      "error": "The engine focused on attractive overs/extra legs and did not compare safer scenario-covering unders such as team U4.5.",
-      "rule": "For every goal candidate compare relevant overs and protective unders. Prefer the market that covers more realistic score scenarios when its price still contributes genuine value. Never add a fragile leg merely to raise combined odds."
-    },
-    {
-      "date": null,
-      "result": "LOSS - 2 cards",
-      "error": "Referee signal was overweighted relative to the current disciplinary profiles of the teams.",
-      "rule": "A high-card referee is a context feature, not proof of value. Team card rates, opponent interaction, competition/game state, line, price and independent probability must all support the selection."
-    },
-    {
-      "date": null,
-      "result": "LOSS - Inter scored 5",
-      "error": "A protective-looking under was selected without sufficiently penalising elite attacking ceiling and game-state/comeback volatility.",
-      "rule": "Protective unders are not automatically safe. Before a team U3.5/U4.5, model attacking ceiling, opponent defensive weakness, expected game state and tail probability of a high-scoring outcome. Compare directly with available overs and other markets."
-    },
-    {
-      "date": null,
-      "result": "LOSS - Bulgaria 3-2 Poland",
-      "error": "The price/strength signal was treated too independently from venue and tournament context.",
-      "rule": "For national-team volleyball, exact venue and host nation are mandatory pre-bet variables. If the opponent is the host nation, apply HOME_HOST_RISK. Never validate an away favourite -1.5/-2.5 from odds consensus alone; require independent set-level edge after host adjustment."
-    },
-    {
-      "date": null,
-      "result": "LOSS - AC Milan 0-2 Benfica",
-      "error": "BTTS was accepted without sufficiently strong independent validation for BOTH teams to score.",
-      "rule": "Historical lesson retained even though BTTS is no longer in production scope: any two-sided scoring market requires separate scoring validation for each team. Market consensus alone is insufficient."
-    },
-    {
-      "date": null,
-      "result": "Process lesson before settlement",
-      "error": "The scanner could anchor on the first attractive market instead of asking whether another market on the same match offers a better probability/price/variance trade-off.",
-      "rule": "Every football match must compare match goal O/U, both team goal O/U, match card O/U and both team card O/U. Markets from the same match compete. Select the best validated risk/value trade-off before the global Top 10; the user should not need to point out the alternative."
-    },
-    {
-      "date": null,
-      "result": "LOSS - Brentford-Chelsea 3-0 won; Greuther Furth-Magdeburg 1-1 lost; combined 2.20 lost",
-      "error": "The engine over-weighted high-scoring history and the apparent goal-friendly profile, while under-weighting price, tactical intent and attacking availability. Requiring three goals in both legs amplified the error.",
-      "rule": "Do not reduce this lesson to 'play Over 1.5 next time'. For every goal candidate validate in order: current statistical form and goal distribution; lineups/attacking absences; tactical intent and likely game state; opponent defensive profile; independent A probability; de-vig B probability; execution price. Historical high-scoring matches are supporting evidence only and must never override current context. Keep the production ceiling at match Over 1.5, but reject even O1.5 when the contextual checks do not support the price."
-    },
-    {
-      "date": null,
-      "result": "LOSS - Slovenia won 3-0; Lanus-Estudiantes finished with 4 cards",
-      "error": "The daily ticket was forced on a thin slate to satisfy the combined-odds target. A low-priced card leg was promoted despite insufficient qualified alternatives.",
-      "rule": "Combined odds >=2.00 is a target only after the Daily Gate passes. Never force a ticket because the slate is thin. Require market depth and at least three fully qualified candidates so the final 2-3 legs are selected competitively."
-    },
-    {
-      "date": null,
-      "result": "LOSS - Iceland 1-1 Estonia; Iceland scored only once",
-      "error": "The Iceland team-goals leg was promoted mainly from PropLine B and historical scoring frequency even though the current 2026 form and independent pre-match models contained clear warning signals. Iceland entered with 0 wins in five 2026 friendlies, only 3 goals scored (0.60/match), low shot/xG output in that sample, several unavailable players, and an external independent model projected Iceland around 1.62-1.86 xG. A mean below 2.0 goals is not strong support for Over 1.5 at 1.44 once uncertainty is included.",
-      "rule": "For national-team team Over 1.5, historical 10-15 match scoring frequency cannot substitute for current-cycle attacking form. Require a current-window attacking check and at least one independent goal projection. If the independent expected-goals range is below 2.0 or current-cycle attack materially contradicts the long-window history, downgrade to WATCH/NO BET unless other strong evidence resolves the conflict."
-    },
-    {
-      "date": null,
-      "result": "LOSS 0/2 - Wales 2-1 Norway (Norway 1 goal); Germany 2-0 Serbia (2 yellow cards)",
-      "error": "This was not primarily a missing-new-statistic failure: both legs were promoted despite failing hard checks already documented in prior lessons. Norway O1.5 did not have a rigorously demonstrated independent A/current-cycle/opponent-defence validation as required by K5. Germany-Serbia O2.5 cards was promoted largely from referee Espen Eskas and recent referee card history without a demonstrated independent card A plus both teams' disciplinary profiles, repeating the H2 Roma-Torino failure mode. The ticket therefore contained two correlated process errors: qualitative confidence overrode existing hard filters.",
-      "rule": "LESSON COMPLIANCE GATE: before any candidate can be labelled BET, automatically map it to every applicable historical lesson/hard filter and require explicit PASS evidence for each one. A candidate cannot be promoted by qualitative judgement, attractive combined odds, referee trend, favourite status or recent scoring if any mandatory historical check is missing. For national-team O1.5, no independent A/current-cycle/opponent-defence PASS = NO BET. For cards, no both-team card profiles + independent A + de-vig B + referee/context PASS = NO BET. Two legs with unresolved mandatory checks must never be combined; this prevents repeating an already-documented failure mode twice in the same ticket."
-    },
-    {
-      "date": null,
-      "result": "WOULD HAVE LOST - Novara won 3-2",
-      "error": "A2 overestimated Novara's probability of winning by 2+ sets. The 4-0 preseason win over Busto was given too much weight even though Busto had been materially incomplete and later recovered internationals/regular players.",
-      "rule": "VOLLEY PRESEASON ROSTER ADJUSTMENT: preseason/friendly set results must be heavily discounted when either team's roster was incomplete, internationals were absent/returning late, or lineups differ materially from the competitive match. A dominant friendly score cannot by itself support an aggressive -1.5/-2.5 set handicap. Rebuild A2 using expected competitive rosters and opponent set resistance; if roster comparability is weak, cap confidence and downgrade to WATCH/NO BET."
-    },
-    {
-      "date": null,
-      "result": "LOSS 1/3 - Le Mans 0-3 Toulouse; Heerenveen 4-0 Excelsior; Burnley 1-2 Wolves (user-reported)",
-      "error": "Two highest-ranked team-goal legs lost. Assistant promoted 6/6 short samples and incomplete last-10/H2H/opponent-strength data as favourable, despite pre-existing STOP_AUDIT_REQUIRED after consecutive losses. The 10-match coverage gate and historical lessons were not enforced.",
-      "rule": "Do not issue a favourable official ticket verdict while STOP_AUDIT_REQUIRED or incomplete mandatory 10-match/opponent-strength evidence. A 6/6 scoring streak is descriptive, not a calibrated 77%+ probability or proof of value. Require actual 10-match logs, opponent tiers, home/away split, independent model vs Betano price and scenario stress test. Record user selections without claiming model approval. Only half-integer Betano-compatible lines allowed."
-    }
-  ],
   "archive": "data/archive/methodology-lessons-2026-12-09.json"
 }
