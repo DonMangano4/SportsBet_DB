@@ -45,3 +45,18 @@ test("jambe manquante : on garde la lecture cohérente avec la cote totale", asy
   assert.equal(bestScan([two, one]).legs.length, 2);
   assert.equal(bestScan([]), null);
 });
+
+test("écussons : identifiant, requêtes et choix du badge", async () => {
+  const { crestSlug, crestQueries, pickBadge } = await import("../lib/crest.ts");
+  assert.equal(crestSlug("Southampton FC"), "southampton");
+  assert.equal(crestSlug("FC Porto"), "porto");
+  assert.equal(crestSlug("Club Brugge"), "club-brugge");
+  assert.deepEqual(crestQueries("Burnley FC"), ["Burnley FC", "Burnley"]);
+  const payload = { teams: [
+    { strTeam: "Southampton Ladies", strSport: "Soccer", strBadge: "https://x/ladies.png" },
+    { strTeam: "Southampton", strSport: "Soccer", strBadge: "https://x/saints.png" },
+    { strTeam: "Southampton Saints", strSport: "Ice Hockey", strBadge: "https://x/hockey.png" } ] };
+  assert.equal(pickBadge(payload, "Southampton FC"), "https://x/saints.png");
+  assert.equal(pickBadge({ teams: null }, "Southampton FC"), null);
+  assert.equal(pickBadge({ teams: [{ strTeam: "Other", strSport: "Soccer", strBadge: "https://x/o.png" }] }, "Southampton FC"), null);
+});

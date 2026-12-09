@@ -389,7 +389,7 @@ function ClubLogo({ team, countryCode }: { team: string; countryCode?: string })
   const [failed, setFailed] = useState(false);
   const initials = team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3);
   if (failed) return <span className="team-crest-fallback" title={team}>{initials}</span>;
-  return <span className={`team-logo-wrap ${/Juventus/i.test(team) ? "logo-white-backdrop" : ""}`}><img src={teamLogos[team]} alt={`Écusson ${team}`} title={team} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} /></span>;
+  return <span className={`team-logo-wrap ${/Juventus/i.test(team) ? "logo-white-backdrop" : ""}`}><img src={teamLogos[team] ?? `/api/crest?team=${encodeURIComponent(team)}`} alt={`Écusson ${team}`} title={team} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} /></span>;
 }
 function TeamLogos({ selection, compact = false }: { selection: Selection; compact?: boolean }) {
   const teams = teamsFromSelection(selection).slice(0, 2);

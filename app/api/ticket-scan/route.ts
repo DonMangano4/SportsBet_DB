@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getUser } from "@/app/auth";
 import { isAdminEmail } from "@/lib/admin";
+import { prewarmCrests } from "@/lib/crest-store";
 import { bestScan, normaliseScan, oddsGap, retryPrompt, SCAN_PROMPT, SCAN_SCHEMA, type ScannedTicket } from "@/lib/ticket-scan";
 
 const MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/meta/llama-3.2-11b-vision-instruct"];
@@ -8,6 +9,11 @@ const MAX_BYTES = 4_500_000;
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
+}
+
+async function withCrests<T extends { legs: Array<{ eventName: string; sport?: string }> }>(scan: T): Promise<T> {
+  await prewarmCrests(scan.legs).catch(() => undefined);
+  return scan;
 }
 
 export async function POST(request: Request) {
@@ -39,7 +45,7 @@ export async function POST(request: Request) {
       if (scan.legs.length) attempts.push({ scan, model });
       else lastError = scan.warnings[0] ?? "Aucune sélection détectée";
       const best = bestScan(attempts.map((a) => a.scan));
-      if (best && oddsGap(best) <= 0.015) return json({ ...best, model: attempts.find((a) => a.scan === best)?.model ?? model });
+      if (best && oddsGap(best) <= 0.015) return json(await withCrests({ ...best, model: attempts.find((a) => a.scan === best)?.model ?? model }));
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
       // Llama 3.2 Vision demande d'accepter une licence à la première utilisation.
@@ -49,6 +55,6 @@ export async function POST(request: Request) {
     }
   }
   const fallback = bestScan(attempts.map((a) => a.scan));
-  if (fallback) return json({ ...fallback, model: attempts.find((a) => a.scan === fallback)?.model, warnings: [...fallback.warnings, "Il manque probablement une sélection : utilise « Ajouter une ligne » pour la compléter."] });
+  if (fallback) return json(await withCrests({ ...fallback, model: attempts.find((a) => a.scan === fallback)?.model, warnings: [...fallback.warnings, "Il manque probablement une sélection : utilise « Ajouter une ligne » pour la compléter."] }));
   return json({ legs: [], totalOdds: null, stake: null, betId: null, warnings: [`Lecture automatique impossible (${lastError.slice(0, 160)}). Saisis le ticket à la main ci-dessous.`] });
 }
