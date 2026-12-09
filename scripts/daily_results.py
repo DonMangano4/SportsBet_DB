@@ -181,6 +181,14 @@ def fetch_volley() -> list[dict]:
     return events
 
 
+def loss_streak_notice(statuses: list[str], today: dt.date) -> str:
+    """Rappel (jamais un blocage) : deux pertes de suite → mise réduite 3 jours. `statuses` = tickets réglés, du plus récent au plus ancien."""
+    if len(statuses) >= 2 and statuses[0] == "lost" and statuses[1] == "lost":
+        until = (today + dt.timedelta(days=3)).strftime("%d/%m")
+        return f"⚠️ **Deux pertes de suite** : mise réduite jusqu'au {until}, puis retour à la normale. Rien n'est bloqué."
+    return ""
+
+
 TIERS = [("🟢 Solide", 70, 101), ("🟡 Correct", 50, 70), ("🔴 Fragile", 0, 50)]
 
 
@@ -328,9 +336,10 @@ def main() -> int:
         d1(f"UPDATE tickets SET status = 'lost' WHERE status = 'pending' AND id IN ({ids}) AND id IN (SELECT ticket_id FROM selections WHERE status = 'lost')")
         d1(f"UPDATE tickets SET status = 'won' WHERE status = 'pending' AND id IN ({ids}) AND id IN "
            "(SELECT ticket_id FROM selections GROUP BY ticket_id HAVING SUM(status = 'won') > 0 AND SUM(status NOT IN ('won', 'void')) = 0)")
+    streak = loss_streak_notice([r["status"] for r in d1("SELECT status FROM tickets WHERE status IN ('won', 'lost') AND method != 'off_method' ORDER BY ticket_date DESC, id DESC LIMIT 2")], today)
     calibration = calibration_line(d1("SELECT solidity, status FROM shadow_picks WHERE source = 'digest' AND status IN ('won', 'lost')"))
     yesterday = today - dt.timedelta(days=1)
-    post_discord(build_report(yesterday.strftime("%d/%m/%Y"), tickets, shadow, manual, stale, calibration))
+    post_discord(build_report(yesterday.strftime("%d/%m/%Y"), tickets, shadow, manual, stale, "\n".join(x for x in (streak, calibration) if x)))
     print(f"{len(updates)} mise(s) à jour, {len(games)} match(s) ESPN lus, {len(vevents)} résultat(s) de volley lus.")
     return 0
 

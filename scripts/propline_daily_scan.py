@@ -674,12 +674,9 @@ _audit_rows=[v[1] for v in sorted(_audit_best.values(),key=lambda x:x[0],reverse
 for _i,_row in enumerate(_audit_rows,1):
     _row['prematch_rank']=_i
     _row['top5']=_i<=5
-_audit_stop=False
-try:
-    _audit_lessons=json.loads(_AuditPath('data/methodology-lessons.json').read_text())
-    _audit_stop=_audit_lessons.get('engine_state',{}).get('publication_status')=='STOP_AUDIT_REQUIRED'
-except (OSError,ValueError):
-    _audit_stop=True  # fail closed
+from publication_state import load_stop
+import datetime as _dt
+_audit_stop,_audit_stop_reason=load_stop('data/methodology-lessons.json',_dt.date.fromisoformat(str(today)))
 _audit_summary={'date':today,'generated_at':now.isoformat(),
     'publication_stop':_audit_stop,'ranking_type':'FROZEN_PREMATCH',
     'total_fixtures':len(_audit_rows),
@@ -755,7 +752,7 @@ summary.append(f"Arbitres: {preparation['referee_counts']['CONFIRMED']} confirm�
 summary.append(f"Volley: {len(volley_history)} résultats officiels en sets collectés. H2H reconstruits quand les deux équipes sont rapprochées; couverture partielle, fréquences descriptives uniquement.")
 summary.append("Référence: maximum 2 bookmakers par marché, priorité Pinnacle / bet365; remplacement stable si absents. B = moyenne dévigée par bookmaker. EV affichée = référence provisoire; PropLine sert de référence de prix; l'utilisateur vérifie seulement la disponibilité au moment de jouer sur Betano.")
 summary.append(f"FULL COVERAGE: {'✅ PASS' if analysis_state=='FULL_COVERAGE_PASS' else '⚠️ INCOMPLETE_ANALYSIS'} | {coverage} | manual_pending={unresolved_manual}")
-if _audit_stop: summary.append('⚠️ PUBLICATION STOP actif (data/methodology-lessons.json): scan en découverte seulement.')
+if _audit_stop: summary.append(f'⚠️ PUBLICATION STOP actif : {_audit_stop_reason}. Scan en découverte seulement.')
 summary.append(f"Daily Gate STANDARD: {'✅ PASS' if daily_gate_pass else '🛑 NO BET DAY'} | qualifiés={len(qualified)} | A+B complets={len(full_ab)} | raison={daily_gate_reason}")
 summary.append(f"Challenger EXPÉRIMENTAL: {'✅ PASS' if challenger_gate_pass else '🛑 FAIL'} | qualifiés={len(challenger_qualified)} | edge>=3pp, EV>=3%, confiance>=75%, aucune cote minimale universelle | audit parallèle uniquement")
 labels=[('⭐ +1.5 BUTS ÉQUIPE','team_over_1_5'),('⚽ +0.5 BUT ÉQUIPE — FALLBACK OBLIGATOIRE','team_over_0_5'),('⚽ +1.5 BUTS MATCH — FALLBACK OBLIGATOIRE','match_over_1_5'),('🟨 CARTONS — REVUE MANUELLE OBLIGATOIRE','manual_card_review'),('🏐 HANDICAP SETS VOLLEY','volley_set_handicap')]
