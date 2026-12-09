@@ -288,3 +288,7 @@ label { color:#bcb3a4; font-size:12px; display:grid; gap:7px; }input,select,text
 .settle.won{background:#16a34a}.settle.lost{background:#dc2626}.settle:disabled{opacity:.6}
 .recent-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0}
 .manual-create summary{cursor:pointer;font-weight:700}
+
+/* Tableau « Performance détaillée » : 4 colonnes (sans cote moyenne) */
+.stats-card .stat-row{grid-template-columns:.8fr 1.5fr .5fr 1.1fr}
+.stats-card .stat-row .sample-warning{grid-column:1/-1}
