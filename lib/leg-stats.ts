@@ -12,6 +12,7 @@ export type LegLike = {
   market_probability?: number | null;
   odds_taken?: number | null;
   closing_odds?: number | null;
+  solidity?: number | null;
 };
 export type TicketWithLegs = { status: string; selections: readonly LegLike[] };
 
@@ -124,4 +125,38 @@ export function closingLineValue(tickets: readonly TicketWithLegs[]) {
     average: values.reduce((a, b) => a + b, 0) / values.length,
     positiveShare: values.filter((value) => value > 0).length / values.length,
   };
+}
+
+/** Tranches de cote : la tranche idéale (1,30–1,40) passe-t-elle vraiment à ~74 % ? */
+export const ODDS_BANDS = [
+  { label: "moins de 1,30", lo: 1, hi: 1.3 },
+  { label: "1,30 – 1,40", lo: 1.3, hi: 1.4 },
+  { label: "1,40 – 1,50", lo: 1.4, hi: 1.5 },
+  { label: "1,50 – 2,00", lo: 1.5, hi: 2 },
+  { label: "2,00 et plus", lo: 2, hi: Infinity },
+] as const;
+
+export function oddsBandStats(tickets: readonly TicketWithLegs[]): FamilyStats[] {
+  const legs = tickets.flatMap((ticket) => ticket.selections).filter((leg) => isSettled(leg.status) && Number(leg.odds) > 1);
+  return ODDS_BANDS
+    .map((band) => summarise(band.label, legs.filter((leg) => Number(leg.odds) >= band.lo && Number(leg.odds) < band.hi)))
+    .filter((row) => row.legs > 0);
+}
+
+/** Paliers du score de solidité du digest (mêmes seuils que le message Discord). */
+export const SOLIDITY_TIERS = [
+  { label: "🟢 Solide (70+)", lo: 70, hi: 101 },
+  { label: "🟡 Correct (50–69)", lo: 50, hi: 70 },
+  { label: "🔴 Fragile (< 50)", lo: 0, hi: 50 },
+] as const;
+
+export type TierStats = FamilyStats & { modelAverage: number | null };
+
+export function solidityTierStats(legs: readonly LegLike[]): TierStats[] {
+  const settled = legs.filter((leg) => isSettled(leg.status) && Number(leg.odds) > 1 && leg.solidity != null);
+  return SOLIDITY_TIERS.map((tier) => {
+    const group = settled.filter((leg) => Number(leg.solidity) >= tier.lo && Number(leg.solidity) < tier.hi);
+    const modelled = group.filter((leg) => leg.model_probability != null);
+    return { ...summarise(tier.label, group), modelAverage: modelled.length ? modelled.reduce((sum, leg) => sum + Number(leg.model_probability), 0) / modelled.length : null };
+  }).filter((row) => row.legs > 0);
 }

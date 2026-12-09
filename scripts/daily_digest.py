@@ -102,7 +102,12 @@ def build_digest(candidates, fixtures, date, now=None):
         facts=_facts(c,fx)
         leg={"event_id":str(c.get("event_id")),"sport":c.get("sport"),"match":c.get("match") or f"{fx.get('home')} - {fx.get('away')}",
              "label":_label(c),"odds":odds,"kickoff":ko.strftime("%H:%M") if ko else "?","validated":validated,
-             "facts":facts,"A_source":c.get("A_source"),**sol}
+             "facts":facts,"A_source":c.get("A_source"),**sol,
+             # Identité complète de la ligne : sert à enregistrer le pick, le régler et relever sa cote de clôture.
+             "family":c.get("family"),"team":c.get("team"),"line":_num(c.get("line")),"league":c.get("league") or fx.get("league"),
+             "home":fx.get("home"),"away":fx.get("away"),"kickoff_iso":str(fx.get("commence_time") or ""),
+             "ref":{"sk":fx.get("provider_sport"),"market":c.get("market"),"team":c.get("team"),"market_description":c.get("market_description"),
+                    "side":c.get("side"),"line":c.get("line")}}
         k=leg["event_id"]
         if k not in best or (validated,leg["score"])>(best[k]["validated"],best[k]["score"]): best[k]=leg   # un seul pari par match
     legs=sorted(best.values(),key=lambda l:(l["validated"],l["score"],l["p_cons"]),reverse=True)
@@ -120,7 +125,7 @@ def build_digest(candidates, fixtures, date, now=None):
                            "fair_odds":round(1/joint,2),"score":combo_score,"weakest":weakest,
                            "validated":all(l["validated"] for l in group)})
     combos.sort(key=lambda x:(x["validated"],x["score"],x["joint_probability"]),reverse=True)
-    return {"date":date,"legs":top,"legs_total":len(legs),"combos":combos[:3],"combos_total":len(combos)}
+    return {"date":date,"legs":top,"all_legs":legs,"legs_total":len(legs),"combos":combos[:3],"combos_total":len(combos)}
 
 def _pct(x): return "n/d" if x is None else f"{x:.0%}"
 

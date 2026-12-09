@@ -88,6 +88,9 @@ export const shadowPicks = sqliteTable("shadow_picks", {
   kickoff: text("kickoff"),
   createdAt: text("created_at").notNull(),
   settledAt: text("settled_at"),
+  solidity: integer("solidity"),
+  validated: integer("validated"),
+  meta: text("meta"),
 }, (table) => ({
   ownerPickKey: uniqueIndex("idx_shadow_picks_owner_key").on(table.ownerEmail, table.pickKey),
 }));

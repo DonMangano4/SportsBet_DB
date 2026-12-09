@@ -2,8 +2,8 @@
 
 - Lit dans D1 (wrangler) les sélections des tickets en attente et les picks suivis (shadow picks).
 - Récupère les scores terminés sur le tableau de bord public ESPN (gratuit, sans clé).
-- Écrit le statut + le score des sélections résolues. Le STATUT DU TICKET reste à valider d'un clic sur le site.
-- Cartons, volley et marchés exotiques ne sont pas lisibles via ESPN : ils sont listés « à vérifier à la main ».
+- Écrit le statut + le score des sélections résolues. Le statut du ticket suit (perdu dès qu'une jambe est perdue, gagné quand toutes le sont) ; modifiable sur le site.
+- Volley : handicaps de sets via LVF / LNV / Pologne. Cartons et marchés exotiques ne sont pas lisibles : ils sont listés « à vérifier à la main ».
 """
 from __future__ import annotations
 
@@ -126,6 +126,78 @@ def evaluate(leg: dict, game: dict):
     return None
 
 
+def _parse_time(value):
+    try:
+        return dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
+def find_volley(events: list[dict], event_name: str, day: str):
+    """Match de volley terminé (sets connus) entre les deux équipes, le jour du pari ou le lendemain."""
+    parts = split_event(event_name)
+    if len(parts) < 2:
+        return None
+    start = dt.date.fromisoformat(day)
+    for e in events:
+        when = _parse_time(e.get("time"))
+        if when is not None and not (start <= when.date() <= start + dt.timedelta(days=1)):
+            continue
+        if not isinstance(e.get("hs"), int) or not isinstance(e.get("as"), int):
+            continue
+        if (team_match(parts[0], e["home"]) and team_match(parts[1], e["away"])) or (team_match(parts[0], e["away"]) and team_match(parts[1], e["home"])):
+            return e
+    return None
+
+
+def evaluate_volley(leg: dict, event: dict):
+    """Handicap de sets (±1,5) : retourne (statut, score en sets, détail) ou None."""
+    if norm(leg.get("market_type")) != "handicap sets":
+        return None
+    line = _line(leg)
+    team = re.split(r"\s+handicap", leg.get("selection_label") or "", flags=re.I)[0].strip()
+    if line is None or not team:
+        return None
+    home_hit, away_hit = team_match(team, event["home"]), team_match(team, event["away"])
+    if home_hit == away_hit:
+        return None
+    own, other = (event["hs"], event["as"]) if home_hit else (event["as"], event["hs"])
+    return ("won" if own - other + line > 0 else "lost"), f"{own}-{other}", f"{event['home']} {event['hs']}-{event['as']} {event['away']}"
+
+
+def fetch_volley() -> list[dict]:
+    """Résultats officiels de volley : Italie (LVF), France (LNV), Pologne. Ne lève jamais."""
+    events: list[dict] = []
+    try:
+        from volleyball_history import collect_history
+        events += collect_history(dt.datetime.now(dt.timezone.utc))[0]
+    except Exception as error:  # noqa: BLE001
+        print("volley LVF non lu:", str(error)[:120])
+    try:
+        from volley_sources import collect_extra
+        events += collect_extra()[0]
+    except Exception as error:  # noqa: BLE001
+        print("volley LNV/PL non lu:", str(error)[:120])
+    return events
+
+
+TIERS = [("🟢 Solide", 70, 101), ("🟡 Correct", 50, 70), ("🔴 Fragile", 0, 50)]
+
+
+def calibration_line(rows: list[dict]) -> str:
+    """« Solidité vs réalité » : taux de réussite des jambes du digest par palier de solidité."""
+    settled = [r for r in rows if r.get("status") in ("won", "lost") and r.get("solidity") is not None]
+    if not settled:
+        return ""
+    parts = []
+    for title, lo, hi in TIERS:
+        group = [r for r in settled if lo <= int(r["solidity"]) < hi]
+        if group:
+            wins = sum(r["status"] == "won" for r in group)
+            parts.append(f"{title} {wins}/{len(group)} ({round(100 * wins / len(group))} %)")
+    return f"📐 **Solidité vs réalité** ({len(settled)} jambes du digest réglées) : " + " · ".join(parts)
+
+
 # ---------------------------------------------------------------- données
 def fetch_games(dates: set[str]) -> list[dict]:
     wanted = set()
@@ -158,7 +230,7 @@ def d1(sql: str):
     return data[0].get("results", []) if data else []
 
 
-def build_report(day_label: str, tickets: dict, shadow: dict, manual: list[str], stale: int) -> str:
+def build_report(day_label: str, tickets: dict, shadow: dict, manual: list[str], stale: int, calibration: str = "") -> str:
     lines = [f"📊 **Résultats — {day_label}**"]
     for title, info in tickets.items():
         legs = info["legs"]
@@ -168,14 +240,16 @@ def build_report(day_label: str, tickets: dict, shadow: dict, manual: list[str],
             lines.append(f"{icon} {leg['label']}" + (f" — {leg['detail']}" if leg.get("detail") else ""))
         statuses = [leg["status"] for leg in legs]
         if "lost" in statuses:
-            lines.append("➡️ **Ticket PERDU** — à valider sur le site (bouton « Ticket perdu »).")
+            lines.append("➡️ **Ticket PERDU** — statut mis à jour automatiquement (modifiable sur le site).")
         elif statuses and all(s == "won" for s in statuses):
-            lines.append("➡️ **Ticket GAGNÉ** 🎉 — à valider sur le site (bouton « Ticket gagné »).")
+            lines.append("➡️ **Ticket GAGNÉ** 🎉 — statut mis à jour automatiquement (modifiable sur le site).")
         else:
             lines.append(f"➡️ {statuses.count('pending')} sélection(s) encore à régler.")
     if shadow["won"] + shadow["lost"]:
         total = shadow["won"] + shadow["lost"]
         lines.append(f"\n👻 **Picks suivis** : {shadow['won']}/{total} gagnés ({round(100 * shadow['won'] / total)} %).")
+    if calibration:
+        lines.append("\n" + calibration)
     if manual:
         lines.append("\n🔎 **À vérifier à la main** (cartons, volley…) :\n" + "\n".join(f"• {m}" for m in manual[:12]))
     if stale:
@@ -194,6 +268,15 @@ def post_discord(text: str):
         urllib.request.urlopen(req, timeout=25).read()
 
 
+def resolve(row: dict, day: str, games: list[dict], vevents: list[dict]):
+    """(résultat, trouvé) : résultat = (statut, score, détail) ou None si le marché n'est pas lisible."""
+    if norm(row.get("market_type")) == "handicap sets":
+        event = find_volley(vevents, row["event_name"], day) if vevents else None
+        return (evaluate_volley(row, event) if event else None), event is not None
+    game = find_game(games, row["event_name"], row.get("selection_label") or "")
+    return (evaluate(row, game) if game else None), game is not None
+
+
 def main() -> int:
     today = dt.date.today()
     legs = d1("SELECT s.id, s.ticket_id, t.ticket_date, t.title, t.method, s.event_name, s.market_type, s.direction, s.line, s.selection_label, s.status "
@@ -203,8 +286,10 @@ def main() -> int:
     limit = (today - dt.timedelta(days=MAX_AGE_DAYS)).isoformat()
     dates = {r["ticket_date"] for r in legs if r["ticket_date"] >= limit} | {r["pick_date"] for r in picks if r["pick_date"] >= limit}
     games = fetch_games(dates) if dates else []
+    needs_volley = any(norm(r["market_type"]) == "handicap sets" for r in [*legs, *picks])
+    vevents = fetch_volley() if needs_volley else []
 
-    updates, tickets, manual, stale = [], {}, [], 0
+    updates, tickets, manual, stale, touched = [], {}, [], 0, set()
     for r in legs:
         key = f"{r['title']}"
         entry = tickets.setdefault(key, {"date": r["ticket_date"], "off": r["method"] == "off_method", "legs": []})
@@ -213,12 +298,12 @@ def main() -> int:
             if r["ticket_date"] < limit:
                 stale += 1
             else:
-                game = find_game(games, r["event_name"], r["selection_label"])
-                res = evaluate(r, game) if game else None
+                res, found = resolve(r, r["ticket_date"], games, vevents)
                 if res:
                     item.update(status=res[0], detail=res[2])
+                    touched.add(int(r["ticket_id"]))
                     updates.append(f"UPDATE selections SET status = '{res[0]}', score = '{res[1]}' WHERE id = {int(r['id'])} AND status = 'pending'")
-                elif game is None and r["ticket_date"] < today.isoformat():
+                elif r["ticket_date"] < today.isoformat():
                     manual.append(f"{r['selection_label']} ({r['event_name']}) — résultat introuvable ou marché non lisible")
         entry["legs"].append(item)
     # On ne rapporte que les tickets qui ont bougé ou qui sont complets.
@@ -229,17 +314,24 @@ def main() -> int:
     for p in picks:
         if p["pick_date"] < limit:
             continue
-        game = find_game(games, p["event_name"], p["selection_label"])
-        res = evaluate(p, game) if game else None
+        res, _ = resolve(p, p["pick_date"], games, vevents)
         if res:
             shadow[res[0]] += 1
             updates.append(f"UPDATE shadow_picks SET status = '{res[0]}', settled_at = '{now}' WHERE id = {int(p['id'])} AND status = 'pending'")
 
     for i in range(0, len(updates), 40):
         d1("; ".join(updates[i:i + 40]))
+    # Statut des tickets touchés : perdu dès qu'une jambe est perdue ; gagné quand toutes sont gagnées (annulées ignorées).
+    # Même règle que le site ; un clic sur le site peut toujours corriger.
+    if touched:
+        ids = ", ".join(str(i) for i in sorted(touched))
+        d1(f"UPDATE tickets SET status = 'lost' WHERE status = 'pending' AND id IN ({ids}) AND id IN (SELECT ticket_id FROM selections WHERE status = 'lost')")
+        d1(f"UPDATE tickets SET status = 'won' WHERE status = 'pending' AND id IN ({ids}) AND id IN "
+           "(SELECT ticket_id FROM selections GROUP BY ticket_id HAVING SUM(status = 'won') > 0 AND SUM(status NOT IN ('won', 'void')) = 0)")
+    calibration = calibration_line(d1("SELECT solidity, status FROM shadow_picks WHERE source = 'digest' AND status IN ('won', 'lost')"))
     yesterday = today - dt.timedelta(days=1)
-    post_discord(build_report(yesterday.strftime("%d/%m/%Y"), tickets, shadow, manual, stale))
-    print(f"{len(updates)} mise(s) à jour, {len(games)} match(s) ESPN lus.")
+    post_discord(build_report(yesterday.strftime("%d/%m/%Y"), tickets, shadow, manual, stale, calibration))
+    print(f"{len(updates)} mise(s) à jour, {len(games)} match(s) ESPN lus, {len(vevents)} résultat(s) de volley lus.")
     return 0
 
 

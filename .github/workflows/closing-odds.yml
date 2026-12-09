@@ -1,0 +1,41 @@
+name: Cotes de clôture (CLV)
+
+# Toutes les heures : relève la cote PropLine des jambes du digest qui commencent dans l'heure (CLV).
+# Au plus 25 appels PropLine par exécution ; sort immédiatement s'il n'y a rien à relever.
+# Secrets : PROPLINE_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+'on':
+  workflow_dispatch:
+  schedule:
+    - cron: '5 9-21 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: closing-odds
+  cancel-in-progress: false
+
+jobs:
+  closing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci --no-audit --no-fund
+      - name: Préparer wrangler (base D1 matchlens)
+        run: |
+          id="$(npx wrangler d1 list --json | node -e "const l=JSON.parse(require('fs').readFileSync(0,'utf8'));const d=l.find(x=>x.name==='matchlens');if(!d)process.exit(1);process.stdout.write(d.uuid)")"
+          D1_ID="$id" node scripts/ci-prepare-wrangler.mjs
+      - name: Relever les cotes de clôture
+        run: python3 scripts/closing_snapshot.py

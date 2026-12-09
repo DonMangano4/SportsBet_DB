@@ -12,7 +12,12 @@ KEY=os.environ['PROPLINE_KEY'].strip()
 send_discord=os.environ.get('GH_EVENT_NAME')=='schedule' or os.environ.get('SEND_DISCORD','').lower()=='true'
 HOOK=os.environ.get('DISCORD_WEBHOOK','').strip() if send_discord else ''
 BASE='https://api.prop-line.com/v1'
+from propline_markets import dec,BOOK_PRIORITY,book_rank,market_rows,summarize,family
+CALLS={'n':0}
+MAX_CALLS=int(os.environ.get('PROPLINE_MAX_CALLS','600') or 600)   # garde-fou : la limite PropLine est de 1000/jour, partagée avec les relevés de clôture
 def get(path):
+    CALLS['n']+=1
+    if CALLS['n']>MAX_CALLS: raise RuntimeError(f'PROPLINE_CALL_BUDGET_EXCEEDED ({MAX_CALLS})')
     for attempt in range(3):
         req=urllib.request.Request(BASE+path,headers={'X-API-Key':KEY,'User-Agent':'SportsBet_DB/AB-1.2'})
         try:
@@ -27,10 +32,6 @@ def get(path):
         except (TimeoutError,urllib.error.URLError):
             if attempt==2: raise
             time.sleep(1.5*(2**attempt))
-def dec(x):
-    try:x=float(x)
-    except:return None
-    return 1+x/100 if x>0 else 1+100/abs(x) if x<0 else None
 def localdt(v):
     try:return datetime.fromisoformat(str(v).replace('Z','+00:00')).astimezone(TZ)
     except:return None
@@ -54,68 +55,9 @@ def post_summary(text):
         req=urllib.request.Request(HOOK,data=data,headers={'Content-Type':'application/json','User-Agent':'SportsBet_DB/AB-1.3'})
         try: urllib.request.urlopen(req,timeout=30).read()
         except urllib.error.HTTPError as e: print(f'Discord non-fatal HTTP {e.code}')
-BOOK_PRIORITY = ('pinnacle', 'bet365')
-def book_rank(key):
-    return (BOOK_PRIORITY.index(key) if key in BOOK_PRIORITY else len(BOOK_PRIORITY), key)
-
-def market_rows(payload, wanted):
-    rows=[]
-    for b in payload.get('bookmakers') or []:
-        book=b.get('title') or b.get('key') or '?'
-        book_key=str(b.get('key') or book).strip().lower()
-        for m in b.get('markets') or []:
-            mk=m.get('key','')
-            if mk not in wanted: continue
-            for o in m.get('outcomes') or []:
-                price=dec(o.get('price'))
-                if not price or price <= 1: continue
-                rows.append({'market':mk,'team':m.get('team'),'market_description':m.get('description'),
-                    'side':o.get('name'),'description':o.get('description'),'line':o.get('point'),
-                    'odds':price,'book':book,'book_key':book_key})
-    return rows
-
-def summarize(rows):
-    # Stable bookmaker priority, never selection by the highest price.
-    markets={}
-    for r in rows:
-        k=(r['market'],r['team'],r['market_description'],r['line'])
-        markets.setdefault(k,{}).setdefault(r['book_key'],{})[str(r['side']).lower()]=r
-    out=[]
-    for identity, books in markets.items():
-        keys=sorted(books,key=book_rank)[:2]
-        sides=sorted({side for key in keys for side in books[key]})
-        for side in sides:
-            selected=[books[key][side] for key in keys if side in books[key]]
-            if not selected: continue
-            r=selected[0]; prices=[v['odds'] for v in selected]; fair=[]
-            for v in selected:
-                opposite=[o for s,o in books[v['book_key']].items() if s!=side]
-                # Only binary complementary outcomes can be de-vigged here.
-                if len(opposite)==1 and {side,str(opposite[0]['side']).lower()}=={'over','under'}:
-                    q=1/v['odds']; qo=1/opposite[0]['odds']; fair.append(q/(q+qo))
-            out.append({k:r.get(k) for k in ('market','team','market_description','side','description','line')} | {
-                'books':len(selected),'ref':sum(prices)/len(prices),'best':max(prices),
-                'reference_method':'arithmetic_mean_max_2_books','reference_status':'TWO_BOOKS' if len(selected)==2 else 'SINGLE_BOOK',
-                'bookmakers':[{'key':v['book_key'],'name':v['book'],'odds':v['odds']} for v in selected],
-                'bookmaker_fallback':any(key not in BOOK_PRIORITY for key in keys),
-                'devig_books':len(fair),'market_prob_devig':sum(fair)/len(fair) if fair else None,
-                'betano_odds':None,'betano_ev':None,'execution_status':'BETANO_CHECK_REQUIRED'})
-    return sorted(out,key=lambda x:(x['market'],str(x['team']),str(x['market_description']),str(x['line']),str(x['side'])))
-
 def pair_devig(rows):
     # B already averages probabilities de-vigged independently per bookmaker.
     return rows
-def family(r,sport):
-    if sport=='volleyball': return 'set_handicap'
-    mk=str(r.get('market') or '').lower()
-    if mk=='totals':
-        desc=' '.join(str(r.get(x) or '') for x in ('team','market_description','description')).lower()
-        if r.get('team') or 'team total' in desc: return 'team_goals'
-        return 'match_goals'
-    if mk in ('team_totals','team_total','team_totals_alternate','alternate_team_totals'): return 'team_goals'
-    if mk=='total_cards': return 'match_cards'
-    if mk in ('team_cards','team_total_cards'): return 'team_cards'
-    return None
 def implied(o): return 1/o if o else None
 def norm(s):
     s=unicodedata.normalize('NFKD',str(s or '')).encode('ascii','ignore').decode().lower()
@@ -760,6 +702,7 @@ else:
     result['publication_status']='DISCOVERY_ONLY_PENDING_FULL_LESSON_COMPLIANCE'
     result['publication_allowed']=False
 result['prematch_audit']={'summary':_audit_summary,'rows':_audit_rows}
+print(f"PropLine calls this run: {CALLS['n']}/{MAX_CALLS}")
 os.makedirs('scan-output',exist_ok=True)
 with open('scan-output/prematch-ranking-audit.json','w') as _f:
     json.dump(result['prematch_audit'],_f,ensure_ascii=False,indent=2)

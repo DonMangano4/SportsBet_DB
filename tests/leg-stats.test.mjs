@@ -73,3 +73,19 @@ test('closing line value needs both odds and is positive when beating the close'
   assert.equal(clv.positiveShare, 0.5);
   assert.equal(closingLineValue([]).average, null);
 });
+
+test("tranches de cote et paliers de solidité", async () => {
+  const { oddsBandStats, solidityTierStats } = await import("../lib/leg-stats.ts");
+  const legs = [
+    { market_type: "Buts équipe", odds: 1.35, status: "won", solidity: 80, model_probability: 0.8 },
+    { market_type: "Buts équipe", odds: 1.38, status: "lost", solidity: 75, model_probability: 0.78 },
+    { market_type: "Buts équipe", odds: 1.2, status: "won", solidity: 55 },
+    { market_type: "Buts équipe", odds: 1.45, status: "lost", solidity: 30 },
+    { market_type: "Buts équipe", odds: 1.45, status: "pending", solidity: 90 },
+  ];
+  const bands = oddsBandStats([{ status: "pending", selections: legs }]);
+  assert.deepEqual(bands.map((b) => [b.family, b.legs, b.wins]), [["moins de 1,30", 1, 1], ["1,30 – 1,40", 2, 1], ["1,40 – 1,50", 1, 0]]);
+  const tiers = solidityTierStats(legs);
+  assert.deepEqual(tiers.map((t) => [t.legs, t.wins]), [[2, 1], [1, 1], [1, 0]]);
+  assert.ok(Math.abs(tiers[0].modelAverage - 0.79) < 1e-9);
+});

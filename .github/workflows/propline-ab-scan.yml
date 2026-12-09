@@ -54,8 +54,13 @@ jobs:
       GH_EVENT_NAME: ${{ github.event_name }}
       TARGET_DATE: ${{ inputs.target_date }}
       SEND_DISCORD: ${{ inputs.send_discord }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -113,6 +118,15 @@ jobs:
         if: github.event_name == 'schedule'
       - name: Scan PropLine markets and build A-B table
         run: python scripts/propline_daily_scan.py
+      - name: Enregistrer les jambes du digest (suivi et calibration)
+        # Jamais bloquant : si Cloudflare ou wrangler échoue, le scan et le message Discord restent valides.
+        continue-on-error: true
+        run: |
+          if [ ! -f scan-output/daily-digest.json ]; then echo "Pas de digest du jour."; exit 0; fi
+          npm ci --no-audit --no-fund
+          id="$(npx wrangler d1 list --json | node -e "const l=JSON.parse(require('fs').readFileSync(0,'utf8'));const d=l.find(x=>x.name==='matchlens');if(!d)process.exit(1);process.stdout.write(d.uuid)")"
+          D1_ID="$id" node scripts/ci-prepare-wrangler.mjs
+          python3 scripts/digest_log.py scan-output/daily-digest.json
       - name: Add preparation table to job summary
         if: always()
         run: |
