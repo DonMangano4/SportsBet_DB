@@ -1,0 +1,8 @@
+{
+  "_doc": "Correspondance des noms d'équipes entre bookmakers/PropLine et API-Sports/ESPN. 'tokens' : mot du bookmaker -> mot de la source de résultats (comparés après passage en minuscules sans accents). 'drop' : mots ignorés (W = équipe féminine). À compléter quand un résultat reste « introuvable ».",
+  "tokens": {
+    "kgc": "jkj",
+    "gwangju": "soop"
+  },
+  "drop": ["w"]
+}

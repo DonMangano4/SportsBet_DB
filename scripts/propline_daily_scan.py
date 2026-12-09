@@ -128,7 +128,7 @@ def load_prop_history(sports, days=180):
 def api_football_history(name):
     # External independent A2 fallback via API-Football/RapidAPI when configured.
     # Secret is optional: no key => clean fallback to existing manual review.
-    key=os.environ.get('API_FOOTBALL_KEY','').strip()
+    key=(os.environ.get('APISPORTS_KEY') or os.environ.get('API_FOOTBALL_KEY') or '').strip()
     if not key:return None
     try:
         q=urllib.parse.quote(str(name)); req=urllib.request.Request('https://v3.football.api-sports.io/teams?search='+q,headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
@@ -774,7 +774,10 @@ _brief=build_daily_brief(candidates,preparation['fixtures'],today)
 with open('scan-output/daily-brief.json','w',encoding='utf-8') as _brief_file:
     json.dump(_brief,_brief_file,ensure_ascii=False,indent=2)
 from daily_digest import build_digest, render_digest
-_digest=build_digest(candidates,preparation['fixtures'],today)
+import apisports as _aps
+_dd=_dt.date.fromisoformat(str(today))
+_schedule=_aps.fetch({str(today),(_dd+_dt.timedelta(days=1)).isoformat()})   # 4 requêtes max ; [] sans clé => aucun croisement
+_digest=build_digest(candidates,preparation['fixtures'],today,schedule=_schedule)
 with open('scan-output/daily-digest.json','w',encoding='utf-8') as _digest_file:
     json.dump(_digest,_digest_file,ensure_ascii=False,indent=2)
 # Discord = digest court (jambes + solidité + combinés). Le détail complet reste dans les logs et les artifacts.

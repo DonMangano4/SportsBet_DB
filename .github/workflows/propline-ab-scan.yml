@@ -49,7 +49,7 @@ jobs:
       contents: read
     env:
       PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
-      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
       DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
       GH_EVENT_NAME: ${{ github.event_name }}
       TARGET_DATE: ${{ inputs.target_date }}

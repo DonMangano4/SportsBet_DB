@@ -16,6 +16,7 @@ import subprocess
 import sys
 import unicodedata
 import urllib.request
+import apisports
 from concurrent.futures import ThreadPoolExecutor
 
 LEAGUES = [
@@ -35,9 +36,22 @@ def norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
+def _load_aliases() -> tuple[dict, set]:
+    try:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "team-aliases.json")
+        data = json.load(open(path, encoding="utf-8"))
+        return {norm(k): norm(v) for k, v in (data.get("tokens") or {}).items()}, {norm(x) for x in data.get("drop") or []}
+    except Exception:  # noqa: BLE001
+        return {}, set()
+
+
+ALIASES, DROPPED = _load_aliases()
+
+
 def _tokens(text: str) -> set[str]:
-    stop = {"fc", "cf", "sc", "ac", "as", "ss", "us", "afc", "sk", "kv", "fk", "bk", "club", "de", "la", "le", "1", "04", "05"}
-    return {t for t in norm(text).split() if t not in stop} or set(norm(text).split())
+    stop = {"fc", "cf", "sc", "ac", "as", "ss", "us", "afc", "sk", "kv", "fk", "bk", "club", "de", "la", "le", "1", "04", "05"} | DROPPED
+    words = [ALIASES.get(t, t) for t in norm(text).split()]
+    return {t for t in words if t not in stop} or set(words)
 
 
 def team_match(a: str, b: str) -> bool:
@@ -296,6 +310,14 @@ def main() -> int:
     games = fetch_games(dates) if dates else []
     needs_volley = any(norm(r["market_type"]) == "handicap sets" for r in [*legs, *picks])
     vevents = fetch_volley() if needs_volley else []
+    # API-Sports en complément (ESPN/LVF/LNV restent prioritaires) : couvre notamment la Corée, la Turquie, la Chine.
+    wanted = set()
+    for d in dates:
+        day = dt.date.fromisoformat(d)
+        wanted.update({d, (day + dt.timedelta(days=1)).isoformat()})
+    extra = apisports.fetch(wanted, sports=("football", "volleyball") if needs_volley else ("football",)) if wanted else []
+    games += [g for g in extra if g["sport"] == "football"]
+    vevents += [g for g in extra if g["sport"] == "volleyball" and g["completed"]]
 
     updates, tickets, manual, stale, touched = [], {}, [], 0, set()
     for r in legs:
@@ -340,7 +362,7 @@ def main() -> int:
     calibration = calibration_line(d1("SELECT solidity, status FROM shadow_picks WHERE source = 'digest' AND status IN ('won', 'lost')"))
     yesterday = today - dt.timedelta(days=1)
     post_discord(build_report(yesterday.strftime("%d/%m/%Y"), tickets, shadow, manual, stale, "\n".join(x for x in (streak, calibration) if x)))
-    print(f"{len(updates)} mise(s) à jour, {len(games)} match(s) ESPN lus, {len(vevents)} résultat(s) de volley lus.")
+    print(f"{len(updates)} mise(s) à jour, {len(games)} match(s) ESPN lus, {len(vevents)} résultat(s) de volley lus, {apisports.CALLS} requête(s) API-Sports.")
     return 0
 
 
