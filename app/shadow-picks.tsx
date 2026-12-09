@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { solidityTierStats } from "@/lib/leg-stats";
 import { shadowToLeg, type ShadowRow } from "@/lib/shadow-picks";
 import LegReliability from "./leg-reliability";
 
-type Scope = "shortlist" | "all";
+type Scope = "shortlist" | "digest" | "all";
 type ImportResult = { inserted: number; alreadyKnown: number; rejected?: unknown[]; error?: string };
 
 async function readJson<T>(response: Response): Promise<T | null> {
@@ -41,7 +42,8 @@ export default function ShadowPicks() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const scoped = useMemo(() => (scope === "all" ? rows : rows.filter((row) => row.source === "shortlist")), [rows, scope]);
+  const scoped = useMemo(() => (scope === "all" ? rows : rows.filter((row) => row.source === scope)), [rows, scope]);
+  const tiers = useMemo(() => solidityTierStats(rows.filter((row) => row.source === "digest").map(shadowToLeg)), [rows]);
   const pending = useMemo(() => scoped.filter((row) => row.status === "pending").sort((a, b) => a.pick_date.localeCompare(b.pick_date) || a.id - b.id), [scoped]);
   const settledCount = scoped.filter((row) => row.status === "won" || row.status === "lost").length;
   const legTickets = useMemo(() => [{ status: "pending", selections: scoped.map(shadowToLeg) }], [scoped]);
@@ -79,7 +81,7 @@ export default function ShadowPicks() {
         <div className="section-head"><div><span className="eyebrow">PAPER TRADING · ADMIN</span><h2 id="shadow-title">Picks suivis sans être joués</h2></div>
           <label style={{ fontSize: 12 }}>Périmètre{" "}
             <select value={scope} onChange={(event) => setScope(event.target.value as Scope)}>
-              <option value="shortlist">Shortlist du jour</option><option value="all">Shortlist + candidats du scan</option>
+              <option value="shortlist">Shortlist du jour</option><option value="digest">Digest du matin (solidité)</option><option value="all">Tout (shortlist, digest, scan)</option>
             </select>
           </label>
         </div>
@@ -112,6 +114,24 @@ export default function ShadowPicks() {
           </div>
         )}
       </section>
+      {tiers.length > 0 && (
+        <section className="glass-card stats-card" aria-labelledby="solidity-title">
+          <div className="section-head"><div><span className="eyebrow">CALIBRATION · DIGEST</span><h2 id="solidity-title">Le score de solidité dit-il vrai ?</h2></div></div>
+          <p className="stat-note" style={{ fontSize: 13, color: "var(--muted)", marginTop: 14 }}>
+            Chaque matin, toutes les jambes analysées du digest sont enregistrées puis réglées avec les résultats. Si le score est fiable, les jambes « Solide » doivent passer plus souvent que les « Fragile ».
+          </p>
+          <div className="stat-table">
+            <div className="stat-row head" style={{ gridTemplateColumns: "1.6fr .6fr .8fr .9fr .9fr" }}><span>Palier</span><span>Jambes</span><span>Réel</span><span>Modèle</span><span>Implicite</span></div>
+            {tiers.map((row) => (
+              <div className="stat-row" style={{ gridTemplateColumns: "1.6fr .6fr .8fr .9fr .9fr" }} key={row.family}>
+                <span>{row.family}</span><span>{row.legs}</span><span>{(row.hitRate * 100).toFixed(0)} %</span>
+                <span>{row.modelAverage == null ? "n/d" : `${(row.modelAverage * 100).toFixed(0)} %`}</span><span>{(row.impliedRate * 100).toFixed(0)} %</span>
+              </div>
+            ))}
+          </div>
+          <p className="stat-note">En dessous de 30 jambes par palier, la différence reste compatible avec le hasard.</p>
+        </section>
+      )}
       <LegReliability tickets={legTickets} eyebrow="PAPER TRADING" title="Résultats des picks suivis" showStreak={false} />
     </>
   );

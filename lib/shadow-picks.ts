@@ -66,6 +66,7 @@ export type ShadowRow = {
   id: number; pick_date: string; source: string; sport: string; league?: string | null; event_name: string; market_type: string;
   direction?: string | null; line?: number | null; selection_label: string; odds: number; status: string;
   model_probability?: number | null; market_probability?: number | null; closing_odds?: number | null;
+  solidity?: number | null; validated?: number | null; kickoff?: string | null;
 };
 
 /** Une jambe suivie se lit comme une jambe jouée ; la cote vue au scan sert de « cote prise » pour le CLV. */
@@ -73,6 +74,6 @@ export function shadowToLeg(row: ShadowRow): LegLike {
   return {
     market_type: row.market_type, direction: row.direction ?? null, line: row.line ?? null, odds: row.odds, status: row.status,
     model_probability: row.model_probability ?? null, market_probability: row.market_probability ?? null,
-    odds_taken: row.odds, closing_odds: row.closing_odds ?? null,
+    odds_taken: row.odds, closing_odds: row.closing_odds ?? null, solidity: row.solidity ?? null,
   };
 }

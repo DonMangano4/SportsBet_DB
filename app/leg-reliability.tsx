@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { brierScores, closingLineValue, legStats, streakProbability, type FamilyStats, type TicketWithLegs } from "@/lib/leg-stats";
+import { brierScores, closingLineValue, legStats, oddsBandStats, streakProbability, type FamilyStats, type TicketWithLegs } from "@/lib/leg-stats";
 
 const pct = (value: number, digits = 0) => `${(value * 100).toFixed(digits)} %`;
 const points = (value: number) => `${value >= 0 ? "+" : "−"}${Math.abs(value * 100).toFixed(1)} pts`;
@@ -20,11 +20,11 @@ const ROW_COLUMNS = "1.5fr .5fr .7fr .8fr .8fr 1fr 1.3fr";
 type Props = { tickets: readonly TicketWithLegs[]; eyebrow?: string; title?: string; showStreak?: boolean };
 
 export default function LegReliability({ tickets, eyebrow = "FIABILITÉ STATISTIQUE", title = "La méthode bat-elle le marché ?", showStreak = true }: Props) {
-  const { overall, families, brier, clv, ticketHitRate, settledTickets } = useMemo(() => {
+  const { overall, families, bands, brier, clv, ticketHitRate, settledTickets } = useMemo(() => {
     const stats = legStats(tickets);
     const settled = tickets.filter((ticket) => ticket.status === "won" || ticket.status === "lost");
     return {
-      ...stats, brier: brierScores(tickets), clv: closingLineValue(tickets), settledTickets: settled.length,
+      ...stats, bands: oddsBandStats(tickets), brier: brierScores(tickets), clv: closingLineValue(tickets), settledTickets: settled.length,
       ticketHitRate: settled.length ? settled.filter((ticket) => ticket.status === "won").length / settled.length : 0,
     };
   }, [tickets]);
@@ -55,6 +55,20 @@ export default function LegReliability({ tickets, eyebrow = "FIABILITÉ STATISTI
           ))}
         </div>
       </div>
+      {bands.length > 0 && (
+        <div className="performance-table-scroll" role="region" aria-label="Fiabilité par tranche de cote" tabIndex={0}>
+          <div className="stat-table" style={{ minWidth: 640 }}>
+            <div className="stat-row head" style={{ gridTemplateColumns: ROW_COLUMNS }}><span>Tranche de cote</span><span>Jambes</span><span>Réel</span><span>Implicite</span><span>Écart</span><span>IC 95 %</span><span>Lecture</span></div>
+            {bands.map((row) => (
+              <div className="stat-row" style={{ gridTemplateColumns: ROW_COLUMNS }} key={row.family}>
+                <span>{row.family}</span><span>{row.legs}</span><span>{pct(row.hitRate)}</span><span>{pct(row.impliedRate)}</span>
+                <span>{points(row.edge)}</span><span>{pct(row.low)} – {pct(row.high)}</span>
+                <span style={{ color: VERDICT_COLOR[row.verdict] }}>{VERDICT_LABEL[row.verdict]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="stat-note">En dessous de 30 jambes par marché, aucune conclusion n’est tirée. Le taux observé peut varier de plusieurs points par simple hasard.</p>
       <p className="stat-note">
         {brier.modelLegs
