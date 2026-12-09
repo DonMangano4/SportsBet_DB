@@ -105,3 +105,12 @@ export const noBetDays = sqliteTable("no_bet_days", {
 }, (table) => ({
   ownerDay: uniqueIndex("idx_no_bet_days_owner_day").on(table.ownerEmail, table.day),
 }));
+
+export const clubCrests = sqliteTable("club_crests", {
+  slug: text("slug").primaryKey(),
+  team: text("team").notNull(),
+  contentType: text("content_type"),
+  data: text("data"),
+  source: text("source"),
+  createdAt: text("created_at").notNull(),
+});
