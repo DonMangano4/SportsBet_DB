@@ -16,7 +16,7 @@ type DraftSelection = { sport: string; league: string; eventName: string; teamCh
 type CalendarMatch = { country: string; league: string; date: string; home_team: string; away_team: string };
 
 // Mois retirés des statistiques (ils restent visibles dans l’historique).
-const EXCLUDED_STAT_MONTHS = ["2026-11"];
+const EXCLUDED_STAT_MONTHS: string[] = [];
 
 const statusMeta: Record<string, { label: string; cls: string }> = {
   won: { label: "Gagné", cls: "won" }, lost: { label: "Perdu", cls: "lost" },
