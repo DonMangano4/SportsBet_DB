@@ -95,21 +95,14 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_simple_combinations.py'
       - name: Validate volleyball history and handicap contracts
         run: python -m unittest discover -s tests -p 'test_volleyball_history.py'
-      - name: Enforce loss-streak publication stop
-        env:
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_REF_NAME: ${{ github.ref_name }}
+      - name: Vérifier l'arrêt de publication (daté)
         run: |
           python - <<'PY'
-          import json
-          from pathlib import Path
-          try:
-              data=json.loads(Path('data/methodology-lessons.json').read_text())
-              state=data.get('engine_state',{})
-              if state.get('publication_status')=='STOP_AUDIT_REQUIRED':
-                  print('PUBLICATION STOP: two consecutive losses. Discovery scan only; no ticket qualification.')
-          except Exception as ex:
-              print('Audit state unavailable; preparation only, publication remains blocked:',ex)
+          import datetime as dt, sys
+          sys.path.insert(0, 'scripts')
+          from publication_state import load_stop
+          active, reason = load_stop('data/methodology-lessons.json', dt.date.today())
+          print(f'PUBLICATION STOP actif : {reason}. Scan en découverte seulement.' if active else 'Aucun arrêt de publication actif.')
           PY
       - name: Resolve mandatory Brussels date for daily report
         run: |
