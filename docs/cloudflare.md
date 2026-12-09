@@ -1,4 +1,4 @@
-# Déployer MatchLens sur ton propre compte Cloudflare (sans ChatGPT)
+# Déployer MatchLens sur ton propre compte Cloudflare
 
 Tout est gratuit pour un usage perso (Workers + D1 + Access jusqu'à 50 utilisateurs). Durée : 20–30 min. À faire sur ton ordinateur, dans le dossier du projet (Node ≥ 22.13).
 
@@ -61,10 +61,7 @@ Note l'adresse `https://matchlens.<ton-compte>.workers.dev`. **Tant que l'étape
 Sécurité : le Worker revérifie lui-même le jeton Access (signature, audience, émetteur, expiration). Un accès direct sans jeton valide ou un en-tête falsifié donne 401.
 
 ## 6. Scans Python (GitHub Actions)
-Ils ne dépendent pas d'Access ni de ChatGPT. Aucune modification nécessaire.
+Ils ne dépendent pas d'Access. Aucune modification nécessaire.
 
 ## Aperçu local
 `npm run preview:local` → http://localhost:3000 (crée `.dev.vars`, base simulée locale, aucun compte).
-
-## Coupure avec ChatGPT
-Une fois le nouveau site validé, tu peux archiver l'ancien site côté ChatGPT. Le code n'en dépend plus (aucun en-tête `oai-*`, plus de `.openai/`).
