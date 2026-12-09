@@ -42,30 +42,26 @@ def parse_lnv_xml(text: str, code: str) -> list[dict]:
     return out
 
 
-_BODY = re.compile(r'class="gamesbox-body">(.*?)(?=class="gamesbox-body">|$)', re.S)
+_BOX = re.compile(r'class="game-box"(.*?)(?=class="game-box"|$)', re.S)
 _DATE = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4}),\s*(\d{1,2}):(\d{2})")
 
 
 def parse_pl_html(text: str) -> list[dict]:
-    """Page « Mecze » de la ligue polonaise : chaque bloc donne deux équipes et les sets gagnés (setsTeamA / setsTeamB)."""
-    dates = [(m.start(), m) for m in _DATE.finditer(text)]
+    """Page « Mecze » de la ligue polonaise (saison entière) : un bloc game-box par match, sets gagnés par équipe."""
     out = []
-    for block in _BODY.finditer(text):
+    for block in _BOX.finditer(text):
         body = block.group(1)
-        names = re.findall(r'<div class="name notranslate">(.*?)</div>', body, re.S)
+        d = _DATE.search(body)
+        names = re.findall(r'<div class="notranslate game-team (?:left|right)[^"]*"[^>]*>\s*(.*?)\s*</div>', body, re.S)
         a = re.search(r'data-synced-games-content="setsTeamA"[^>]*>\s*(\d)\s*<', body)
         b = re.search(r'data-synced-games-content="setsTeamB"[^>]*>\s*(\d)\s*<', body)
-        if len(names) < 2 or not a or not b:
+        if not d or len(names) < 2 or not a or not b:
             continue
         hs, as_ = int(a[1]), int(b[1])
         if not _valid(hs, as_):
             continue
-        before = [m for pos, m in dates if pos < block.start()]
-        if not before:
-            continue
-        d = before[-1]
         when = datetime(int(d[3]), int(d[2]), int(d[1]), int(d[4]), int(d[5]), tzinfo=TZ)
-        out.append({"league": "PL", "gender": "unknown", "time": when.isoformat(), "home": htmllib.unescape(names[0]).strip(), "away": htmllib.unescape(names[1]).strip(),
+        out.append({"league": "PL", "gender": "men", "time": when.isoformat(), "home": htmllib.unescape(names[0]).strip(), "away": htmllib.unescape(names[1]).strip(),
                     "hs": hs, "as": as_, "sets": [], "source": "Polish league site"})
     return out
 
@@ -87,20 +83,11 @@ def collect_extra(now: datetime | None = None) -> tuple[list[dict], list[dict]]:
             events += found
         except Exception as error:
             sources.append({"name": f"LNV {code}", "url": url, "status": "UNAVAILABLE", "error": str(error)[:200], "results": 0})
-    # Pologne : la page affiche une journée à la fois ; on parcourt les journées (tours) listées par la page elle-même.
     base = "https://www.tauronliga.pl"
     try:
-        first = _fetch(base + "/games/nocookies/1.html")
-        tours = sorted(set(re.findall(r'href="(/games/tour/\d+/nocookies/1\.html)"', first)), key=lambda p: int(re.search(r"/tour/(\d+)/", p)[1]))
-        found = parse_pl_html(first)
-        for path in tours[:60]:
-            try:
-                found += parse_pl_html(_fetch(base + path))
-            except Exception:
-                continue
-        unique = {(e["time"], e["home"], e["away"]): e for e in found}
-        found = [e for e in unique.values() if datetime.fromisoformat(e["time"]) < now]
-        sources.append({"name": "Pologne", "url": base, "status": "PARSED" if found else "NO_RESULTS", "results": len(found), "tours": len(tours)})
+        found = parse_pl_html(_fetch(base + "/games.html"))
+        found = [e for e in {(e["time"], e["home"], e["away"]): e for e in found}.values() if datetime.fromisoformat(e["time"]) < now]
+        sources.append({"name": "Pologne", "url": base + "/games.html", "status": "PARSED" if found else "NO_RESULTS", "results": len(found)})
         events += found
     except Exception as error:
         sources.append({"name": "Pologne", "url": base, "status": "UNAVAILABLE", "error": str(error)[:200], "results": 0})

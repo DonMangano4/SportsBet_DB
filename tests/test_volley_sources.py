@@ -8,16 +8,15 @@ XML = """<?xml version="1.0" ?><Calendrier><Competition CodeCompetition="LAM"><J
 <Match><CodeMatch>D1M900</CodeMatch><EquipeDomicile>A</EquipeDomicile><EquipeExterieur>B</EquipeExterieur><Date>30-12-2026</Date><Heure>20:00:00</Heure><Score></Score></Match>
 </Journee></Competition></Calendrier>"""
 
-PL = """<div class="date">16.10.2026, 17:30</div><div class="gamesbox-body">
-<div class="team"><div class="name notranslate">GKS Katowice</div></div>
-<div class="score notranslate"><span class="win" data-synced-games-content="setsTeamA" data-synced-games-content-default="···">3</span>
-<span class="lost" data-synced-games-content="setsTeamB" data-synced-games-content-default="···">1</span></div>
-<div class="team"><div class="name notranslate">Aluron CMC Warta Zawiercie</div></div></div>
-<div class="date">17.10.2026, 15:00</div><div class="gamesbox-body">
-<div class="team"><div class="name notranslate">A &amp; B</div></div>
-<div class="score notranslate"><span data-synced-games-content="setsTeamA" data-synced-games-content-default="···">···</span>
-<span data-synced-games-content="setsTeamB" data-synced-games-content-default="···">···</span></div>
-<div class="team"><div class="name notranslate">C</div></div></div>"""
+PL = """<section><div class="game-box"><div class="game-date"><span>16.10.2026, 17:30</span><span class="game-stage">Faza Zasadnicza</span></div>
+<div class="notranslate game-team left gs" data-x="1"> GKS Katowice </div>
+<div class="game-result notranslate"><span class="game-score win" data-synced-games-content="setsTeamA" data-synced-games-content-default="···">3</span><span class="doubledot">:</span>
+<span class="game-score lost" data-synced-games-content="setsTeamB" data-synced-games-content-default="···">0</span></div>
+<div class="notranslate game-team right gs" data-x="2"> Aluron CMC Warta Zawiercie </div></div></section>
+<section><div class="game-box"><div class="game-date"><span>17.10.2026, 15:00</span></div>
+<div class="notranslate game-team left gs"> A &amp; B </div>
+<span data-synced-games-content="setsTeamA" data-synced-games-content-default="···">···</span><span data-synced-games-content="setsTeamB" data-synced-games-content-default="···">···</span>
+<div class="notranslate game-team right gs"> C </div></div></section>"""
 
 
 class Sources(unittest.TestCase):
@@ -32,7 +31,7 @@ class Sources(unittest.TestCase):
     def test_pl(self):
         ev = vs.parse_pl_html(PL)
         self.assertEqual(len(ev), 1)  # le match non joué (···) est ignoré
-        self.assertEqual((ev[0]["home"], ev[0]["away"], ev[0]["hs"], ev[0]["as"]), ("GKS Katowice", "Aluron CMC Warta Zawiercie", 3, 1))
+        self.assertEqual((ev[0]["home"], ev[0]["away"], ev[0]["hs"], ev[0]["as"]), ("GKS Katowice", "Aluron CMC Warta Zawiercie", 3, 0))
         self.assertTrue(ev[0]["time"].startswith("2026-10-16T17:30"))
 
 
