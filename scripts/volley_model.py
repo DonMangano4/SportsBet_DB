@@ -72,6 +72,16 @@ class Elo:
             self.rating[team] = 1500.0 + (1.0 - self.season_shrink) * (value - 1500.0)
 
 
+def find_team(elo: "Elo", key: str):
+    """Retrouve une équipe du classement par clé exacte, sinon par inclusion (nom sponsorisé / abrégé), si unique."""
+    if key in elo.games:
+        return key
+    if len(key) < 5:
+        return None
+    candidates = [k for k in elo.games if len(k) >= 5 and (key in k or k in key)]
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def brier(pairs: list[tuple[float, int]]) -> float:
     return sum((p - y) ** 2 for p, y in pairs) / len(pairs) if pairs else float("nan")
 

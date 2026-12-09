@@ -398,18 +398,26 @@ policy={
 # Volley A3 : classement Elo sur les sets, calculé sur l'historique officiel LVF (voir scripts/volley_backtest.py :
 # bien calibré sur 2 000+ matchs, mais PAS encore comparé aux cotes du marché => jamais « BET » à lui seul).
 from volleyball_history import collect_history, team_key as vteam_key
-from volley_model import Elo as VolleyElo, markets as volley_markets
+from volley_model import Elo as VolleyElo, markets as volley_markets, find_team as volley_find_team
+from volley_sources import collect_extra as collect_volley_extra
 try:
     volley_history, volley_sources = collect_history(now)
 except Exception as _ex:  # le scan quotidien ne doit jamais tomber à cause de l'historique volley
     volley_history, volley_sources = [], [{'name':'collect_history','status':'UNAVAILABLE','error':str(_ex)[:200]}]
-volley_elo = VolleyElo(k=48, home_advantage=35)
-_vseason = None
-for _e in sorted((e for e in volley_history if e.get('gender') == 'women' and isinstance(e.get('hs'), int) and isinstance(e.get('as'), int)), key=lambda e: e['time']):
+try:
+    _extra_events, _extra_sources = collect_volley_extra(now)   # France (LNV) + Pologne
+except Exception as _ex:
+    _extra_events, _extra_sources = [], [{'name':'volley_extra','status':'UNAVAILABLE','error':str(_ex)[:200]}]
+volley_sources = list(volley_sources) + _extra_sources
+volley_elos = {}   # un classement par championnat (jamais mélangés)
+_vseason = {}
+_vevents = [dict(e, league=e.get('competition') or 'LVF') for e in volley_history if e.get('gender') == 'women' and isinstance(e.get('hs'), int) and isinstance(e.get('as'), int)] + _extra_events
+for _e in sorted(_vevents, key=lambda e: e['time']):
+    _lg = _e['league']; _elo = volley_elos.setdefault(_lg, VolleyElo(k=48, home_advantage=35))
     _s = int(_e['time'][:4]) if int(_e['time'][5:7]) >= 7 else int(_e['time'][:4]) - 1
-    if _vseason is not None and _s != _vseason: volley_elo.new_season()
-    _vseason = _s
-    volley_elo.update(vteam_key(_e['home']), vteam_key(_e['away']), _e['hs'], _e['as'])
+    if _lg in _vseason and _s != _vseason[_lg]: _elo.new_season()
+    _vseason[_lg] = _s
+    _elo.update(vteam_key(_e['home']), vteam_key(_e['away']), _e['hs'], _e['as'])
 candidates=[]
 for sport,items in [('football',football),('volleyball',volley)]:
     for x in items:
@@ -456,12 +464,16 @@ for sport,items in [('football',football),('volleyball',volley)]:
             if sport=='volleyball' and r['family']=='set_handicap' and mp is None and r.get('line') is not None:
                 try:
                     ln=float(r['line']); hk,ak=vteam_key(x['home']),vteam_key(x['away'])
-                    if abs(abs(ln)-1.5)<1e-9 and volley_elo.games.get(hk,0)>=5 and volley_elo.games.get(ak,0)>=5:
-                        p_home=volley_elo.predict_set(hk,ak)
-                        is_home=tkey(r.get('team') or r.get('description'))==tkey(x['home'])
-                        mk=volley_markets(p_home if is_home else 1-p_home)
-                        mp=mk['minus_1_5' if ln<0 else 'plus_1_5']; a_source='A3 Elo sets (LVF, expérimental)'
-                        elo_games=min(volley_elo.games[hk],volley_elo.games[ak])
+                    if abs(abs(ln)-1.5)<1e-9:
+                        for _lg,_elo in volley_elos.items():
+                            h_,a_=volley_find_team(_elo,hk),volley_find_team(_elo,ak)
+                            if h_ and a_ and _elo.games[h_]>=5 and _elo.games[a_]>=5:
+                                p_home=_elo.predict_set(h_,a_)
+                                is_home=tkey(r.get('team') or r.get('description'))==tkey(x['home'])
+                                mk=volley_markets(p_home if is_home else 1-p_home)
+                                mp=mk['minus_1_5' if ln<0 else 'plus_1_5']; a_source=f'A3 Elo sets ({_lg}, expérimental)'
+                                elo_games=min(_elo.games[h_],_elo.games[a_])
+                                break
                 except Exception: pass
             bp=r.get('market_prob_devig')
             edge=(mp-bp) if mp is not None and bp is not None else None
