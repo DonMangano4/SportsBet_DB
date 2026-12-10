@@ -126,7 +126,7 @@ def load_prop_history(sports, days=180):
         except Exception as ex: errors.append(f'{sk}:history:{ex}')
     return hist
 # Forme des équipes (API-Football) gardée plusieurs jours : le quota gratuit (100/jour) sert alors à de NOUVELLES équipes chaque jour.
-_AF_DISK=os.environ.get('APIF_CACHE','data/cache/apifootball/forms.json'); _AF_TTL_DAYS=4; _AF_CACHE={}; _AF_NEW={}
+_AF_DISK=os.environ.get('APIF_CACHE','data/cache/apifootball/forms.json'); _AF_TTL_DAYS=4; _AF_CACHE={}; _AF_NEW={}; _AF_FAILS=[]
 def _af_today(): return datetime.utcnow().date().isoformat()
 def _af_load():
     try:
@@ -173,7 +173,7 @@ def api_football_history(name):
         _AF_NEW[name]={'day':_af_today(),'form':_AF_CACHE[name]}
         return _AF_CACHE[name]
     except Exception as ex:
-        errors.append(f'api-football:{name}:{ex}'); return None
+        errors.append(f'api-football:{name}:{ex}'); _AF_FAILS.append(str(ex)[:90]); return None
 def a2_team_form(name,hist,sport_prefix=None,limit=12):
     target=tkey(name); vals=[]
     for e in sorted(hist,key=lambda x:str(x.get('time') or ''),reverse=True):
@@ -808,6 +808,7 @@ try:   # le croisement est un plus : jamais de plantage du scan à cause de lui
 except Exception as _cross_error:
     print('Croisement API-Sports ignoré :',str(_cross_error)[:120]); _schedule=[]
 _digest=build_digest(candidates,preparation['fixtures'],today,schedule=_schedule,covered=_aps.covered_sports())
+print(f"API-Football forme : {len([v for v in _AF_CACHE.values() if v])} équipe(s) lue(s) ({len(_AF_DISKDATA)} en cache de départ), {len(_AF_FAILS)} échec(s) {sorted(set(_AF_FAILS))[:2]}")
 print(f'API-Sports : {_aps.CALLS} requête(s) ce run, listes illisibles : {sorted(_aps.FAILED) or "aucune"}')
 with open('scan-output/daily-digest.json','w',encoding='utf-8') as _digest_file:
     json.dump(_digest,_digest_file,ensure_ascii=False,indent=2)
