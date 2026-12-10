@@ -86,6 +86,13 @@ jobs:
           key: ${{ env.FD_CACHE_KEY }}
           restore-keys: |
             fd-v1-
+      - name: Restore API-Football team-form cache
+        uses: actions/cache@v4
+        with:
+          path: data/cache/apifootball
+          key: apif-v1-${{ github.run_id }}
+          restore-keys: |
+            apif-v1-
       - name: Collect free OpenLigaDB finished scores
         continue-on-error: true
         run: python scripts/v2_free_collector.py --seasons 2025 2026 --max-leagues 12
