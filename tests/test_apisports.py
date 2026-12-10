@@ -56,4 +56,31 @@ class CrossTests(unittest.TestCase):
         l=dd.cross_check({"sport":"volleyball","home":"Liverpool","away":"Sunderland","score":80,"validated":True},self.SCHED)
         self.assertFalse(l["crossed"])
 
+class CoverageAndRateTests(unittest.TestCase):
+    def test_unreadable_sport_never_marks_leg_not_crossed(self):
+        sched=[{"sport":"volleyball","home":"A","away":"B","country":"","league":""}]   # la liste football a échoué
+        l=dd.cross_check({"sport":"football","home":"Leverkusen","away":"Besiktas","score":79,"validated":True},sched,covered={"volleyball"})
+        self.assertNotIn("crossed",l); self.assertEqual(l["score"],79); self.assertTrue(l["validated"])
+    def test_covered_sports_reflect_failures(self):
+        aps.FAILED.clear(); aps.FAILED.add(("football","2026-12-10"))
+        try: self.assertEqual(aps.covered_sports(),{"volleyball"})
+        finally: aps.FAILED.clear()
+    def test_rate_limit_is_retried_once_after_waiting(self):
+        import io,json as j,time as t
+        from unittest import mock
+        answers=[{"errors":{"rateLimit":"Too many requests"}},{"errors":[],"response":[1]}]
+        class R(io.BytesIO):
+            def __enter__(s): return s
+            def __exit__(s,*a): pass
+        def fake(req,timeout=0): return R(j.dumps(answers.pop(0)).encode())
+        sleeps=[]
+        with mock.patch.object(aps.urllib.request,"urlopen",fake), mock.patch.object(aps.time,"sleep",lambda x:sleeps.append(x)):
+            self.assertEqual(aps._get("http://x",{},"k"),[1])
+        self.assertIn(62,sleeps)
+    def test_budget_reserve(self):
+        old=aps.CALLS
+        try:
+            aps.CALLS=aps.MAX_CALLS-6; self.assertFalse(aps.budget_left(reserve=6)); self.assertTrue(aps.budget_left())
+        finally: aps.CALLS=old
+
 if __name__=="__main__": unittest.main()

@@ -86,12 +86,13 @@ def _kickoff(fx):
 
 NOT_CROSSED_CAP=55
 
-def cross_check(leg, schedule):
+def cross_check(leg, schedule, covered=None):
     """Croise une jambe avec la liste du jour d'API-Sports. schedule vide/None (pas de clé, erreur) => aucun changement.
     Match introuvable => non croisé : solidité plafonnée et jambe non validée (le match n'est pas confirmé par une 2e source)."""
     if not schedule: return leg
     from daily_results import team_match
     sport={"volleyball":"volleyball"}.get(leg.get("sport"),"football")
+    if covered is not None and sport not in covered: return leg   # liste de ce sport illisible : on ne conclut rien
     for g in schedule:
         if g.get("sport")!=sport: continue
         h,a=leg.get("home") or "",leg.get("away") or ""
@@ -100,7 +101,7 @@ def cross_check(leg, schedule):
     leg["crossed"]=False; leg["score"]=min(leg["score"],NOT_CROSSED_CAP); leg["validated"]=False
     return leg
 
-def build_digest(candidates, fixtures, date, now=None, schedule=None):
+def build_digest(candidates, fixtures, date, now=None, schedule=None, covered=None):
     now=now or datetime.now(ZoneInfo("Europe/Brussels"))
     lookup={(f["sport"],str(f["event_id"])):f for f in fixtures}
     best={}
@@ -124,7 +125,7 @@ def build_digest(candidates, fixtures, date, now=None, schedule=None):
              "home":fx.get("home"),"away":fx.get("away"),"kickoff_iso":str(fx.get("commence_time") or ""),
              "ref":{"sk":fx.get("provider_sport"),"market":c.get("market"),"team":c.get("team"),"market_description":c.get("market_description"),
                     "side":c.get("side"),"line":c.get("line")}}
-        cross_check(leg,schedule)
+        cross_check(leg,schedule,covered)
         k=leg["event_id"]
         if k not in best or (validated,leg["score"])>(best[k]["validated"],best[k]["score"]): best[k]=leg   # un seul pari par match
     legs=sorted(best.values(),key=lambda l:(l["validated"],l["score"],l["p_cons"]),reverse=True)
