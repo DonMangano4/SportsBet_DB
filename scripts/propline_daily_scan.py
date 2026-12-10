@@ -125,7 +125,26 @@ def load_prop_history(sports, days=180):
                 hist.append({'sport':sk,'home':h,'away':a,'hs':hs,'as':as_,'time':e.get('commence_time')})
         except Exception as ex: errors.append(f'{sk}:history:{ex}')
     return hist
-_AF_CACHE={}
+# Forme des équipes (API-Football) gardée plusieurs jours : le quota gratuit (100/jour) sert alors à de NOUVELLES équipes chaque jour.
+_AF_DISK=os.environ.get('APIF_CACHE','data/cache/apifootball/forms.json'); _AF_TTL_DAYS=4; _AF_CACHE={}; _AF_NEW={}
+def _af_today(): return datetime.utcnow().date().isoformat()
+def _af_load():
+    try:
+        raw=json.load(open(_AF_DISK,encoding='utf-8'))
+        limit=(datetime.utcnow()-timedelta(days=_AF_TTL_DAYS)).date().isoformat()
+        return {k:v for k,v in raw.items() if isinstance(v,dict) and str(v.get('day',''))>=limit}
+    except Exception: return {}
+_AF_DISKDATA=_af_load()
+def _af_save():
+    try:
+        os.makedirs(os.path.dirname(_AF_DISK),exist_ok=True)
+        _AF_DISKDATA.update(_AF_NEW)
+        json.dump(_AF_DISKDATA,open(_AF_DISK,'w',encoding='utf-8'))
+    except Exception as ex: print('cache forme non enregistré:',str(ex)[:100])
+import atexit; atexit.register(_af_save)
+def _leg_priority(x):
+    """Nombre de cotes « Plus de » dans la fourchette des jambes (1,20-1,50) : ces matchs passent en premier pour le quota API-Football."""
+    return sum(1 for r in x.get('rows') or [] if 'over' in str(r.get('side','')).lower() and 1.20<=(r.get('odds') or 0)<=1.50)
 def api_football_history(name):
     # External independent A2 fallback via API-Football/RapidAPI when configured.
     # Secret is optional: no key => clean fallback to existing manual review.
@@ -135,9 +154,11 @@ def api_football_history(name):
         import apisports as _a
         if not _a.budget_left(reserve=6):return None      # on garde de quoi lire la liste du jour (croisement)
         if name in _AF_CACHE:return _AF_CACHE[name]
+        if name in _AF_DISKDATA:
+            _AF_CACHE[name]=_AF_DISKDATA[name].get('form'); return _AF_CACHE[name]
         resp=_a._get('https://v3.football.api-sports.io/teams',{'search':str(name)},key)
         if not resp:
-            _AF_CACHE[name]=None; return None
+            _AF_CACHE[name]=None; _AF_NEW[name]={'day':_af_today(),'form':None}; return None
         tid=resp[0]['team']['id']
         fj={'response':_a._get('https://v3.football.api-sports.io/fixtures',{'team':tid,'last':12},key)}
         vals=[]
@@ -149,6 +170,7 @@ def api_football_history(name):
         if len(vals)<4:return None
         ws=[.88**i for i in range(len(vals))]; sw=sum(ws)
         _AF_CACHE[name]={'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'API-Football recent competitive results'}
+        _AF_NEW[name]={'day':_af_today(),'form':_AF_CACHE[name]}
         return _AF_CACHE[name]
     except Exception as ex:
         errors.append(f'api-football:{name}:{ex}'); return None
@@ -372,7 +394,7 @@ for _e in sorted(_vevents, key=lambda e: e['time']):
     _elo.update(vteam_key(_e['home']), vteam_key(_e['away']), _e['hs'], _e['as'])
 candidates=[]
 for sport,items in [('football',football),('volleyball',volley)]:
-    for x in items:
+    for x in (sorted(items,key=lambda i:-_leg_priority(i)) if sport=='football' else items):
         hf=team_form(x['home'],fdrows) if sport=='football' else None
         af=team_form(x['away'],fdrows) if sport=='football' else None
         a_source='A1 Football-Data' if hf and af else None
