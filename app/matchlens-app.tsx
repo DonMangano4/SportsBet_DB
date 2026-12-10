@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Ban, BarChart3, BookOpen, CalendarDays, ChevronDown, CirclePlus, Clock3, FileText, HelpCircle, History, LayoutDashboard, Menu, Milestone, ScanSearch, ShieldCheck, Trash2, Volleyball, X } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { monthlyProfitData, recentSettledTickets } from "@/lib/ticket-history";
@@ -461,12 +461,15 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
     await fetch(`/api/tickets/${ticketId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ method }) });
     await loadTickets();
   };
+  const ticketsLoadedOnce = useRef(false);
+  // Le message « Chargement… » ne s'affiche qu'au premier chargement : les rafraîchissements suivants ne font plus sauter la liste ni refermer le ticket ouvert.
   const loadTickets = async () => {
-    setLoading(true);
+    if (!ticketsLoadedOnce.current) setLoading(true);
     const response = await fetch("/api/tickets", { cache: "no-store" });
     if (response.ok) {
       const loaded: Ticket[] = await response.json();
       setTickets(loaded.sort((a, b) => b.ticket_date.localeCompare(a.ticket_date) || b.id - a.id));
+      ticketsLoadedOnce.current = true;
     }
     setLoading(false);
   };
@@ -592,7 +595,19 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
     if (response.ok) { setDrafts([blankSelection()]); await loadTickets(); setView("history"); }
   };
   const updateSelection = async (ticketId: number, selectionId: number, selectionStatus: string) => {
+    // Affichage immédiat (même règle que le serveur : une jambe perdue = ticket perdu), puis resynchronisation.
+    setTickets((items) => items.map((t) => {
+      if (t.id !== ticketId) return t;
+      const selections = t.selections.map((x) => x.id === selectionId ? { ...x, status: selectionStatus } : x);
+      const status = selections.some((x) => x.status === "lost") ? "lost" : selections.some((x) => x.status === "won") && selections.every((x) => x.status === "won" || x.status === "void") ? "won" : "pending";
+      return { ...t, selections, status };
+    }));
     await fetch(`/api/tickets/${ticketId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ selectionId, selectionStatus }) });
+    await loadTickets();
+  };
+  const setTicketResult = async (ticketId: number, status: "won" | "lost") => {
+    setTickets((items) => items.map((t) => t.id === ticketId ? { ...t, status, selections: status === "won" ? t.selections.map((x) => x.status === "pending" ? { ...x, status: "won" } : x) : t.selections } : t));
+    await fetch(`/api/tickets/${ticketId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }) });
     await loadTickets();
   };
   const deleteTicket = async (ticketId: number) => {
@@ -694,7 +709,7 @@ export default function MatchLensApp({ displayName, isAdmin }: { displayName: st
             {expanded === ticket.id && <div className="ticket-detail">{ticket.selections.map((s) => <div className="history-selection" key={s.id}>
               <TeamLogos selection={s} /><div className="selection-copy"><strong>{s.selection_label}</strong><span>{s.event_name} · {s.league || "Ligue non renseignée"} · {s.market_type}</span>{s.referee && <small className="referee">Arbitre : {s.referee}</small>}{s.builder_components?.map((c, i) => <small key={i}>↳ {c.selectionLabel}</small>)}{s.rationale && <ul className="result-analysis">{s.rationale.split("\n").map((point, index) => <li key={index}>{point.replace(/^[•✓✕]\s*/, "")}</li>)}</ul>}</div><div className="score">{s.score ?? "—"}</div><b>{formatOdds(s.odds)}</b>
               {isAdmin ? <select aria-label="Statut de la sélection" value={s.status} onChange={(e) => updateSelection(ticket.id, s.id, e.target.value)}><option value="pending">En attente</option><option value="won">Gagné</option><option value="lost">Perdu</option><option value="void">Exclu</option></select> : <span className={`selection-result ${statusMeta[s.status]?.cls}`}>{s.status === "won" ? "✓" : s.status === "lost" ? "×" : "—"} {selectionOutcome(s)}</span>}
-            </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && <button className="secondary" onClick={() => setTicketMethod(ticket.id, ticket.method === "off_method" ? "validated" : "off_method")}>{ticket.method === "off_method" ? "Remettre dans la méthode" : "Marquer hors méthode"}</button>}{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
+            </div>)}<div className="ticket-footer"><span>{ticket.external_id ? `ID : ${ticket.external_id}` : "Ajout manuel"}</span>{isAdmin && ticket.status === "pending" && <><button className="secondary" onClick={() => setTicketResult(ticket.id, "lost")}>Ticket perdu</button><button className="secondary" onClick={() => setTicketResult(ticket.id, "won")}>Ticket gagné</button></>}{isAdmin && <button className="secondary" onClick={() => setTicketMethod(ticket.id, ticket.method === "off_method" ? "validated" : "off_method")}>{ticket.method === "off_method" ? "Remettre dans la méthode" : "Marquer hors méthode"}</button>}{isAdmin && <button className="danger-link" onClick={() => deleteTicket(ticket.id)}><Trash2 size={15} /> Supprimer</button>}</div></div>}
           </article>)}</div>)}</div> : <div className="glass-card empty">Aucun combiné pour cette date.</div>}
         </div>}
 
