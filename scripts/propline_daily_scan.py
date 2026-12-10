@@ -125,18 +125,21 @@ def load_prop_history(sports, days=180):
                 hist.append({'sport':sk,'home':h,'away':a,'hs':hs,'as':as_,'time':e.get('commence_time')})
         except Exception as ex: errors.append(f'{sk}:history:{ex}')
     return hist
+_AF_CACHE={}
 def api_football_history(name):
     # External independent A2 fallback via API-Football/RapidAPI when configured.
     # Secret is optional: no key => clean fallback to existing manual review.
     key=(os.environ.get('APISPORTS_KEY') or os.environ.get('API_FOOTBALL_KEY') or '').strip()
     if not key:return None
     try:
-        q=urllib.parse.quote(str(name)); req=urllib.request.Request('https://v3.football.api-sports.io/teams?search='+q,headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
-        with urllib.request.urlopen(req,timeout=20) as rr: tj=json.loads(rr.read())
-        resp=tj.get('response') or []
-        if not resp:return None
-        tid=resp[0]['team']['id']; req=urllib.request.Request(f'https://v3.football.api-sports.io/fixtures?team={tid}&last=12',headers={'x-apisports-key':key,'User-Agent':'SportsBet_DB/A2-2.0'})
-        with urllib.request.urlopen(req,timeout=20) as rr: fj=json.loads(rr.read())
+        import apisports as _a
+        if not _a.budget_left(reserve=6):return None      # on garde de quoi lire la liste du jour (croisement)
+        if name in _AF_CACHE:return _AF_CACHE[name]
+        resp=_a._get('https://v3.football.api-sports.io/teams',{'search':str(name)},key)
+        if not resp:
+            _AF_CACHE[name]=None; return None
+        tid=resp[0]['team']['id']
+        fj={'response':_a._get('https://v3.football.api-sports.io/fixtures',{'team':tid,'last':12},key)}
         vals=[]
         for e in fj.get('response') or []:
             if not e.get('fixture',{}).get('status',{}).get('short') in ('FT','AET','PEN'):continue
@@ -145,7 +148,8 @@ def api_football_history(name):
             if gf is not None and ga is not None: vals.append((float(gf),float(ga)))
         if len(vals)<4:return None
         ws=[.88**i for i in range(len(vals))]; sw=sum(ws)
-        return {'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'API-Football recent competitive results'}
+        _AF_CACHE[name]={'n':len(vals),'gf':sum(w*v[0] for w,v in zip(ws,vals))/sw,'ga':sum(w*v[1] for w,v in zip(ws,vals))/sw,'source':'API-Football recent competitive results'}
+        return _AF_CACHE[name]
     except Exception as ex:
         errors.append(f'api-football:{name}:{ex}'); return None
 def a2_team_form(name,hist,sport_prefix=None,limit=12):
@@ -781,7 +785,8 @@ try:   # le croisement est un plus : jamais de plantage du scan à cause de lui
     _schedule=_aps.fetch({str(today),(_dd+_dtm.timedelta(days=1)).isoformat()})   # 4 requêtes max ; [] sans clé => aucun croisement
 except Exception as _cross_error:
     print('Croisement API-Sports ignoré :',str(_cross_error)[:120]); _schedule=[]
-_digest=build_digest(candidates,preparation['fixtures'],today,schedule=_schedule)
+_digest=build_digest(candidates,preparation['fixtures'],today,schedule=_schedule,covered=_aps.covered_sports())
+print(f'API-Sports : {_aps.CALLS} requête(s) ce run, listes illisibles : {sorted(_aps.FAILED) or "aucune"}')
 with open('scan-output/daily-digest.json','w',encoding='utf-8') as _digest_file:
     json.dump(_digest,_digest_file,ensure_ascii=False,indent=2)
 # Discord = digest court (jambes + solidité + combinés). Le détail complet reste dans les logs et les artifacts.
