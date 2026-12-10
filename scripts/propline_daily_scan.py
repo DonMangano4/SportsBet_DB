@@ -775,8 +775,12 @@ with open('scan-output/daily-brief.json','w',encoding='utf-8') as _brief_file:
     json.dump(_brief,_brief_file,ensure_ascii=False,indent=2)
 from daily_digest import build_digest, render_digest
 import apisports as _aps
-_dd=_dt.date.fromisoformat(str(today))
-_schedule=_aps.fetch({str(today),(_dd+_dt.timedelta(days=1)).isoformat()})   # 4 requêtes max ; [] sans clé => aucun croisement
+import datetime as _dtm   # _dt est réutilisé plus haut pour le ticket du jour
+try:   # le croisement est un plus : jamais de plantage du scan à cause de lui
+    _dd=_dtm.date.fromisoformat(str(today))
+    _schedule=_aps.fetch({str(today),(_dd+_dtm.timedelta(days=1)).isoformat()})   # 4 requêtes max ; [] sans clé => aucun croisement
+except Exception as _cross_error:
+    print('Croisement API-Sports ignoré :',str(_cross_error)[:120]); _schedule=[]
 _digest=build_digest(candidates,preparation['fixtures'],today,schedule=_schedule)
 with open('scan-output/daily-digest.json','w',encoding='utf-8') as _digest_file:
     json.dump(_digest,_digest_file,ensure_ascii=False,indent=2)
