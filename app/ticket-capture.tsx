@@ -15,8 +15,12 @@ const num = (v: string) => Number(String(v).replace(",", "."));
 const fmt = (v: number) => Number(v).toFixed(2).replace(".", ",");
 const euro = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 
+// Noms français lus sur les captures -> nom utilisé dans le calendrier (ex. « Séville » -> « Sevilla »).
+const FR_TEAM_WORDS: Record<string, string> = { seville: "sevilla", valence: "valencia", naples: "napoli" };
+const normTeam = (s: string) => norm(s).split(" ").map((w) => FR_TEAM_WORDS[w] ?? w).join(" ");
+
 function guessLeague(event: string, date: string, matches: CalendarRow[]) {
-  const [a, b] = event.split(/\s+[–-]\s+/).map(norm);
+  const [a, b] = event.split(/\s+[–-]\s+/).map(normTeam);
   if (!a || !b) return "";
   const t = Date.parse(date);
   const hit = matches.find((m) => {
