@@ -114,7 +114,11 @@ def _line(leg: dict):
 def _under(leg: dict) -> bool:
     if leg.get("direction"):
         return norm(leg["direction"]).startswith("moins")
-    return bool(re.search(r"moins|under|-\s?\d", norm(leg.get("selection_label"))))
+    label = norm(leg.get("selection_label"))
+    # « Plus de … » l'emporte : un libellé de marché « Plus de/Moins de » ne doit jamais être lu comme un Moins de.
+    if re.match(r"(plus|over|\+)", label) or re.search(r"\bplus de\b|\bover\b", label):
+        return False
+    return bool(re.search(r"\bmoins\b|\bunder\b", label)) or bool(re.search(r"(?<![\w])-\s?\d", str(leg.get("selection_label") or "")))
 
 
 def evaluate(leg: dict, game: dict):
