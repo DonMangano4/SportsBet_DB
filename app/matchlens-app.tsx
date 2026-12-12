@@ -418,9 +418,8 @@ function TeamLogos({ selection, compact = false }: { selection: Selection; compa
       const countryCode = nationalTeamCodes[normalizedTeam];
       return countryCode
       ? <img className="country-flag-direct" key={team} src={`/flags/${countryCode}.svg`} alt={`Drapeau ${team}`} title={team} />
-      : teamLogos[team]
-      ? <ClubLogo key={team} team={team} countryCode={clubCountryCodes[team] || competitionCountry} />
-      : <span className="team-crest-fallback" key={team} title={team}>{team.split(/\s+/).map((word) => word[0]).join("").slice(0, 3)}</span>})}
+      // Club inconnu : l'écusson est récupéré automatiquement (/api/crest, mis en cache à l'upload) ; initiales seulement si introuvable.
+      : <ClubLogo key={team} team={team} countryCode={clubCountryCodes[team] || competitionCountry} />})}
   </span>;
 }
 function parseCsv(text: string): CalendarMatch[] {

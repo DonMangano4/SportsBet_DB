@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Camera, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 
-type Leg = { sport: string; league: string; eventName: string; marketType: string; direction: string; line: string; selectionLabel: string; odds: string };
+type Leg = { team: string; sport: string; league: string; eventName: string; marketType: string; direction: string; line: string; selectionLabel: string; odds: string };
 type SelectionRow = { id: number; event_name: string; selection_label: string; odds: number; status: string };
 export type CaptureTicket = { id: number; ticket_date: string; title: string; status: string; total_odds: number; stake?: number | null; source: string; selections: SelectionRow[] };
 type CalendarRow = { league: string; date: string; home_team: string; away_team: string };
@@ -19,18 +19,31 @@ const euro = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).rep
 const FR_TEAM_WORDS: Record<string, string> = { seville: "sevilla", valence: "valencia", naples: "napoli" };
 const normTeam = (s: string) => norm(s).split(" ").map((w) => FR_TEAM_WORDS[w] ?? w).join(" ");
 
-function guessLeague(event: string, date: string, matches: CalendarRow[]) {
-  const [a, b] = event.split(/\s+[–-]\s+/).map(normTeam);
-  if (!a || !b) return "";
+const splitEvent = (event: string) => event.split(/\s+[–-]\s+/).map((x) => x.trim()).filter(Boolean);
+const TEAM_MARKETS = ["Buts équipe", "Cartons équipe"];
+const buildLabel = (marketType: string, team: string, direction: string, line: string) => {
+  const sign = direction === "Moins de" ? "-" : "+";
+  return `${team} ${sign}${line} ${marketType === "Cartons équipe" ? "carton" : "but"}`;
+};
+const detectTeam = (event: string, ...texts: string[]) => {
+  const hay = normTeam(texts.join(" "));
+  return splitEvent(event).find((t) => hay.includes(normTeam(t))) ?? "";
+};
+
+/** Championnat + ordre domicile/extérieur d'après le calendrier (la lecture de la capture peut inverser les deux équipes). */
+function matchInfo(event: string, date: string, matches: CalendarRow[]): { league: string; eventName: string } {
+  const names = splitEvent(event);
+  const [a, b] = names.map(normTeam);
+  if (!a || !b) return { league: "", eventName: event };
   const t = Date.parse(date);
-  const hit = matches.find((m) => {
-    if (Math.abs(Date.parse(m.date) - t) > 86_400_000) return false;
-    const h = norm(m.home_team), w = norm(m.away_team);
-    const same = (x: string, y: string) => x.includes(y) || y.includes(x);
-    // La lecture de la capture peut inverser domicile/extérieur : on accepte les deux ordres.
-    return (same(h, a) && same(w, b)) || (same(h, b) && same(w, a));
-  });
-  return hit?.league ?? "";
+  const same = (x: string, y: string) => x.includes(y) || y.includes(x);
+  for (const m of matches) {
+    if (Math.abs(Date.parse(m.date) - t) > 86_400_000) continue;
+    const h = normTeam(m.home_team), w = normTeam(m.away_team);
+    if (same(h, a) && same(w, b)) return { league: m.league, eventName: `${names[0]} – ${names[1]}` };
+    if (same(h, b) && same(w, a)) return { league: m.league, eventName: `${names[1]} – ${names[0]}` };
+  }
+  return { league: "", eventName: event };
 }
 
 async function shrink(file: File): Promise<string> {
@@ -61,10 +74,16 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
       const image = await shrink(file);
       setPreview(image);
       const response = await fetch("/api/ticket-scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image }) });
-      const data = await response.json() as { error?: string; legs?: Array<{ sport: string; eventName: string; marketType: string; direction: string; line: number | null; selectionLabel: string; odds: number }>; totalOdds?: number | null; stake?: number | null; betId?: string | null; warnings?: string[] };
+      const data = await response.json() as { error?: string; legs?: Array<{ raw?: string; sport: string; eventName: string; marketType: string; direction: string; line: number | null; selectionLabel: string; odds: number }>; totalOdds?: number | null; stake?: number | null; betId?: string | null; warnings?: string[] };
       if (!response.ok) { setMessage(data.error ?? "Lecture impossible."); return; }
-      const read = (data.legs ?? []).map((l) => ({ sport: l.sport, league: guessLeague(l.eventName, date, matches), eventName: l.eventName, marketType: l.marketType, direction: l.direction, line: l.line === null ? "" : String(l.line).replace(".", ","), selectionLabel: l.selectionLabel, odds: String(l.odds).replace(".", ",") }));
-      setLegs(read.length ? read : [{ sport: "Football", league: "", eventName: "", marketType: "Buts équipe", direction: "Plus de", line: "", selectionLabel: "", odds: "" }]);
+      const read = (data.legs ?? []).map((l) => {
+        const info = matchInfo(l.eventName, date, matches);
+        const team = TEAM_MARKETS.includes(l.marketType) ? detectTeam(info.eventName, l.selectionLabel, l.raw ?? "") : "";
+        const line = l.line === null ? "" : String(l.line).replace(".", ",");
+        const selectionLabel = team && line ? buildLabel(l.marketType, team, l.direction, line) : l.selectionLabel;
+        return { team, sport: l.sport, league: info.league, eventName: info.eventName, marketType: l.marketType, direction: l.direction, line, selectionLabel, odds: String(l.odds).replace(".", ",") };
+      });
+      setLegs(read.length ? read : [{ team: "", sport: "Football", league: "", eventName: "", marketType: "Buts équipe", direction: "Plus de", line: "", selectionLabel: "", odds: "" }]);
       setWarnings(data.warnings ?? []);
       setTotal(data.totalOdds ? String(data.totalOdds).replace(".", ",") : "");
       setStake(String(data.stake ?? STAKE)); setBetId(data.betId ?? null);
@@ -74,9 +93,16 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
     } finally { setBusy(false); }
   };
 
-  const edit = (i: number, key: keyof Leg, value: string) => setLegs((items) => items && items.map((l, k) => k === i ? { ...l, [key]: value } : l));
+  const edit = (i: number, key: keyof Leg, value: string) => setLegs((items) => items && items.map((l, k) => {
+    if (k !== i) return l;
+    const next = { ...l, [key]: value };
+    if (key === "eventName" && !splitEvent(value).includes(next.team)) next.team = "";
+    // Marché d'équipe : le libellé suit l'équipe choisie, le sens et la ligne (le résultat est réglé sur cette équipe).
+    if (TEAM_MARKETS.includes(next.marketType) && next.team && next.line && ["team", "direction", "line", "marketType"].includes(key)) next.selectionLabel = buildLabel(next.marketType, next.team, next.direction, next.line);
+    return next;
+  }));
   const product = legs ? legs.reduce((a, l) => a * (num(l.odds) || 1), 1) : 0;
-  const valid = !!legs?.length && legs.every((l) => l.eventName.trim() && l.selectionLabel.trim() && num(l.odds) > 1);
+  const valid = !!legs?.length && legs.every((l) => l.eventName.trim() && l.selectionLabel.trim() && num(l.odds) > 1 && (!TEAM_MARKETS.includes(l.marketType) || splitEvent(l.eventName).length < 2 || l.team));
 
   const create = async () => {
     if (!legs || !valid) return;
@@ -119,6 +145,7 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
         {legs.map((l, i) => <article className="capture-leg" key={i}>
           <div className="form-grid">
             <label className="wide">Match<input value={l.eventName} onChange={(e) => edit(i, "eventName", e.target.value)} placeholder="Équipe A – Équipe B" /></label>
+            {TEAM_MARKETS.includes(l.marketType) && splitEvent(l.eventName).length > 1 && <label className="wide">Équipe concernée<select value={l.team} onChange={(e) => edit(i, "team", e.target.value)}><option value="">Choisir l'équipe…</option>{splitEvent(l.eventName).map((t) => <option key={t} value={t}>{t}</option>)}</select></label>}
             <label className="wide">Sélection<input value={l.selectionLabel} onChange={(e) => edit(i, "selectionLabel", e.target.value)} /></label>
             <label>Marché<select value={l.marketType} onChange={(e) => edit(i, "marketType", e.target.value)}>{MARKETS.includes(l.marketType) ? null : <option>{l.marketType}</option>}{MARKETS.map((m) => <option key={m}>{m}</option>)}</select></label>
             <label>Sens<select value={l.direction} onChange={(e) => edit(i, "direction", e.target.value)}><option>Plus de</option><option>Moins de</option><option>Pour</option></select></label>
@@ -131,7 +158,7 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
         </article>)}
         <label className="method-check"><input type="checkbox" checked={offMethod} onChange={(e) => setOffMethod(e.target.checked)} /> Ticket joué hors méthode (non validé par le scan) : suivi à part, non compté dans les statistiques de la méthode</label>
         <div className="create-actions">
-          <button className="secondary" onClick={() => setLegs((items) => items && [...items, { sport: "Football", league: "", eventName: "", marketType: "Buts équipe", direction: "Plus de", line: "", selectionLabel: "", odds: "" }])}>Ajouter une ligne</button>
+          <button className="secondary" onClick={() => setLegs((items) => items && [...items, { team: "", sport: "Football", league: "", eventName: "", marketType: "Buts équipe", direction: "Plus de", line: "", selectionLabel: "", odds: "" }])}>Ajouter une ligne</button>
           <button className="primary" disabled={busy || !valid} onClick={create}>Créer le ticket « en cours »</button>
         </div>
       </div>}
