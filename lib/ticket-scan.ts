@@ -102,8 +102,8 @@ function safeJson(text: string): unknown {
 }
 
 export const SCAN_PROMPT = `Tu lis une capture d'écran d'un ticket de pari Betano (combiné). Réponds UNIQUEMENT par un objet JSON, sans texte autour :
-{"bet_id": "numéro de ticket ou null", "total_odds": nombre, "stake": nombre ou null, "legs": [{"sport": "Football|Volleyball|Basketball", "event": "Équipe A – Équipe B", "market": "libellé du marché tel qu'imprimé", "selection": "sélection telle qu'imprimée, avec la ligne (ex. Club Brugge +0,5 buts)", "odds": nombre}]}
-Une entrée par sélection du combiné, dans l'ordre : un combiné a 2 à 3 sélections (« Double = 1 » : 2 sélections, « Triple = 1 » : 3), ne t'arrête pas à la première. Recopie fidèlement les noms d'équipes et les cotes (nombre décimal avec point). N'invente rien : si une valeur est illisible, mets null.`;
+{"bet_id": "numéro de ticket ou null", "total_odds": nombre, "stake": nombre ou null, "legs": [{"sport": "Football|Volleyball|Basketball", "event": "Équipe à domicile – Équipe visiteuse", "market": "libellé du marché tel qu'imprimé", "selection": "sélection telle qu'imprimée, avec la ligne (ex. Club Brugge +0,5 buts)", "odds": nombre}]}
+Une entrée par sélection du combiné, dans l'ordre : un combiné a 2 à 3 sélections (« Double = 1 » : 2 sélections, « Triple = 1 » : 3), ne t'arrête pas à la première. L'ordre des équipes de l'événement est celui de la carte : la première équipe affichée est celle qui reçoit (domicile), la seconde est la visiteuse ; ne les inverse jamais. Pour un marché d'équipe (ex. « Elche CF - Total des buts Plus de/Moins de »), mets le nom de l'équipe concernée dans « selection » (ex. Elche CF +0,5 but). Recopie fidèlement les noms d'équipes et les cotes (nombre décimal avec point). N'invente rien : si une valeur est illisible, mets null.`;
 
 export const SCAN_SCHEMA = {
   type: "object",
