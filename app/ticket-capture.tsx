@@ -25,6 +25,9 @@ const buildLabel = (marketType: string, team: string, direction: string, line: s
   const sign = direction === "Moins de" ? "-" : "+";
   return `${team} ${sign}${line} ${marketType === "Cartons équipe" ? "carton" : "but"}`;
 };
+const MATCH_MARKETS: Record<string, string> = { "Buts match": "buts", "Cartons match": "cartons", Corners: "corners" };
+/** Libellé explicite : « Elche CF +0,5 but » (équipe + marché) ou « Plus de 1,5 buts dans le match » (marché du match entier). */
+const matchLabel = (marketType: string, direction: string, line: string) => `${direction === "Moins de" ? "Moins de" : "Plus de"} ${line} ${MATCH_MARKETS[marketType]} dans le match`;
 const detectTeam = (event: string, ...texts: string[]) => {
   const hay = normTeam(texts.join(" "));
   return splitEvent(event).find((t) => hay.includes(normTeam(t))) ?? "";
@@ -80,7 +83,7 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
         const info = matchInfo(l.eventName, date, matches);
         const team = TEAM_MARKETS.includes(l.marketType) ? detectTeam(info.eventName, l.selectionLabel, l.raw ?? "") : "";
         const line = l.line === null ? "" : String(l.line).replace(".", ",");
-        const selectionLabel = team && line ? buildLabel(l.marketType, team, l.direction, line) : l.selectionLabel;
+        const selectionLabel = team && line ? buildLabel(l.marketType, team, l.direction, line) : MATCH_MARKETS[l.marketType] && line ? matchLabel(l.marketType, l.direction, line) : l.selectionLabel;
         return { team, sport: l.sport, league: info.league, eventName: info.eventName, marketType: l.marketType, direction: l.direction, line, selectionLabel, odds: String(l.odds).replace(".", ",") };
       });
       setLegs(read.length ? read : [{ team: "", sport: "Football", league: "", eventName: "", marketType: "Buts équipe", direction: "Plus de", line: "", selectionLabel: "", odds: "" }]);
@@ -99,7 +102,13 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
     if (key === "eventName" && !splitEvent(value).includes(next.team)) next.team = "";
     // Marché d'équipe : le libellé suit l'équipe choisie, le sens et la ligne (le résultat est réglé sur cette équipe).
     if (TEAM_MARKETS.includes(next.marketType) && next.team && next.line && ["team", "direction", "line", "marketType"].includes(key)) next.selectionLabel = buildLabel(next.marketType, next.team, next.direction, next.line);
+    if (MATCH_MARKETS[next.marketType] && next.line && ["direction", "line", "marketType"].includes(key)) next.selectionLabel = matchLabel(next.marketType, next.direction, next.line);
     return next;
+  }));
+  const swapTeams = (i: number) => setLegs((items) => items && items.map((l, k) => {
+    if (k !== i) return l;
+    const names = splitEvent(l.eventName);
+    return names.length === 2 ? { ...l, eventName: `${names[1]} – ${names[0]}` } : l;
   }));
   const product = legs ? legs.reduce((a, l) => a * (num(l.odds) || 1), 1) : 0;
   const valid = !!legs?.length && legs.every((l) => l.eventName.trim() && l.selectionLabel.trim() && num(l.odds) > 1 && (!TEAM_MARKETS.includes(l.marketType) || splitEvent(l.eventName).length < 2 || l.team));
@@ -144,7 +153,8 @@ export default function TicketCapture({ tickets, matches, today, onChanged }: { 
         </div>
         {legs.map((l, i) => <article className="capture-leg" key={i}>
           <div className="form-grid">
-            <label className="wide">Match<input value={l.eventName} onChange={(e) => edit(i, "eventName", e.target.value)} placeholder="Équipe A – Équipe B" /></label>
+            <label className="wide">Match (domicile – visiteur)<input value={l.eventName} onChange={(e) => edit(i, "eventName", e.target.value)} placeholder="Équipe à domicile – Équipe visiteuse" /></label>
+            {splitEvent(l.eventName).length === 2 && <button type="button" className="link-button" onClick={() => swapTeams(i)}>⇄ Inverser domicile / visiteur</button>}
             {TEAM_MARKETS.includes(l.marketType) && splitEvent(l.eventName).length > 1 && <label className="wide">Équipe concernée<select value={l.team} onChange={(e) => edit(i, "team", e.target.value)}><option value="">Choisir l'équipe…</option>{splitEvent(l.eventName).map((t) => <option key={t} value={t}>{t}</option>)}</select></label>}
             <label className="wide">Sélection<input value={l.selectionLabel} onChange={(e) => edit(i, "selectionLabel", e.target.value)} /></label>
             <label>Marché<select value={l.marketType} onChange={(e) => edit(i, "marketType", e.target.value)}>{MARKETS.includes(l.marketType) ? null : <option>{l.marketType}</option>}{MARKETS.map((m) => <option key={m}>{m}</option>)}</select></label>
