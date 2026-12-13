@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { crestQueries, crestSlug, pickBadge } from "@/lib/crest";
 
 const MAX_BYTES = 400_000;
-const RETRY_AFTER_MS = 24 * 3600_000;
+const RETRY_AFTER_MS = 15 * 60_000;
 
 function toBase64(bytes: Uint8Array) {
   let out = "";
