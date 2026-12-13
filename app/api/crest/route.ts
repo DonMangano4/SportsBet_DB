@@ -6,6 +6,6 @@ export async function GET(request: Request) {
   const team = new URL(request.url).searchParams.get("team")?.slice(0, 80).trim();
   if (!team) return new Response("Équipe manquante", { status: 400 });
   const crest = await ensureCrest(team).catch(() => null);
-  if (!crest) return new Response("Écusson introuvable", { status: 404, headers: { "cache-control": "private, max-age=3600" } });
+  if (!crest) return new Response("Écusson introuvable", { status: 404, headers: { "cache-control": "no-store" } });
   return new Response(crest.bytes as unknown as BodyInit, { headers: { "content-type": crest.type, "cache-control": "private, max-age=604800" } });
 }

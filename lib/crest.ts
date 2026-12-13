@@ -15,7 +15,9 @@ export function crestSlug(team: string): string {
 export function crestQueries(team: string): string[] {
   const clean = team.replace(/\s*\((?:F|H|W|M)\)\s*$/i, "").trim();
   const stripped = clean.split(/\s+/).filter((w) => !NOISE.has(normTeam(w))).join(" ");
-  return [...new Set([clean, stripped].filter(Boolean))];
+  // Noms officiels italiens/turcs : « AC Pisa 1909 », « Benevento Calcio » -> « Pisa », « Benevento » (année et « Calcio » retirés).
+  const short = stripped.replace(/\b(?:1[89]|20)\d{2}\b/g, "").replace(/\bcalcio\b/gi, "").replace(/\s+/g, " ").trim();
+  return [...new Set([clean, stripped, short].filter(Boolean))];
 }
 
 type TeamHit = { strTeam?: string; strTeamAlternate?: string; strSport?: string; strBadge?: string | null; strGender?: string };
