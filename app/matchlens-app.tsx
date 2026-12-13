@@ -73,6 +73,12 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "AC Pisa 1909":"/club-logos/ac-pisa-1909.png",
+  "Ascoli Calcio 1898":"/club-logos/ascoli-calcio-1898.png",
+  "Mantova FC":"/club-logos/mantova-fc.png",
+  "Benevento Calcio":"/club-logos/benevento-calcio.png",
+  "Alanyaspor":"/club-logos/alanyaspor.png",
+  "Samsunspor":"/club-logos/samsunspor.png",
   "Wrexham FC":"/club-logos/wrexham-fc.png",
   "Académico de Viseu":"/club-logos/academico-viseu.svg",
   "CA Osasuna":"/club-logos/ca-osasuna.svg",
