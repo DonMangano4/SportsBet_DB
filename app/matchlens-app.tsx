@@ -73,6 +73,7 @@ const nationalTeamCodes: Record<string, string> = {
   Suisse: "ch", Switzerland: "ch", Tchéquie: "cz", "République tchèque": "cz", Turkey: "tr", Turquie: "tr", Ukraine: "ua",
 };
 const teamLogos: Record<string, string> = {
+  "Wrexham FC":"/club-logos/wrexham-fc.png",
   "Académico de Viseu":"/club-logos/academico-viseu.svg",
   "CA Osasuna":"/club-logos/ca-osasuna.svg",
   "Walsall FC":"/club-logos/walsall-fc.svg",
