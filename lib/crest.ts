@@ -32,3 +32,35 @@ export function pickBadge(payload: unknown, team: string): string | null {
   const near = teams.find((t) => names(t).some((n) => n.length >= 4 && (n.includes(wanted) || wanted.includes(n))));
   return near?.strBadge ?? null;
 }
+
+
+/** Code pays (ISO) -> dossier du site football-logos.cc. */
+const LOGOS_COUNTRY: Record<string, string> = {
+  "gb-eng": "england", "gb-sct": "scotland", "gb-wls": "wales", "gb-nir": "northern-ireland", gb: "england", ie: "ireland",
+  es: "spain", it: "italy", de: "germany", fr: "france", pt: "portugal", nl: "netherlands", be: "belgium", tr: "turkey",
+  gr: "greece", ch: "switzerland", at: "austria", dk: "denmark", se: "sweden", no: "norway", pl: "poland", cz: "czech-republic",
+  hr: "croatia", rs: "serbia", ro: "romania", ua: "ukraine", ru: "russia", br: "brazil", ar: "argentina", us: "usa", mx: "mexico",
+};
+export const logosCountry = (code?: string | null) => (code ? LOGOS_COUNTRY[code.toLowerCase()] ?? null : null);
+
+const GENERIC = new Set(["calcio", "club", "de", "del", "la", "le", "the"]);
+const tokens = (s: string) => crestSlug(s).split("-").filter((w) => w && !/^\d+$/.test(w) && !GENERIC.has(w));
+
+/**
+ * Page pays de football-logos.cc (HTML) -> URL de l'écusson du club, ou null.
+ * On lit toutes les images assets.football-logos.cc/logos/<pays>/<taille>/<club>.<hash>.<png|svg>, on garde la plus grande par club,
+ * puis on retient le club dont le nom contient tous les mots de l'équipe (le plus court d'abord).
+ */
+export function pickFootballLogo(html: string, team: string): string | null {
+  const wanted = tokens(team);
+  if (!wanted.length) return null;
+  const best = new Map<string, { size: number; url: string }>();
+  for (const m of html.matchAll(/https:\/\/assets\.football-logos\.cc\/logos\/[a-z0-9-]+\/(\d+)x\d+\/([a-z0-9-]+)\.[0-9a-f]{6,}\.(?:png|svg)/g)) {
+    const size = Number(m[1]);
+    if (!best.has(m[2]) || size > best.get(m[2])!.size) best.set(m[2], { size, url: m[0] });
+  }
+  const scored = [...best.entries()].map(([slug, v]) => ({ slug, url: v.url, toks: slug.split("-").filter((w) => !/^\d+$/.test(w)) }))
+    .filter((c) => wanted.every((w) => c.toks.includes(w)) || (c.toks.length > 0 && c.toks.every((w) => wanted.includes(w))))
+    .sort((a, b) => Math.abs(a.toks.length - wanted.length) - Math.abs(b.toks.length - wanted.length));
+  return scored[0]?.url ?? null;
+}

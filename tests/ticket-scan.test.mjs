@@ -60,3 +60,19 @@ test("écussons : identifiant, requêtes et choix du badge", async () => {
   assert.equal(pickBadge({ teams: null }, "Southampton FC"), null);
   assert.equal(pickBadge({ teams: [{ strTeam: "Other", strSport: "Soccer", strBadge: "https://x/o.png" }] }, "Southampton FC"), null);
 });
+
+test("écussons football-logos.cc : choix du club dans la page du pays", async () => {
+  const { pickFootballLogo, logosCountry } = await import("../lib/crest.ts");
+  const img = (slug, size, hash) => `<img src="https://assets.football-logos.cc/logos/italy/${size}x${size}/${slug}.${hash}.png">`;
+  const html = [img("pisa", 64, "aaaaaaaa"), img("pisa", 256, "bbbbbbbb"), img("ascoli", 64, "cccccccc"), img("mantova-1911", 64, "dddddddd"),
+    img("benevento", 64, "eeeeeeee"), img("inter", 64, "ffffff01"), img("inter-miami", 64, "ffffff02")].join("\n");
+  assert.match(pickFootballLogo(html, "AC Pisa 1909"), /pisa\.bbbbbbbb/);
+  assert.match(pickFootballLogo(html, "Ascoli Calcio 1898"), /ascoli\.cccccccc/);
+  assert.match(pickFootballLogo(html, "Mantova FC"), /mantova-1911/);
+  assert.match(pickFootballLogo(html, "Benevento Calcio"), /benevento/);
+  assert.match(pickFootballLogo(html, "Inter"), /\/inter\./);
+  assert.equal(pickFootballLogo(html, "Torino FC"), null);
+  assert.equal(logosCountry("it"), "italy");
+  assert.equal(logosCountry("gb-eng"), "england");
+  assert.equal(logosCountry("zz"), null);
+});
